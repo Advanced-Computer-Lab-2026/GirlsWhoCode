@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Archive,
+  ArrowRight,
   BarChart3,
   BriefcaseBusiness,
+  CalendarClock,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Compass,
   ExternalLink,
+  FileUp,
+  LayoutGrid,
   Layers,
   LoaderCircle,
   Lock,
@@ -16,7 +22,7 @@ import {
   RotateCcw,
   Search,
   ShieldAlert,
-  ShieldCheck,
+  Coffee,
   Trash2,
   X,
 } from 'lucide-react';
@@ -24,8 +30,16 @@ import api from '../lib/api.js';
 import { AdminScadBookletImporter } from '../features/guc-futures/AdminScadBookletImporter.jsx';
 import { CompetencyMultiSelect } from '../features/guc-futures/CompetencyMultiSelect.jsx';
 import { StaffConfirmModal } from '../features/guc-futures/StaffConfirmModal.jsx';
+import { StaffSlideOver } from '../features/guc-futures/StaffSlideOver.jsx';
 
-const PATHWAY_CATEGORIES = ['CAREER', 'POSTGRADUATE', 'RESEARCH', 'ENTREPRENEURSHIP', 'EXPLORATION'];
+const PATHWAY_CATEGORY_META = {
+  CAREER: { label: 'Careers', topBorder: 'border-t-[#5d7357]', badge: 'bg-[#5d7357] text-[#fffaf0]' },
+  ENTREPRENEURSHIP: { label: 'Startup & Entrepreneurship', topBorder: 'border-t-[#c96436]', badge: 'bg-[#c96436] text-[#fffaf0]' },
+  EXPLORATION: { label: 'Germany & Exchange', topBorder: 'border-t-[#4e7a74]', badge: 'bg-[#4e7a74] text-[#fffaf0]' },
+  RESEARCH: { label: 'Research & Thesis', topBorder: 'border-t-[#7c513b]', badge: 'bg-[#7c513b] text-[#fffaf0]' },
+  POSTGRADUATE: { label: 'Postgraduate & Scholarships', topBorder: 'border-t-[#c48d32]', badge: 'bg-[#dfa644] text-[#2c1c10]' },
+};
+const PATHWAY_CATEGORIES = Object.keys(PATHWAY_CATEGORY_META);
 const OPPORTUNITY_TYPES = ['INTERNSHIP', 'PART_TIME_JOB', 'WORKSHOP', 'RESEARCH', 'EXCHANGE', 'SCHOLARSHIP', 'MASTERS', 'PHD', 'COMPETITION'];
 const GUC_RELATIONSHIPS = ['GUC_OWNED', 'FACULTY_SPONSORED', 'GUC_PARTNER', 'OFFICIALLY_VERIFIED'];
 const FUNDING_TYPES = ['UNSPECIFIED', 'PAID', 'UNPAID', 'STIPEND', 'FULL_SCHOLARSHIP', 'PARTIAL_SCHOLARSHIP', 'SELF_FUNDED'];
@@ -47,7 +61,7 @@ const pathwayInitial = {
   competencyKeys: [],
   suggestedExperiences: '',
   futureRoutes: '',
-  status: 'DRAFT',
+  status: 'PUBLISHED',
 };
 
 const opportunityInitial = {
@@ -80,7 +94,7 @@ const opportunityInitial = {
   requiredCompetencyKeys: [],
   languageRequirement: '',
   pathwayIds: [],
-  status: 'DRAFT',
+  status: 'PUBLISHED',
   reverifyOnSave: false,
 };
 
@@ -90,76 +104,88 @@ const optionalNumber = (value) => (value === '' || value == null ? null : Number
 const commaSeparated = (value) => String(value ?? '').split(',').map((item) => item.trim()).filter(Boolean);
 const toDateInput = (value) => (value ? new Date(value).toISOString().slice(0, 10) : '');
 const formatDate = (value) => {
-  if (!value) return '—';
+  if (!value) return 'Not set';
   return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value));
 };
-const formatEnum = (value) => String(value ?? '').replaceAll('_', ' ');
+const formatEnum = (value) => String(value ?? '')
+  .toLowerCase()
+  .replaceAll('_', ' ')
+  .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-const VERIFICATION_REASON_LABELS = {
-  DRAFT: 'Draft — awaiting initial verification',
-  EXPIRED: 'Expired — hidden from student matching',
+const REASON_LABELS = {
+  DRAFT: 'Draft — needs first verification',
+  EXPIRED: 'Expired — hidden from students',
   EXPIRING_SOON: 'Expiring within 14 days',
-  STALE_VERIFICATION: 'Stale — verified over 30 days ago',
+  STALE_VERIFICATION: 'Last verified > 30 days ago',
 };
 
-function StatusBadge({ status }) {
-  const styles = {
-    PUBLISHED: 'border-[#9cb394] bg-[#ebf3e8] text-[#2d4527]',
-    VERIFIED: 'border-[#9cb394] bg-[#ebf3e8] text-[#2d4527]',
-    ACTIVE: 'border-[#9cb394] bg-[#ebf3e8] text-[#2d4527]',
-    DRAFT: 'border-[#cfa04e] bg-[#fdf3d9] text-[#8a5a14]',
-    AWAITING_VERIFICATION: 'border-[#cfa04e] bg-[#fdf3d9] text-[#8a5a14]',
-    NEEDS_REVERIFICATION: 'border-[#cfa04e] bg-[#fdf3d9] text-[#8a5a14]',
-    EXPIRED: 'border-[#d59a97] bg-[#fae9e7] text-[#8f3532]',
-    RETIRED: 'border-[#c9b496] bg-[#f5ebd9] text-[#5a4336]',
-    ARCHIVED: 'border-[#c9b496] bg-[#f5ebd9] text-[#5a4336]',
+function StatusTag({ status }) {
+  const map = {
+    PUBLISHED: { label: 'Published', cls: 'bg-[#5d7357] text-[#fffaf0]' },
+    VERIFIED: { label: 'Live & Verified', cls: 'bg-[#5d7357] text-[#fffaf0]' },
+    ACTIVE: { label: 'Active', cls: 'bg-[#5d7357] text-[#fffaf0]' },
+    DRAFT: { label: 'Draft', cls: 'bg-[#f4cd7c] text-[#3a250a]' },
+    AWAITING_VERIFICATION: { label: 'Needs Review', cls: 'bg-[#f4cd7c] text-[#3a250a]' },
+    NEEDS_REVERIFICATION: { label: 'Check Due', cls: 'bg-[#f4cd7c] text-[#3a250a]' },
+    EXPIRED: { label: 'Expired', cls: 'bg-[#b35450] text-[#fffaf0]' },
+    RETIRED: { label: 'Retired', cls: 'bg-[#7c513b] text-[#fffaf0]' },
+    ARCHIVED: { label: 'Archived', cls: 'bg-[#7c513b] text-[#fffaf0]' },
   };
+  const entry = map[status] ?? { label: formatEnum(status), cls: 'bg-[#7c513b] text-[#fffaf0]' };
   return (
-    <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${styles[status] ?? 'border-[#d8c7ae] bg-[#f5ebd9] text-[#5a4336]'}`}>
-      {formatEnum(status)}
+    <span className={`inline-flex items-center px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${entry.cls}`}>
+      {entry.label}
     </span>
   );
 }
 
 export default function AdminGucFuturesPage() {
-  const [activeTab, setActiveTab] = useState('verification');
+  const [section, setSection] = useState('overview');
   const [catalog, setCatalog] = useState({ pathways: [], opportunities: [], competencies: [] });
   const [insights, setInsights] = useState({ minimumDistinctStudents: 5, pathways: [], opportunities: [] });
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  // Pathway editor state
-  const [showPathwayForm, setShowPathwayForm] = useState(false);
-  const [editingPathwayId, setEditingPathwayId] = useState(null);
-  const [pathway, setPathway] = useState(pathwayInitial);
-  const [pathwaySearch, setPathwaySearch] = useState('');
-  const [pathwayStatusFilter, setPathwayStatusFilter] = useState('ALL');
-  const [pathwayCategoryFilter, setPathwayCategoryFilter] = useState('ALL');
+  // Slide-over drawer ('opportunity' | 'pathway' | 'competency' | 'scad' | null)
+  const [drawer, setDrawer] = useState(null);
 
-  // Opportunity editor state
-  const [showOpportunityForm, setShowOpportunityForm] = useState(false);
-  const [editingOpportunityId, setEditingOpportunityId] = useState(null);
-  const [editingOpportunityOriginalStatus, setEditingOpportunityOriginalStatus] = useState(null);
-  const [opportunity, setOpportunity] = useState(opportunityInitial);
+  // Opportunities filters & pagination
+  const OPP_PAGE_SIZE = 4;
+  const [oppView, setOppView] = useState('NEEDS_REVIEW');
   const [oppSearch, setOppSearch] = useState('');
-  const [oppStatusFilter, setOppStatusFilter] = useState('ALL');
-  const [oppTypeFilter, setOppTypeFilter] = useState('ALL');
-
-  // Verification desk state
-  const [deskFilter, setDeskFilter] = useState('AWAITING');
-  const [deskSearch, setDeskSearch] = useState('');
+  const [oppPage, setOppPage] = useState(1);
+  const [customDateOpenId, setCustomDateOpenId] = useState(null);
   const [extendDates, setExtendDates] = useState({});
   const [extendDeadlines, setExtendDeadlines] = useState({});
 
-  // Competency editor state
+  // Opportunity drawer state
+  const [editingOpportunityId, setEditingOpportunityId] = useState(null);
+  const [editingOpportunityOriginalStatus, setEditingOpportunityOriginalStatus] = useState(null);
+  const [opportunity, setOpportunity] = useState(opportunityInitial);
+  const [showEligibilitySection, setShowEligibilitySection] = useState(false);
+  const [showScheduleSection, setShowScheduleSection] = useState(false);
+
+  // Pathway state
+  const PATHWAY_PAGE_SIZE = 4;
+  const [editingPathwayId, setEditingPathwayId] = useState(null);
+  const [pathway, setPathway] = useState(pathwayInitial);
+  const [pathwaySearch, setPathwaySearch] = useState('');
+  const [pathwayCategoryFilter, setPathwayCategoryFilter] = useState('ALL');
+  const [pathwayPage, setPathwayPage] = useState(1);
+
+  // Competency state
+  const COMP_PAGE_SIZE = 4;
   const [editingCompetencyKey, setEditingCompetencyKey] = useState(null);
-  const [competency, setCompetency] = useState(competencyInitial);
+  const [compForm, setCompForm] = useState(competencyInitial);
   const [compSearch, setCompSearch] = useState('');
   const [compFilter, setCompFilter] = useState('ACTIVE');
+  const [compCategoryFilter, setCompCategoryFilter] = useState('ALL');
+  const [compPage, setCompPage] = useState(1);
 
-  // Confirmation dialog state
+  // Confirmation modal
   const [confirmState, setConfirmState] = useState(null);
 
   const applyResponses = useCallback(([catalogResponse, insightsResponse]) => {
@@ -185,7 +211,7 @@ export default function AdminGucFuturesPage() {
         api.get('/guc-futures/admin/insights'),
       ]));
     } catch {
-      setError('The GUC Futures governance catalogue could not be loaded.');
+      setError('Could not load GUC Futures right now.');
     } finally {
       setLoading(false);
     }
@@ -198,93 +224,16 @@ export default function AdminGucFuturesPage() {
       api.get('/guc-futures/admin/insights'),
     ])
       .then((responses) => { if (mounted) applyResponses(responses); })
-      .catch(() => { if (mounted) setError('The GUC Futures governance catalogue could not be loaded.'); })
+      .catch(() => { if (mounted) setError('Could not load GUC Futures right now.'); })
       .finally(() => { if (mounted) setLoading(false); });
     return () => { mounted = false; };
   }, [applyResponses]);
 
-  const competencyLabelByKey = useMemo(
+  const competencyByKey = useMemo(
     () => new Map((catalog.competencies ?? []).map((item) => [item.key, item])),
     [catalog.competencies],
   );
 
-  // KPI metrics
-  const stats = useMemo(() => {
-    const publishedPathways = catalog.pathways.filter((p) => p.status === 'PUBLISHED').length;
-    const activeVerifiedOpps = catalog.opportunities.filter((o) => o.status === 'PUBLISHED' && !o.isExpired).length;
-    const awaitingCount = catalog.opportunities.filter((o) => o.awaitingVerification).length;
-    const expiredCount = catalog.opportunities.filter((o) => o.isExpired && o.status !== 'ARCHIVED').length;
-    const activeCompetencies = catalog.competencies.filter((c) => !c.retiredAt).length;
-    const retiredCompetencies = catalog.competencies.filter((c) => Boolean(c.retiredAt)).length;
-    return {
-      publishedPathways,
-      totalPathways: catalog.pathways.length,
-      activeVerifiedOpps,
-      totalOpps: catalog.opportunities.length,
-      awaitingCount,
-      expiredCount,
-      activeCompetencies,
-      retiredCompetencies,
-    };
-  }, [catalog]);
-
-  // Filtered lists
-  const deskOpportunities = useMemo(() => {
-    const q = deskSearch.trim().toLowerCase();
-    return catalog.opportunities.filter((item) => {
-      if (deskFilter === 'AWAITING' && !item.awaitingVerification) return false;
-      if (deskFilter === 'EXPIRED' && !(item.isExpired && item.status !== 'ARCHIVED')) return false;
-      if (deskFilter === 'DRAFT' && item.status !== 'DRAFT') return false;
-      if (deskFilter === 'VERIFIED' && item.verificationStatus !== 'VERIFIED') return false;
-      if (deskFilter === 'ARCHIVED' && item.status !== 'ARCHIVED') return false;
-      if (q) {
-        const hay = `${item.title} ${item.country} ${item.city ?? ''} ${item.lastVerifiedByName ?? ''} ${item.gucRelationship}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [catalog.opportunities, deskFilter, deskSearch]);
-
-  const filteredPathways = useMemo(() => {
-    const q = pathwaySearch.trim().toLowerCase();
-    return catalog.pathways.filter((item) => {
-      if (pathwayStatusFilter !== 'ALL' && item.status !== pathwayStatusFilter) return false;
-      if (pathwayCategoryFilter !== 'ALL' && item.category !== pathwayCategoryFilter) return false;
-      if (q) {
-        const hay = `${item.title} ${item.summary} ${(item.competencyKeys ?? []).join(' ')}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [catalog.pathways, pathwaySearch, pathwayStatusFilter, pathwayCategoryFilter]);
-
-  const filteredOpportunities = useMemo(() => {
-    const q = oppSearch.trim().toLowerCase();
-    return catalog.opportunities.filter((item) => {
-      if (oppStatusFilter !== 'ALL' && item.status !== oppStatusFilter) return false;
-      if (oppTypeFilter !== 'ALL' && item.type !== oppTypeFilter) return false;
-      if (q) {
-        const hay = `${item.title} ${item.country} ${item.city ?? ''} ${item.gucRelationship} ${(item.eligibilityRules?.eligibleMajors ?? []).join(' ')}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [catalog.opportunities, oppSearch, oppStatusFilter, oppTypeFilter]);
-
-  const filteredCompetencies = useMemo(() => {
-    const q = compSearch.trim().toLowerCase();
-    return catalog.competencies.filter((item) => {
-      if (compFilter === 'ACTIVE' && item.retiredAt) return false;
-      if (compFilter === 'RETIRED' && !item.retiredAt) return false;
-      if (q) {
-        const hay = `${item.key} ${item.label} ${item.description} ${item.category}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [catalog.competencies, compSearch, compFilter]);
-
-  // Defensive k-anonymity floor on insights
   const safePathwayInsights = useMemo(
     () => (insights.pathways ?? []).filter((item) => item.studentCount >= 5),
     [insights.pathways],
@@ -293,79 +242,111 @@ export default function AdminGucFuturesPage() {
     () => (insights.opportunities ?? []).filter((item) => item.studentCount >= 5),
     [insights.opportunities],
   );
-  const maxPathwayCount = Math.max(5, ...safePathwayInsights.map((i) => i.studentCount));
-  const maxOppCount = Math.max(5, ...safeOpportunityInsights.map((i) => i.studentCount));
 
-  // Pathway handlers (Req 199)
-  function openNewPathway() {
-    setEditingPathwayId(null);
-    setPathway(pathwayInitial);
-    setShowPathwayForm(true);
-    setActiveTab('pathways');
-    setError('');
-    setNotice('');
-  }
+  const stats = useMemo(() => {
+    const needsReview = catalog.opportunities.filter((o) => o.awaitingVerification).length;
+    const expired = catalog.opportunities.filter((o) => o.isExpired && o.status !== 'ARCHIVED').length;
+    const liveOpps = catalog.opportunities.filter((o) => o.status === 'PUBLISHED' && !o.isExpired).length;
+    const publishedPathways = catalog.pathways.filter((p) => p.status === 'PUBLISHED').length;
+    const activeCompetencies = catalog.competencies.filter((c) => !c.retiredAt).length;
+    const retiredCompetencies = catalog.competencies.filter((c) => Boolean(c.retiredAt)).length;
+    return {
+      needsReview,
+      expired,
+      liveOpps,
+      totalOpps: catalog.opportunities.length,
+      publishedPathways,
+      totalPathways: catalog.pathways.length,
+      activeCompetencies,
+      retiredCompetencies,
+    };
+  }, [catalog]);
 
-  function startEditPathway(item) {
-    setEditingPathwayId(item.id);
-    setPathway({
-      title: item.title ?? '',
-      summary: item.summary ?? '',
-      category: item.category ?? 'CAREER',
-      competencyKeys: item.competencyKeys ?? [],
-      suggestedExperiences: (item.suggestedExperiences ?? []).join(', '),
-      futureRoutes: (item.futureRoutes ?? []).join(', '),
-      status: item.status ?? 'PUBLISHED',
-    });
-    setShowPathwayForm(true);
-    setActiveTab('pathways');
-    setError('');
-    setNotice('');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  async function savePathway(event) {
-    event.preventDefault();
-    setSubmitting(true);
-    setError('');
-    setNotice('');
-    try {
-      const body = {
-        title: pathway.title,
-        summary: pathway.summary,
-        category: pathway.category,
-        competencyKeys: pathway.competencyKeys,
-        suggestedExperiences: commaSeparated(pathway.suggestedExperiences),
-        futureRoutes: commaSeparated(pathway.futureRoutes),
-        status: pathway.status,
-      };
-      if (editingPathwayId) {
-        await api.patch(`/guc-futures/admin/pathways/${editingPathwayId}`, body);
-        setNotice(`Updated pathway “${pathway.title}”.`);
-      } else {
-        await api.post('/guc-futures/pathways', body);
-        setNotice(`Created pathway “${pathway.title}”.`);
+  const filteredOpportunities = useMemo(() => {
+    const q = oppSearch.trim().toLowerCase();
+    return catalog.opportunities.filter((item) => {
+      if (oppView === 'NEEDS_REVIEW' && !item.awaitingVerification) return false;
+      if (oppView === 'LIVE' && !(item.status === 'PUBLISHED' && !item.isExpired)) return false;
+      if (q) {
+        const hay = `${item.title} ${item.country} ${item.city ?? ''} ${item.type} ${item.gucRelationship} ${item.lastVerifiedByName ?? ''} ${(item.eligibilityRules?.eligibleMajors ?? []).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
       }
-      setEditingPathwayId(null);
-      setPathway(pathwayInitial);
-      setShowPathwayForm(false);
-      await load();
-    } catch (requestError) {
-      setError(requestError.response?.data?.error?.message ?? 'This pathway could not be saved.');
-    } finally {
-      setSubmitting(false);
+      return true;
+    });
+  }, [catalog.opportunities, oppView, oppSearch]);
+
+  const totalOppPages = Math.max(1, Math.ceil(filteredOpportunities.length / OPP_PAGE_SIZE));
+  const safeOppPage = Math.min(oppPage, totalOppPages);
+  const pagedOpportunities = useMemo(() => {
+    const start = (safeOppPage - 1) * OPP_PAGE_SIZE;
+    return filteredOpportunities.slice(start, start + OPP_PAGE_SIZE);
+  }, [filteredOpportunities, safeOppPage]);
+
+  const filteredPathways = useMemo(() => {
+    const q = pathwaySearch.trim().toLowerCase();
+    return catalog.pathways.filter((item) => {
+      if (pathwayCategoryFilter !== 'ALL' && item.category !== pathwayCategoryFilter) return false;
+      if (q) {
+        const hay = `${item.title} ${item.summary} ${(item.competencyKeys ?? []).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [catalog.pathways, pathwaySearch, pathwayCategoryFilter]);
+
+  const totalPathwayPages = Math.max(1, Math.ceil(filteredPathways.length / PATHWAY_PAGE_SIZE));
+  const safePathwayPage = Math.min(pathwayPage, totalPathwayPages);
+  const pagedPathways = useMemo(() => {
+    const start = (safePathwayPage - 1) * PATHWAY_PAGE_SIZE;
+    return filteredPathways.slice(start, start + PATHWAY_PAGE_SIZE);
+  }, [filteredPathways, safePathwayPage]);
+
+  const competencyCategories = useMemo(() => {
+    const set = new Set();
+    for (const item of catalog.competencies) {
+      set.add(item.category || 'General');
     }
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }, [catalog.competencies]);
+
+  const filteredCompetencies = useMemo(() => {
+    const q = compSearch.trim().toLowerCase();
+    return catalog.competencies
+      .filter((item) => {
+        if (compFilter === 'ACTIVE' && item.retiredAt) return false;
+        if (compFilter === 'RETIRED' && !item.retiredAt) return false;
+        const cat = item.category || 'General';
+        if (compCategoryFilter !== 'ALL' && cat !== compCategoryFilter) return false;
+        if (q) {
+          const hay = `${item.key} ${item.label} ${item.description} ${cat}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => (a.category || 'General').localeCompare(b.category || 'General') || a.label.localeCompare(b.label));
+  }, [catalog.competencies, compSearch, compFilter, compCategoryFilter]);
+
+  const totalCompPages = Math.max(1, Math.ceil(filteredCompetencies.length / COMP_PAGE_SIZE));
+  const safeCompPage = Math.min(compPage, totalCompPages);
+  const pagedCompetencies = useMemo(() => {
+    const start = (safeCompPage - 1) * COMP_PAGE_SIZE;
+    return filteredCompetencies.slice(start, start + COMP_PAGE_SIZE);
+  }, [filteredCompetencies, safeCompPage]);
+
+  function openOpportunities(view = 'NEEDS_REVIEW') {
+    setOppView(view === 'NEEDS_REVIEW' && stats.needsReview === 0 ? 'LIVE' : view);
+    setOppPage(1);
+    setSection('opportunities');
   }
 
-  // Opportunity handlers (Req 200)
   function openNewOpportunity() {
     setEditingOpportunityId(null);
     setEditingOpportunityOriginalStatus(null);
     setOpportunity(opportunityInitial);
-    setShowOpportunityForm(true);
-    setActiveTab('opportunities');
+    setShowEligibilitySection(false);
+    setShowScheduleSection(false);
     setError('');
-    setNotice('');
+    setDrawer('opportunity');
   }
 
   function startEditOpportunity(item) {
@@ -405,11 +386,56 @@ export default function AdminGucFuturesPage() {
       status: item.status ?? 'PUBLISHED',
       reverifyOnSave: false,
     });
-    setShowOpportunityForm(true);
-    setActiveTab('opportunities');
+    setShowEligibilitySection(Boolean(
+      rules.minimumSemester || rules.maximumSemester || rules.minimumGpa
+      || rules.eligibleMajors?.length || rules.requiredCompetencyKeys?.length || rules.languageRequirement,
+    ));
+    setShowScheduleSection(Boolean(
+      item.scheduleDays?.length || item.estimatedWeeklyHours || item.durationWeeks || item.pathwayIds?.length,
+    ));
     setError('');
-    setNotice('');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setDrawer('opportunity');
+  }
+
+  function openNewPathway() {
+    setEditingPathwayId(null);
+    setPathway(pathwayInitial);
+    setError('');
+    setDrawer('pathway');
+  }
+
+  function startEditPathway(item) {
+    setEditingPathwayId(item.id);
+    setPathway({
+      title: item.title ?? '',
+      summary: item.summary ?? '',
+      category: item.category ?? 'CAREER',
+      competencyKeys: item.competencyKeys ?? [],
+      suggestedExperiences: (item.suggestedExperiences ?? []).join(', '),
+      futureRoutes: (item.futureRoutes ?? []).join(', '),
+      status: item.status ?? 'PUBLISHED',
+    });
+    setError('');
+    setDrawer('pathway');
+  }
+
+  function openNewCompetency() {
+    setEditingCompetencyKey(null);
+    setCompForm(competencyInitial);
+    setError('');
+    setDrawer('competency');
+  }
+
+  function startEditCompetency(item) {
+    setEditingCompetencyKey(item.key);
+    setCompForm({
+      key: item.key,
+      label: item.label,
+      description: item.description,
+      category: item.category,
+    });
+    setError('');
+    setDrawer('competency');
   }
 
   function toggleOppListValue(field, value) {
@@ -422,17 +448,50 @@ export default function AdminGucFuturesPage() {
     });
   }
 
+  async function savePathway(event) {
+    event.preventDefault();
+    setSubmitting(true);
+    setError('');
+    setNotice('');
+    try {
+      const body = {
+        title: pathway.title,
+        summary: pathway.summary,
+        category: pathway.category,
+        competencyKeys: pathway.competencyKeys,
+        suggestedExperiences: commaSeparated(pathway.suggestedExperiences),
+        futureRoutes: commaSeparated(pathway.futureRoutes),
+        status: pathway.status,
+      };
+      if (editingPathwayId) {
+        await api.patch(`/guc-futures/admin/pathways/${editingPathwayId}`, body);
+        setNotice(`Updated pathway “${pathway.title}”.`);
+      } else {
+        await api.post('/guc-futures/pathways', body);
+        setNotice(`Created pathway “${pathway.title}”.`);
+      }
+      setDrawer(null);
+      setEditingPathwayId(null);
+      setPathway(pathwayInitial);
+      await load();
+    } catch (requestError) {
+      setError(requestError.response?.data?.error?.message ?? 'Could not save this pathway.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function saveOpportunity(event) {
     event.preventDefault();
     setError('');
     setNotice('');
 
     if (opportunity.applicationDeadline && opportunity.expiresAt && opportunity.expiresAt < opportunity.applicationDeadline) {
-      setError('Expiry date must not be earlier than the application deadline.');
+      setError('Expiry date must be on or after the application deadline.');
       return;
     }
     if (Boolean(opportunity.scheduleStartTime) !== Boolean(opportunity.scheduleEndTime)) {
-      setError('Provide both schedule start time and end time together.');
+      setError('Enter both start and end times for the weekly schedule.');
       return;
     }
     if (opportunity.scheduleStartTime && opportunity.scheduleEndTime && opportunity.scheduleEndTime <= opportunity.scheduleStartTime) {
@@ -479,113 +538,23 @@ export default function AdminGucFuturesPage() {
       if (editingOpportunityId) {
         if (opportunity.reverifyOnSave) body.reverify = true;
         await api.patch(`/guc-futures/admin/opportunities/${editingOpportunityId}`, body);
-        setNotice(`Updated opportunity “${opportunity.title}”.`);
+        setNotice(`Updated “${opportunity.title}”.`);
       } else {
         await api.post('/guc-futures/opportunities', body);
-        setNotice(`Created opportunity “${opportunity.title}”.`);
+        setNotice(`Added “${opportunity.title}”.`);
       }
+      setDrawer(null);
       setEditingOpportunityId(null);
       setEditingOpportunityOriginalStatus(null);
       setOpportunity(opportunityInitial);
-      setShowOpportunityForm(false);
       await load();
     } catch (requestError) {
-      setError(requestError.response?.data?.error?.message ?? 'This opportunity could not be saved.');
+      setError(requestError.response?.data?.error?.message ?? 'Could not save this opportunity.');
     } finally {
       setSubmitting(false);
     }
   }
 
-  // Status & Verification handlers (Req 216)
-  async function changeStatus(item, resourceKind, status) {
-    setError('');
-    setNotice('');
-    setSubmitting(true);
-    try {
-      await api.patch(`/guc-futures/admin/${resourceKind === 'pathway' ? 'pathways' : 'opportunities'}/${item.id}/status`, { status });
-      setNotice(`${resourceKind === 'pathway' ? 'Pathway' : 'Opportunity'} “${item.title}” status updated to ${formatEnum(status)}.`);
-      await load();
-    } catch (requestError) {
-      setError(requestError.response?.data?.error?.message ?? 'The catalogue status could not be updated.');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function reverify(item) {
-    setError('');
-    setNotice('');
-    const newExpiry = extendDates[item.id] || undefined;
-    const newDeadline = extendDeadlines[item.id] || undefined;
-    if (item.isExpired && !newExpiry) {
-      setError(`“${item.title}” has expired. Enter a future expiry date before extending and re-verifying it.`);
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const payload = {};
-      if (newExpiry) payload.expiresAt = newExpiry;
-      if (newDeadline) payload.applicationDeadline = newDeadline;
-      await api.patch(`/guc-futures/admin/opportunities/${item.id}/reverify`, payload);
-      setExtendDates((current) => ({ ...current, [item.id]: '' }));
-      setExtendDeadlines((current) => ({ ...current, [item.id]: '' }));
-      setNotice(`Verified “${item.title}”${newExpiry ? ` and extended expiry to ${formatDate(newExpiry)}` : ''}.`);
-      await load();
-    } catch (requestError) {
-      setError(requestError.response?.data?.error?.message ?? 'The opportunity could not be re-verified.');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  function requestArchiveOpportunity(item) {
-    setConfirmState({
-      title: `Archive “${item.title}”?`,
-      description: 'Archiving immediately removes this opportunity from student matching while preserving historical catalogue and demand records.',
-      consequences: [
-        'Students who saved this opportunity receive an in-app notification immediately.',
-        'Interested / Preparing trackers are closed; Applied / Offered outcomes are preserved.',
-      ],
-      confirmLabel: 'Archive opportunity',
-      tone: 'warning',
-      action: async () => {
-        await changeStatus(item, 'opportunity', 'ARCHIVED');
-      },
-    });
-  }
-
-  function requestRemoveOpportunity(item) {
-    setConfirmState({
-      title: `Permanently remove “${item.title}”?`,
-      description: 'This permanently deletes the opportunity record from GUC Futures. Consider archiving instead if you wish to preserve history.',
-      consequences: [
-        'Affected students with active trackers are sent an in-app unavailability notice.',
-        'All student opportunity trackers linked to this record are permanently removed.',
-      ],
-      confirmLabel: 'Remove permanently',
-      tone: 'danger',
-      action: async () => {
-        setSubmitting(true);
-        setError('');
-        setNotice('');
-        try {
-          await api.delete(`/guc-futures/admin/opportunities/${item.id}`);
-          if (editingOpportunityId === item.id) {
-            setEditingOpportunityId(null);
-            setShowOpportunityForm(false);
-          }
-          setNotice(`Removed opportunity “${item.title}”.`);
-          await load();
-        } catch (requestError) {
-          setError(requestError.response?.data?.error?.message ?? 'The opportunity could not be removed.');
-        } finally {
-          setSubmitting(false);
-        }
-      },
-    });
-  }
-
-  // Competency handlers (Req 214)
   async function saveCompetency(event) {
     event.preventDefault();
     setSubmitting(true);
@@ -593,42 +562,125 @@ export default function AdminGucFuturesPage() {
     setNotice('');
     try {
       if (editingCompetencyKey) {
-        const existing = competencyLabelByKey.get(editingCompetencyKey);
+        const existing = competencyByKey.get(editingCompetencyKey);
         await api.patch(`/guc-futures/admin/competencies/${encodeURIComponent(editingCompetencyKey)}`, {
-          label: competency.label,
-          description: competency.description,
-          category: competency.category,
+          label: compForm.label,
+          description: compForm.description,
+          category: compForm.category,
           retired: Boolean(existing?.retiredAt),
         });
-        setNotice(`Updated controlled competency “${editingCompetencyKey}”.`);
+        setNotice(`Updated competency ${editingCompetencyKey}.`);
       } else {
-        await api.post('/guc-futures/admin/competencies', competency);
-        setNotice(`Created controlled competency “${competency.key.trim().toUpperCase()}”.`);
+        await api.post('/guc-futures/admin/competencies', compForm);
+        setNotice(`Added competency ${compForm.key.trim().toUpperCase()}.`);
       }
+      setDrawer(null);
       setEditingCompetencyKey(null);
-      setCompetency(competencyInitial);
+      setCompForm(competencyInitial);
       await load();
     } catch (requestError) {
-      setError(requestError.response?.data?.error?.message ?? 'The controlled competency could not be saved.');
+      setError(requestError.response?.data?.error?.message ?? 'Could not save competency.');
     } finally {
       setSubmitting(false);
     }
   }
 
+  async function changeStatus(item, resourceKind, status) {
+    setError('');
+    setNotice('');
+    setBusyId(item.id);
+    try {
+      await api.patch(`/guc-futures/admin/${resourceKind === 'pathway' ? 'pathways' : 'opportunities'}/${item.id}/status`, { status });
+      setNotice(`“${item.title}” is now ${formatEnum(status).toLowerCase()}.`);
+      await load();
+    } catch (requestError) {
+      setError(requestError.response?.data?.error?.message ?? 'Could not update status.');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function reverifyOpportunity(item, { expiresAt, applicationDeadline } = {}) {
+    setError('');
+    setNotice('');
+    const resolvedExpiry = expiresAt ?? (extendDates[item.id] || undefined);
+    const resolvedDeadline = applicationDeadline ?? (extendDeadlines[item.id] || undefined);
+    if (item.isExpired && !resolvedExpiry) {
+      setError(`“${item.title}” has expired. Choose a future expiry date before re-verifying.`);
+      return;
+    }
+    setBusyId(item.id);
+    try {
+      const payload = {};
+      if (resolvedExpiry) payload.expiresAt = resolvedExpiry;
+      if (resolvedDeadline) payload.applicationDeadline = resolvedDeadline;
+      await api.patch(`/guc-futures/admin/opportunities/${item.id}/reverify`, payload);
+      setExtendDates((c) => ({ ...c, [item.id]: '' }));
+      setExtendDeadlines((c) => ({ ...c, [item.id]: '' }));
+      setCustomDateOpenId(null);
+      setNotice(`Verified “${item.title}”${resolvedExpiry ? ` through ${formatDate(resolvedExpiry)}` : ''}.`);
+      await load();
+    } catch (requestError) {
+      setError(requestError.response?.data?.error?.message ?? 'Could not verify this opportunity.');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  function requestArchiveOpportunity(item) {
+    setConfirmState({
+      title: `Archive “${item.title}”?`,
+      description: 'This hides the listing from student matching and notifies students who saved it.',
+      consequences: [
+        'Interested / Preparing trackers close automatically; Applied / Offered statuses stay preserved.',
+        'You can restore it to Draft anytime.',
+      ],
+      confirmLabel: 'Archive',
+      tone: 'warning',
+      action: () => changeStatus(item, 'opportunity', 'ARCHIVED'),
+    });
+  }
+
+  function requestRemoveOpportunity(item) {
+    setConfirmState({
+      title: `Remove “${item.title}” permanently?`,
+      description: 'This permanently deletes the opportunity and notifies students who saved it.',
+      consequences: [
+        'Saved students receive an in-app unavailability notice.',
+        'All student trackers tied to this listing are removed.',
+      ],
+      confirmLabel: 'Remove permanently',
+      tone: 'danger',
+      action: async () => {
+        setBusyId(item.id);
+        setError('');
+        setNotice('');
+        try {
+          await api.delete(`/guc-futures/admin/opportunities/${item.id}`);
+          setNotice(`Removed “${item.title}”.`);
+          await load();
+        } catch (requestError) {
+          setError(requestError.response?.data?.error?.message ?? 'Could not remove this opportunity.');
+        } finally {
+          setBusyId('');
+        }
+      },
+    });
+  }
+
   function requestRetireCompetency(item) {
     const u = item.usage ?? { pathwayCount: 0, opportunityCount: 0, courseMappingCount: 0, milestoneMappingCount: 0 };
     setConfirmState({
-      title: `Retire competency ${item.key}?`,
-      description: `Retiring “${item.label}” prevents it from being added to new pathways, opportunities, or course mappings.`,
+      title: `Retire ${item.key}?`,
+      description: `“${item.label}” won't appear for new links, while all historical mappings and student evidence stay intact.`,
       consequences: [
-        `Preserves all historical links: ${u.pathwayCount} pathway(s), ${u.opportunityCount} opportunity rule(s), ${u.courseMappingCount} course mapping(s), and ${u.milestoneMappingCount} milestone mapping(s).`,
-        'Student academic evidence and personal evidence referencing this competency are never deleted.',
-        'You can reactivate this stable key at any time.',
+        `Preserved: ${u.pathwayCount} pathway(s), ${u.opportunityCount} opportunity rule(s), ${u.courseMappingCount} course map(s), ${u.milestoneMappingCount} milestone map(s).`,
+        'You can reactivate this stable key anytime.',
       ],
       confirmLabel: 'Retire competency',
       tone: 'warning',
       action: async () => {
-        setSubmitting(true);
+        setBusyId(item.key);
         setError('');
         setNotice('');
         try {
@@ -638,19 +690,19 @@ export default function AdminGucFuturesPage() {
             category: item.category,
             retired: true,
           });
-          setNotice(`Retired competency “${item.key}”. Historical mappings and evidence remain preserved.`);
+          setNotice(`Retired ${item.key}. Historical mappings and evidence remain preserved.`);
           await load();
         } catch (requestError) {
-          setError(requestError.response?.data?.error?.message ?? 'The competency could not be retired.');
+          setError(requestError.response?.data?.error?.message ?? 'Could not retire competency.');
         } finally {
-          setSubmitting(false);
+          setBusyId('');
         }
       },
     });
   }
 
   async function reactivateCompetency(item) {
-    setSubmitting(true);
+    setBusyId(item.key);
     setError('');
     setNotice('');
     try {
@@ -660,12 +712,12 @@ export default function AdminGucFuturesPage() {
         category: item.category,
         retired: false,
       });
-      setNotice(`Reactivated controlled competency “${item.key}”.`);
+      setNotice(`Reactivated ${item.key}.`);
       await load();
     } catch (requestError) {
-      setError(requestError.response?.data?.error?.message ?? 'The competency could not be reactivated.');
+      setError(requestError.response?.data?.error?.message ?? 'Could not reactivate competency.');
     } finally {
-      setSubmitting(false);
+      setBusyId('');
     }
   }
 
@@ -676,1298 +728,1176 @@ export default function AdminGucFuturesPage() {
     await action();
   }
 
-  const tabs = [
-    { id: 'verification', label: 'Verification Desk', icon: ShieldCheck, badge: stats.awaitingCount, warn: stats.awaitingCount > 0 },
-    { id: 'pathways', label: 'Pathways', icon: Compass, badge: stats.totalPathways },
-    { id: 'opportunities', label: 'Opportunities & SCAD', icon: BriefcaseBusiness, badge: stats.totalOpps },
-    { id: 'competencies', label: 'Competencies', icon: Layers, badge: stats.activeCompetencies },
+  const navItems = [
+    { id: 'overview', label: 'Overview', icon: LayoutGrid },
+    { id: 'opportunities', label: 'Opportunities', icon: BriefcaseBusiness, alertCount: stats.needsReview },
+    { id: 'pathways', label: 'Pathways', icon: Compass },
+    { id: 'competencies', label: 'Competencies', icon: Layers },
     { id: 'insights', label: 'Demand Insights', icon: BarChart3 },
   ];
 
   return (
-    <main data-guc-futures-staff className="mx-auto max-w-6xl space-y-6 pb-12">
-      {/* Executive Header */}
-      <header className="gfs-header px-6 py-6 sm:px-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+    <main data-guc-futures-staff>
+      {/* Card 1: Warm Sage Header */}
+      <section className="gfs-frame overflow-hidden">
+        <header className="gfs-desk-header flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
           <div>
-            <p className="gfs-eyebrow flex items-center gap-1.5">
-              <ShieldCheck size={14} /> Administrator Governance · GUC Futures
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#f6deb0]">
+              <Coffee size={13} aria-hidden="true" /> GUC Futures · Administrator
             </p>
-            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-[#2c201b] sm:text-3xl">
-              GUC Futures Administration
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#fffaf0]">
+              GUC Futures Desk
             </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#5a4336]">
-              Maintain official GUC Futures pathways, verified opportunities, controlled competency definitions, lifecycle verification, and privacy-safe demand aggregates. Expired listings automatically stop appearing in student matching.
+            <p className="mt-0.5 text-xs text-[#f2e2d2] sm:text-sm">
+              Curate pathways, verify student opportunities, manage shared skills, and review anonymized demand.
             </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={load}
-              disabled={loading}
-              className="gfs-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
-            >
-              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
-            </button>
-          </div>
-        </div>
-
-        {/* KPI Strip */}
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="gfs-kpi px-4 py-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#786050]">Published Pathways</p>
-            <p className="mt-1 text-2xl font-bold text-[#2c201b]">
-              {stats.publishedPathways} <span className="text-sm font-medium text-[#786050]">/ {stats.totalPathways}</span>
-            </p>
-            <p className="mt-0.5 text-[11px] text-[#5a4336]">Guidance directions (non-degree)</p>
-          </div>
-          <div className="gfs-kpi px-4 py-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#786050]">Verified Live Listings</p>
-            <p className="mt-1 text-2xl font-bold text-[#506047]">
-              {stats.activeVerifiedOpps} <span className="text-sm font-medium text-[#786050]">/ {stats.totalOpps}</span>
-            </p>
-            <p className="mt-0.5 text-[11px] text-[#5a4336]">Eligible for student matching</p>
           </div>
           <button
             type="button"
-            onClick={() => { setActiveTab('verification'); setDeskFilter('AWAITING'); }}
-            className={`gfs-kpi px-4 py-3 text-left transition ${
-              stats.awaitingCount > 0 ? 'border-[#cfa04e] bg-[#fdf3d9]/60 hover:bg-[#fdf3d9]' : 'hover:border-[#6d4432]'
-            }`}
+            onClick={load}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 border-2 border-[#76513d] bg-[#fffaf0] px-3.5 py-1.5 text-xs font-bold text-[#322118] shadow-[2px_2px_0_#322118] transition hover:bg-[#f2ca7e] disabled:opacity-60"
           >
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#8a5a14]">Awaiting Verification</p>
-            <p className="mt-1 text-2xl font-bold text-[#8a5a14]">{stats.awaitingCount}</p>
-            <p className="mt-0.5 text-[11px] text-[#5a4336]">
-              {stats.expiredCount > 0 ? `${stats.expiredCount} expired · action required` : 'Drafts, stale (>30d), or expiring'}
-            </p>
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
-          <div className="gfs-kpi px-4 py-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#786050]">Controlled Competencies</p>
-            <p className="mt-1 text-2xl font-bold text-[#2c201b]">{stats.activeCompetencies}</p>
-            <p className="mt-0.5 text-[11px] text-[#5a4336]">
-              {stats.retiredCompetencies} retired (historical mappings preserved)
-            </p>
-          </div>
-        </div>
-      </header>
+        </header>
+      </section>
 
-      {/* Workspace Navigation Tabs */}
-      <nav aria-label="GUC Futures Administrator Sections" className="flex flex-wrap gap-1.5 rounded-xl border border-[#d8c7ae] bg-[#f5ebd9] p-1.5">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
-                isActive
-                  ? 'bg-[#506047] text-[#fffdf7] shadow-sm'
-                  : 'text-[#5a4336] hover:bg-[#fffaf0] hover:text-[#2c201b]'
-              }`}
-            >
-              <Icon size={14} />
-              <span>{tab.label}</span>
-              {tab.badge !== undefined && (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                    isActive
-                      ? 'bg-[#fffdf7]/20 text-[#fffdf7]'
-                      : tab.warn
-                        ? 'bg-[#cfa04e] text-[#2c201b]'
-                        : 'bg-[#eadbc2] text-[#5b3d2e]'
-                  }`}
-                >
-                  {tab.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+      {/* Card 2: Warm Wood Navigation & Workspace */}
+      <section className="gfs-workspace gfs-frame overflow-hidden">
+        {/* Warm Wood Tab Bar */}
+        <nav
+          aria-label="Admin sections"
+          role="tablist"
+          className="flex flex-wrap items-center gap-2 border-b-2 border-[#5b3d2e] bg-[#7c513b] px-4 py-3 sm:px-5"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = section === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => (item.id === 'opportunities' ? openOpportunities('NEEDS_REVIEW') : setSection(item.id))}
+                className={`inline-flex items-center gap-1.5 border-2 px-3.5 py-1.5 text-xs font-bold transition ${
+                  active
+                    ? 'border-[#4a2e1d] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#4a2e1d]'
+                    : 'border-[#d6b898]/50 bg-[#8f6249] text-[#fff8ee] hover:border-[#f2ca7e] hover:bg-[#9f7056]'
+                }`}
+              >
+                <Icon size={14} />
+                <span>{item.label}</span>
+                {item.alertCount > 0 && (
+                  <span className={`ml-0.5 px-1.5 py-0.5 text-[10px] font-bold ${active ? 'bg-[#c96436] text-[#fffaf0]' : 'bg-[#f2ca7e] text-[#322118]'}`}>
+                    {item.alertCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
-      {/* Feedback Alerts */}
-      {error && (
-        <div role="alert" className="flex items-start justify-between gap-3 rounded-lg border border-[#d59a97] bg-[#fae9e7] px-4 py-3 text-sm font-medium text-[#8f3532]">
-          <span>{error}</span>
-          <button type="button" onClick={() => setError('')} aria-label="Dismiss error" className="shrink-0 opacity-75 hover:opacity-100"><X size={16} /></button>
-        </div>
-      )}
-      {notice && (
-        <div role="status" className="flex items-start justify-between gap-3 rounded-lg border border-[#9cb394] bg-[#ebf3e8] px-4 py-3 text-sm font-medium text-[#2d4527]">
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice('')} aria-label="Dismiss notice" className="shrink-0 opacity-75 hover:opacity-100"><X size={16} /></button>
-        </div>
-      )}
-
-      {/* ===================================================================
-          TAB 1: VERIFICATION & LIFECYCLE DESK (Req 216)
-         =================================================================== */}
-      {activeTab === 'verification' && (
-        <section className="gfs-panel p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#eadbc2] pb-4">
-            <div>
-              <p className="gfs-eyebrow">Requirement 216 · Verification &amp; Expiry Control</p>
-              <h2 className="mt-1 text-xl font-bold text-[#2c201b]">Opportunity Verification Desk</h2>
-              <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[#5a4336]">
-                Review opportunities awaiting initial verification, expiring within 14 days, stale beyond 30 days, or expired. Re-verifying an expired listing requires extending its expiry date into the future.
-              </p>
+        {/* Workspace Body */}
+        <div className="gfs-workspace-body space-y-4 p-4 sm:p-5">
+          {error && (
+            <div role="alert" className="flex items-start justify-between gap-3 border-2 border-[#b35450] bg-[#fae9e7] px-4 py-2.5 text-sm font-semibold text-[#6e2421]">
+              <span>{error}</span>
+              <button type="button" onClick={() => setError('')} aria-label="Dismiss error"><X size={16} /></button>
             </div>
-            <button type="button" onClick={openNewOpportunity} className="gfs-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs">
-              <Plus size={14} /> New Opportunity
-            </button>
-          </div>
+          )}
+          {notice && (
+            <div role="status" className="flex items-start justify-between gap-3 border-2 border-[#55704e] bg-[#ebf3e8] px-4 py-2.5 text-sm font-semibold text-[#283b24]">
+              <span>{notice}</span>
+              <button type="button" onClick={() => setNotice('')} aria-label="Dismiss notice"><X size={16} /></button>
+            </div>
+          )}
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1.5">
-              {[
-                ['AWAITING', `Awaiting verification (${stats.awaitingCount})`],
-                ['EXPIRED', `Expired (${stats.expiredCount})`],
-                ['DRAFT', `Drafts (${catalog.opportunities.filter((o) => o.status === 'DRAFT').length})`],
-                ['VERIFIED', `Verified (${catalog.opportunities.filter((o) => o.verificationStatus === 'VERIFIED').length})`],
-                ['ARCHIVED', `Archived (${catalog.opportunities.filter((o) => o.status === 'ARCHIVED').length})`],
-                ['ALL', `All (${catalog.opportunities.length})`],
-              ].map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setDeskFilter(key)}
-                  className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition ${
-                    deskFilter === key
-                      ? 'border-[#3f523a] bg-[#506047] text-[#fffdf7]'
-                      : 'border-[#d8c7ae] bg-[#fff8ea] text-[#5a4336] hover:border-[#6d4432]'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="relative min-w-[230px]">
-              <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#786050]" />
-              <input
-                type="search"
-                value={deskSearch}
-                onChange={(e) => setDeskSearch(e.target.value)}
-                placeholder="Search title, country, admin…"
-                className="w-full py-1.5 pl-8 pr-3 text-xs"
-              />
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="mt-4 h-36 animate-pulse rounded-lg border border-[#d8c7ae] bg-[#fff8ea]" />
-          ) : deskOpportunities.length === 0 ? (
-            <div className="mt-5 rounded-lg border border-dashed border-[#c9b496] bg-[#fff8ea] px-6 py-10 text-center text-sm text-[#5a4336]">
-              No opportunities match this verification filter.
-            </div>
-          ) : (
-            <div className="mt-4 space-y-3">
-              {deskOpportunities.map((item) => (
-                <article key={`verify-${item.id}`} className="rounded-lg border border-[#d8c7ae] bg-[#fffaf0] p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-bold text-[#2c201b]">{item.title}</h3>
-                        <StatusBadge status={item.verificationStatus} />
-                        <span className="rounded bg-[#f5ebd9] px-2 py-0.5 text-[11px] font-semibold text-[#5b3d2e]">
-                          {formatEnum(item.gucRelationship)}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-[#5a4336]">
-                        {formatEnum(item.type)} · {[item.city, item.country].filter(Boolean).join(', ')}
-                        {item.sourceUrl && (
-                          <>
-                            {' · '}
-                            <a
-                              href={item.sourceUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 font-semibold text-[#6d4432] underline underline-offset-2 hover:text-[#2c201b]"
-                            >
-                              Official source <ExternalLink size={11} />
-                            </a>
-                          </>
-                        )}
+          {/* ===============================================================
+              OVERVIEW HUB
+             =============================================================== */}
+          {section === 'overview' && (
+            <div className="space-y-4">
+              {!loading && stats.needsReview > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-4 border-2 border-[#c48d32] border-l-[5px] border-l-[#c96436] bg-[#fdf3d9] px-4 py-3.5 shadow-[3px_3px_0_rgba(109,68,50,0.18)]">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-[#5b3d2e] bg-[#f2ca7e] text-[#322118]">
+                      <Clock size={18} />
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-[#322118]">
+                        {stats.needsReview} opportunit{stats.needsReview === 1 ? 'y needs' : 'ies need'} verification
+                      </p>
+                      <p className="text-xs text-[#593a0c]">
+                        {stats.expired > 0
+                          ? `${stats.expired} expired (hidden from students) — extend with new dates or archive.`
+                          : 'Draft, expiring, or stale listings waiting for a quick check.'}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => startEditOpportunity(item)}
-                      className="gfs-btn-secondary inline-flex items-center gap-1 px-2.5 py-1.5 text-xs"
-                    >
-                      <Pencil size={12} /> Edit record
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openOpportunities('NEEDS_REVIEW')}
+                    className="gfs-btn-terracotta inline-flex items-center gap-1.5 px-4 py-1.5 text-xs uppercase tracking-wider"
+                  >
+                    Review Queue <ArrowRight size={14} />
+                  </button>
+                </div>
+              )}
+
+              {/* 2x2 Tactile Student-Style Station Cards */}
+              <div className="gfs-station-grid grid gap-4 md:grid-cols-2">
+                <article className="gfs-station-card flex flex-col justify-between border-l-[5px] border-l-[#5d7357] p-4 sm:p-5">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#4e6448]">
+                        <BriefcaseBusiness size={14} /> Opportunities &amp; Verification
+                      </span>
+                      <span className="bg-[#5d7357] px-2 py-0.5 text-[11px] font-bold text-[#fffaf0]">
+                        {stats.liveOpps} live / {stats.totalOpps}
+                      </span>
+                    </div>
+                    <h2 className="mt-2 text-lg font-bold text-[#322118]">Verified Opportunities</h2>
+                    <p className="mt-1 text-xs leading-5 text-[#543b2e]">
+                      Add verified internships, scholarships, and exchanges, import SCAD booklets, and re-verify expiring listings.
+                    </p>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-dashed border-[#c9b496] pt-3">
+                    <button type="button" onClick={() => openOpportunities('NEEDS_REVIEW')} className="gfs-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
+                      Open Opportunities <ArrowRight size={13} />
+                    </button>
+                    <button type="button" onClick={() => setDrawer('scad')} className="gfs-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs">
+                      <FileUp size={13} /> Import SCAD PDF
                     </button>
                   </div>
+                </article>
 
-                  {/* Verification Audit Metadata */}
-                  <div className="mt-3 grid gap-2 rounded-md border border-[#eadbc2] bg-[#fffdf7] px-3.5 py-2.5 text-xs sm:grid-cols-4">
-                    <div>
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#786050]">Last Verified</span>
-                      <span className="font-semibold text-[#2c201b]">
-                        {item.lastVerifiedAt ? formatDate(item.lastVerifiedAt) : 'Not yet verified'}
+                <article className="gfs-station-card flex flex-col justify-between border-l-[5px] border-l-[#c96436] p-4 sm:p-5">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#b5552b]">
+                        <Compass size={14} /> Pathways Catalogue
+                      </span>
+                      <span className="bg-[#c96436] px-2 py-0.5 text-[11px] font-bold text-[#fffaf0]">
+                        {stats.publishedPathways} published / {stats.totalPathways}
                       </span>
                     </div>
-                    <div>
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#786050]">Responsible Admin</span>
-                      <span className="font-semibold text-[#2c201b]">
-                        {item.lastVerifiedByName ?? (item.createdByName ? `Created by ${item.createdByName}` : 'Unassigned')}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#786050]">Application Deadline</span>
-                      <span className="font-semibold text-[#2c201b]">{formatDate(item.applicationDeadline)}</span>
-                    </div>
-                    <div>
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#786050]">Expiry Date</span>
-                      <span className={`font-semibold ${item.isExpired ? 'text-[#8f3532]' : 'text-[#2c201b]'}`}>
-                        {formatDate(item.expiresAt)}
-                      </span>
-                    </div>
+                    <h2 className="mt-2 text-lg font-bold text-[#322118]">Student Pathways</h2>
+                    <p className="mt-1 text-xs leading-5 text-[#543b2e]">
+                      Curate Career, Startup, Exchange, Research, and Postgraduate tracks with skills and suggested experiences.
+                    </p>
                   </div>
-
-                  {/* Explicit Queue Reasons */}
-                  {item.verificationReasons?.length > 0 && (
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      {item.verificationReasons.map((reason) => (
-                        <span
-                          key={reason}
-                          className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold ${
-                            reason === 'EXPIRED'
-                              ? 'bg-[#fae9e7] text-[#8f3532]'
-                              : 'bg-[#fdf3d9] text-[#8a5a14]'
-                          }`}
-                        >
-                          {reason === 'EXPIRED' ? <ShieldAlert size={11} /> : <Clock size={11} />}
-                          {VERIFICATION_REASON_LABELS[reason] ?? formatEnum(reason)}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Lifecycle Controls */}
-                  <div className="mt-3.5 flex flex-wrap items-end justify-between gap-3 border-t border-[#eadbc2] pt-3">
-                    {item.status !== 'ARCHIVED' ? (
-                      <div className="flex flex-wrap items-end gap-2">
-                        <label className="text-[11px] font-semibold text-[#5a4336]">
-                          Extend expiry {item.isExpired && <span className="text-[#8f3532]">*</span>}
-                          <input
-                            type="date"
-                            aria-label={`Extend expiry for ${item.title}`}
-                            value={extendDates[item.id] ?? ''}
-                            onChange={(e) => setExtendDates((c) => ({ ...c, [item.id]: e.target.value }))}
-                            className="mt-1 block px-2.5 py-1 text-xs"
-                          />
-                        </label>
-                        <label className="text-[11px] font-semibold text-[#5a4336]">
-                          Update deadline (optional)
-                          <input
-                            type="date"
-                            aria-label={`Update deadline for ${item.title}`}
-                            value={extendDeadlines[item.id] ?? ''}
-                            onChange={(e) => setExtendDeadlines((c) => ({ ...c, [item.id]: e.target.value }))}
-                            className="mt-1 block px-2.5 py-1 text-xs"
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          disabled={submitting || (item.isExpired && !extendDates[item.id])}
-                          onClick={() => reverify(item)}
-                          className="gfs-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-50"
-                        >
-                          <CheckCircle2 size={13} />
-                          {extendDates[item.id] || extendDeadlines[item.id] ? 'Extend & Verify' : 'Re-verify Today'}
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={submitting}
-                        onClick={() => changeStatus(item, 'opportunity', 'DRAFT')}
-                        className="gfs-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-                      >
-                        <RotateCcw size={13} /> Restore to Draft for Re-verification
-                      </button>
-                    )}
-
-                    <div className="flex items-center gap-2">
-                      {item.status !== 'ARCHIVED' && (
-                        <button
-                          type="button"
-                          disabled={submitting}
-                          onClick={() => requestArchiveOpportunity(item)}
-                          className="gfs-btn-secondary inline-flex items-center gap-1 px-2.5 py-1.5 text-xs"
-                        >
-                          <Archive size={12} /> Archive
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        disabled={submitting}
-                        onClick={() => requestRemoveOpportunity(item)}
-                        className="gfs-btn-danger inline-flex items-center gap-1 px-2.5 py-1.5 text-xs"
-                      >
-                        <Trash2 size={12} /> Remove
-                      </button>
-                    </div>
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-dashed border-[#c9b496] pt-3">
+                    <button type="button" onClick={() => setSection('pathways')} className="gfs-btn-terracotta inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
+                      Open Pathways <ArrowRight size={13} />
+                    </button>
+                    <button type="button" onClick={openNewPathway} className="gfs-btn-secondary inline-flex items-center gap-1 px-3 py-1.5 text-xs">
+                      <Plus size={13} /> New Pathway
+                    </button>
                   </div>
                 </article>
-              ))}
+
+                <article className="gfs-station-card flex flex-col justify-between border-l-[5px] border-l-[#4e7a74] p-4 sm:p-5">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#3b605b]">
+                        <Layers size={14} /> Shared Skill Dictionary
+                      </span>
+                      <span className="bg-[#4e7a74] px-2 py-0.5 text-[11px] font-bold text-[#fffaf0]">
+                        {stats.activeCompetencies} active · {stats.retiredCompetencies} retired
+                      </span>
+                    </div>
+                    <h2 className="mt-2 text-lg font-bold text-[#322118]">Controlled Competencies</h2>
+                    <p className="mt-1 text-xs leading-5 text-[#543b2e]">
+                      Maintain stable skill keys shared across pathways, coordinator course mappings, and student evidence.
+                    </p>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-dashed border-[#c9b496] pt-3">
+                    <button type="button" onClick={() => setSection('competencies')} className="gfs-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
+                      Open Competencies <ArrowRight size={13} />
+                    </button>
+                    <button type="button" onClick={openNewCompetency} className="gfs-btn-secondary inline-flex items-center gap-1 px-3 py-1.5 text-xs">
+                      <Plus size={13} /> Add Skill Key
+                    </button>
+                  </div>
+                </article>
+
+                <article className="gfs-station-card flex flex-col justify-between border-l-[5px] border-l-[#dfa644] p-4 sm:p-5">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8f5e16]">
+                        <BarChart3 size={14} /> Anonymized Analytics
+                      </span>
+                      <span className="inline-flex items-center gap-1 bg-[#f4cd7c] px-2 py-0.5 text-[11px] font-bold text-[#3a250a]">
+                        <Lock size={10} /> 5+ students
+                      </span>
+                    </div>
+                    <h2 className="mt-2 text-lg font-bold text-[#322118]">Student Demand Insights</h2>
+                    <p className="mt-1 text-xs leading-5 text-[#543b2e]">
+                      View privacy-safe anonymized interest across pathways and opportunities without revealing student identities.
+                    </p>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#c9b496] pt-3">
+                    <button type="button" onClick={() => setSection('insights')} className="gfs-btn-gold inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
+                      View Insights <ArrowRight size={13} />
+                    </button>
+                    <span className="text-xs font-semibold text-[#6d5446]">
+                      {safePathwayInsights.length} pathways · {safeOpportunityInsights.length} listings
+                    </span>
+                  </div>
+                </article>
+              </div>
             </div>
           )}
-        </section>
-      )}
 
-      {/* ===================================================================
-          TAB 2: PATHWAYS CATALOGUE (Req 199)
-         =================================================================== */}
-      {activeTab === 'pathways' && (
-        <div className="space-y-5">
-          {/* Governance boundary strip */}
-          <div className="flex items-start gap-3 rounded-lg border border-[#d8c7ae] bg-[#f5ebd9] px-4 py-3 text-xs text-[#5a4336]">
-            <Compass size={16} className="mt-0.5 shrink-0 text-[#6d4432]" />
-            <p>
-              <strong className="text-[#2c201b]">Governance rule (Req 199):</strong> Pathways define competencies, suggested experiences, and future routes across career, postgraduate, research, entrepreneurship, and intellectual-exploration directions. They are exploratory guidance frameworks and never act as official degree plans.
-            </p>
-          </div>
-
-          {showPathwayForm && (
-            <section className="gfs-panel-warm p-5 sm:p-6">
-              <div className="flex items-center justify-between gap-3 border-b border-[#d8c7ae] pb-3">
-                <div>
-                  <p className="gfs-eyebrow">{editingPathwayId ? 'Edit Pathway Definition' : 'Create Pathway Definition'}</p>
-                  <h2 className="mt-0.5 text-lg font-bold text-[#2c201b]">
-                    {editingPathwayId ? `Editing “${pathway.title || 'Pathway'}”` : 'New GUC Futures Pathway'}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => { setShowPathwayForm(false); setEditingPathwayId(null); setPathway(pathwayInitial); }}
-                  className="gfs-btn-secondary inline-flex items-center gap-1 px-3 py-1.5 text-xs"
-                >
-                  <X size={13} /> Cancel
-                </button>
-              </div>
-
-              <form onSubmit={savePathway} className="mt-4 grid gap-4 sm:grid-cols-2">
-                <label className="gfs-field-label">
-                  Pathway Title *
-                  <input
-                    type="text"
-                    required
-                    minLength={3}
-                    maxLength={120}
-                    value={pathway.title}
-                    onChange={(e) => setPathway((c) => ({ ...c, title: e.target.value }))}
-                    className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
-                    placeholder="e.g. Applied AI & Data Systems"
-                  />
-                </label>
-
-                <label className="gfs-field-label">
-                  Direction Category *
-                  <select
-                    value={pathway.category}
-                    onChange={(e) => setPathway((c) => ({ ...c, category: e.target.value }))}
-                    className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
-                  >
-                    {PATHWAY_CATEGORIES.map((value) => (
-                      <option key={value} value={value}>{formatEnum(value)}</option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="gfs-field-label sm:col-span-2">
-                  Official Summary *
-                  <textarea
-                    required
-                    minLength={10}
-                    maxLength={1000}
-                    rows={3}
-                    value={pathway.summary}
-                    onChange={(e) => setPathway((c) => ({ ...c, summary: e.target.value }))}
-                    className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
-                    placeholder="Describe the scope, academic alignment, and purpose of this direction…"
-                  />
-                </label>
-
-                <div className="sm:col-span-2">
-                  <CompetencyMultiSelect
-                    label="Controlled Competencies"
-                    hint="Select active controlled terms. Historically retired terms remain preserved unless removed."
-                    competencies={catalog.competencies}
-                    selectedKeys={pathway.competencyKeys}
-                    onChange={(keys) => setPathway((c) => ({ ...c, competencyKeys: keys }))}
-                  />
+          {/* ===============================================================
+              SECTION 1: OPPORTUNITIES & VERIFICATION (Reqs 200 & 216)
+             =============================================================== */}
+          {section === 'opportunities' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#d6c2a5] pb-3.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    ['NEEDS_REVIEW', `Needs Attention (${stats.needsReview})`],
+                    ['LIVE', `Live (${stats.liveOpps})`],
+                    ['ALL', `All (${stats.totalOpps})`],
+                  ].map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => { setOppView(key); setOppPage(1); }}
+                      className={`border-2 px-3 py-1.5 text-xs font-bold transition ${
+                        oppView === key
+                          ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
+                          : 'border-[#c9b496] bg-[#fffdf7] text-[#543b2e] hover:border-[#8b5e43]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
 
-                <label className="gfs-field-label">
-                  Suggested Experiences <span className="font-normal text-[#786050]">(comma-separated)</span>
-                  <input
-                    type="text"
-                    value={pathway.suggestedExperiences}
-                    onChange={(e) => setPathway((c) => ({ ...c, suggestedExperiences: e.target.value }))}
-                    className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
-                    placeholder="e.g. SCAD summer internship, Faculty research assistantship"
-                  />
-                </label>
-
-                <label className="gfs-field-label">
-                  Future Routes <span className="font-normal text-[#786050]">(comma-separated)</span>
-                  <input
-                    type="text"
-                    value={pathway.futureRoutes}
-                    onChange={(e) => setPathway((c) => ({ ...c, futureRoutes: e.target.value }))}
-                    className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
-                    placeholder="e.g. Data Engineer, M.Sc. in Machine Learning"
-                  />
-                </label>
-
-                <label className="gfs-field-label">
-                  Publication Status
-                  <select
-                    value={pathway.status}
-                    onChange={(e) => setPathway((c) => ({ ...c, status: e.target.value }))}
-                    className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
-                  >
-                    <option value="DRAFT">DRAFT (internal review)</option>
-                    <option value="PUBLISHED">PUBLISHED (visible to students)</option>
-                    {editingPathwayId && <option value="RETIRED">RETIRED (archived from catalogue)</option>}
-                  </select>
-                </label>
-
-                <div className="flex items-end justify-end sm:col-span-1">
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="gfs-btn-primary inline-flex items-center gap-2 px-5 py-2 text-sm disabled:opacity-60"
-                  >
-                    {submitting ? <LoaderCircle size={15} className="animate-spin" /> : null}
-                    {editingPathwayId ? 'Save Pathway Changes' : 'Create Pathway'}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative min-w-[200px]">
+                    <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6d5446]" />
+                    <input
+                      type="search"
+                      value={oppSearch}
+                      onChange={(e) => { setOppSearch(e.target.value); setOppPage(1); }}
+                      placeholder="Search title, country, major…"
+                      className="w-full py-1.5 pl-8 pr-3 text-xs"
+                    />
+                  </div>
+                  <button type="button" onClick={() => setDrawer('scad')} className="gfs-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs">
+                    <FileUp size={13} /> SCAD PDF
+                  </button>
+                  <button type="button" onClick={openNewOpportunity} className="gfs-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
+                    <Plus size={14} /> Add Opportunity
                   </button>
                 </div>
-              </form>
-            </section>
-          )}
-
-          <section className="gfs-panel p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eadbc2] pb-4">
-              <div>
-                <h2 className="text-lg font-bold text-[#2c201b]">Pathways Registry ({filteredPathways.length})</h2>
-                <p className="mt-0.5 text-xs text-[#5a4336]">Publish, edit, or retire institutional pathway frameworks.</p>
               </div>
-              <button type="button" onClick={openNewPathway} className="gfs-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs">
-                <Plus size={14} /> New Pathway
-              </button>
-            </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2.5">
-              <div className="relative min-w-[220px] flex-1">
-                <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#786050]" />
-                <input
-                  type="search"
-                  value={pathwaySearch}
-                  onChange={(e) => setPathwaySearch(e.target.value)}
-                  placeholder="Search pathway title, summary, or competency…"
-                  className="w-full py-1.5 pl-8 pr-3 text-xs"
-                />
-              </div>
-              <select
-                value={pathwayCategoryFilter}
-                onChange={(e) => setPathwayCategoryFilter(e.target.value)}
-                aria-label="Filter pathways by category"
-                className="px-3 py-1.5 text-xs font-semibold"
-              >
-                <option value="ALL">All categories</option>
-                {PATHWAY_CATEGORIES.map((cat) => <option key={cat} value={cat}>{formatEnum(cat)}</option>)}
-              </select>
-              <select
-                value={pathwayStatusFilter}
-                onChange={(e) => setPathwayStatusFilter(e.target.value)}
-                aria-label="Filter pathways by status"
-                className="px-3 py-1.5 text-xs font-semibold"
-              >
-                <option value="ALL">All statuses</option>
-                <option value="PUBLISHED">Published</option>
-                <option value="DRAFT">Draft</option>
-                <option value="RETIRED">Retired</option>
-              </select>
-            </div>
-
-            {loading ? (
-              <div className="mt-4 h-36 animate-pulse rounded-lg border border-[#d8c7ae] bg-[#fff8ea]" />
-            ) : filteredPathways.length === 0 ? (
-              <div className="mt-4 rounded-lg border border-dashed border-[#c9b496] bg-[#fff8ea] px-5 py-8 text-center text-sm text-[#5a4336]">
-                No GUC Futures pathways match the current filters.
-              </div>
-            ) : (
-              <div className="mt-4 overflow-x-auto rounded-lg border border-[#d8c7ae]">
-                <table className="gfs-table w-full text-left text-xs">
-                  <thead>
-                    <tr>
-                      <th className="px-4 py-2.5">Pathway</th>
-                      <th className="px-4 py-2.5">Category</th>
-                      <th className="px-4 py-2.5">Competencies</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredPathways.map((item) => (
-                      <tr key={item.id}>
-                        <td className="max-w-sm px-4 py-3">
-                          <p className="font-bold text-[#2c201b]">{item.title}</p>
-                          <p className="mt-0.5 line-clamp-2 text-[#5a4336]">{item.summary}</p>
-                          <p className="mt-1 text-[11px] text-[#786050]">
-                            {(item.suggestedExperiences ?? []).length} suggested experience(s) · {(item.futureRoutes ?? []).length} future route(s)
-                          </p>
-                        </td>
-                        <td className="px-4 py-3 font-semibold text-[#5b3d2e]">{formatEnum(item.category)}</td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap gap-1">
-                            {(item.competencyKeys ?? []).length ? item.competencyKeys.map((key) => {
-                              const def = competencyLabelByKey.get(key);
-                              return (
-                                <span
-                                  key={key}
-                                  title={def?.label ?? key}
-                                  className={`gfs-mono rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                                    def?.retiredAt
-                                      ? 'bg-[#fdf3d9] text-[#8a5a14]'
-                                      : 'bg-[#e7f1ef] text-[#355b56]'
-                                  }`}
-                                >
-                                  {key}
-                                </span>
-                              );
-                            }) : <span className="text-[#786050]">None</span>}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3"><StatusBadge status={item.status} /></td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="inline-flex flex-wrap justify-end gap-1.5">
-                            <button type="button" onClick={() => startEditPathway(item)} className="gfs-btn-secondary px-2.5 py-1 text-[11px]">
-                              Edit
-                            </button>
-                            {item.status !== 'PUBLISHED' && (
-                              <button type="button" disabled={submitting} onClick={() => changeStatus(item, 'pathway', 'PUBLISHED')} className="gfs-btn-primary px-2.5 py-1 text-[11px]">
-                                Publish
-                              </button>
-                            )}
-                            {item.status !== 'RETIRED' && (
-                              <button type="button" disabled={submitting} onClick={() => changeStatus(item, 'pathway', 'RETIRED')} className="gfs-btn-secondary px-2.5 py-1 text-[11px]">
-                                Retire
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </div>
-      )}
-
-      {/* ===================================================================
-          TAB 3: OPPORTUNITIES CATALOGUE & SCAD IMPORT (Req 200)
-         =================================================================== */}
-      {activeTab === 'opportunities' && (
-        <div className="space-y-5">
-          {showOpportunityForm && (
-            <section className="gfs-panel-warm p-5 sm:p-6">
-              <div className="flex items-center justify-between gap-3 border-b border-[#d8c7ae] pb-3">
-                <div>
-                  <p className="gfs-eyebrow">Requirement 200 · {editingOpportunityId ? 'Edit Opportunity Record' : 'Register Verified Opportunity'}</p>
-                  <h2 className="mt-0.5 text-lg font-bold text-[#2c201b]">
-                    {editingOpportunityId ? `Editing “${opportunity.title || 'Opportunity'}”` : 'New GUC Futures Opportunity'}
-                  </h2>
+              {loading ? (
+                <div className="space-y-3">
+                  <div className="h-24 animate-pulse border-2 border-[#d6c2a5] bg-[#fffdf7]" />
+                  <div className="h-24 animate-pulse border-2 border-[#d6c2a5] bg-[#fffdf7]" />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => { setShowOpportunityForm(false); setEditingOpportunityId(null); setOpportunity(opportunityInitial); }}
-                  className="gfs-btn-secondary inline-flex items-center gap-1 px-3 py-1.5 text-xs"
-                >
-                  <X size={13} /> Cancel
-                </button>
-              </div>
+              ) : filteredOpportunities.length === 0 ? (
+                <div className="border-2 border-dashed border-[#c9b496] bg-[#fffdf7] px-6 py-10 text-center">
+                  <p className="text-sm font-bold text-[#322118]">
+                    {oppView === 'NEEDS_REVIEW' ? 'Everything is verified — nothing waiting in your queue.' : 'No opportunities match your search.'}
+                  </p>
+                  {oppView !== 'ALL' && (
+                    <button type="button" onClick={() => { setOppView('ALL'); setOppPage(1); }} className="gfs-btn-secondary mt-3 px-4 py-1.5 text-xs">
+                      Show all opportunities
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {pagedOpportunities.map((item) => {
+                    const isBusy = busyId === item.id;
+                    const customOpen = customDateOpenId === item.id;
+                    const accent = item.status === 'ARCHIVED'
+                      ? 'border-l-[#8b5a3c]'
+                      : item.isExpired
+                        ? 'border-l-[#b35450]'
+                        : item.awaitingVerification
+                          ? 'border-l-[#dfa644]'
+                          : 'border-l-[#5d7357]';
 
-              <form onSubmit={saveOpportunity} className="mt-4 space-y-5">
-                {/* Group 1: Core Identification & Source */}
-                <fieldset className="grid gap-3.5 rounded-lg border border-[#d8c7ae] bg-[#fffdf7] p-4 sm:grid-cols-2">
-                  <legend className="px-2 text-[11px] font-bold uppercase tracking-wider text-[#6d4432]">
-                    1 · Identification &amp; Official Provenance
-                  </legend>
-                  <label className="gfs-field-label">
-                    Opportunity Title *
-                    <input type="text" required minLength={3} maxLength={160} value={opportunity.title} onChange={(e) => setOpportunity((c) => ({ ...c, title: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" />
-                  </label>
-                  <label className="gfs-field-label">
-                    Opportunity Type *
-                    <select value={opportunity.type} onChange={(e) => setOpportunity((c) => ({ ...c, type: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal">
-                      {OPPORTUNITY_TYPES.map((value) => <option key={value} value={value}>{formatEnum(value)}</option>)}
-                    </select>
-                  </label>
-                  <label className="gfs-field-label">
-                    Official Source Link (http/https) *
-                    <input type="url" required value={opportunity.sourceUrl} onChange={(e) => setOpportunity((c) => ({ ...c, sourceUrl: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" placeholder="https://…" />
-                  </label>
-                  <label className="gfs-field-label">
-                    GUC Relationship *
-                    <select value={opportunity.gucRelationship} onChange={(e) => setOpportunity((c) => ({ ...c, gucRelationship: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal">
-                      {GUC_RELATIONSHIPS.map((value) => <option key={value} value={value}>{formatEnum(value)}</option>)}
-                    </select>
-                  </label>
-                  <label className="gfs-field-label sm:col-span-2">
-                    Summary *
-                    <textarea required minLength={10} maxLength={1200} rows={3} value={opportunity.summary} onChange={(e) => setOpportunity((c) => ({ ...c, summary: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" />
-                  </label>
-                  <label className="gfs-field-label">
-                    Verification / Publication Status
-                    <select value={opportunity.status} onChange={(e) => setOpportunity((c) => ({ ...c, status: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal">
-                      <option value="DRAFT">DRAFT (awaiting verification)</option>
-                      <option value="PUBLISHED">PUBLISHED (verified)</option>
-                      {editingOpportunityId && <option value="ARCHIVED">ARCHIVED</option>}
-                    </select>
-                  </label>
-                  <label className="gfs-field-label">
-                    SCAD / Catalogue Source Reference <span className="font-normal text-[#786050]">(optional)</span>
-                    <input type="text" value={opportunity.scadSource} onChange={(e) => setOpportunity((c) => ({ ...c, scadSource: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" placeholder="e.g. SCAD Summer Booklet 2026" />
-                  </label>
-                </fieldset>
+                    return (
+                      <article key={item.id} className={`gfs-inner-card border-l-[5px] ${accent} p-4`}>
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-base font-bold text-[#322118]">{item.title}</h3>
+                              <StatusTag status={item.verificationStatus} />
+                            </div>
 
-                {/* Group 2: Location, Stage, Funding & Commitment */}
-                <fieldset className="grid gap-3.5 rounded-lg border border-[#d8c7ae] bg-[#fffdf7] p-4 sm:grid-cols-3">
-                  <legend className="px-2 text-[11px] font-bold uppercase tracking-wider text-[#6d4432]">
-                    2 · Destination, Format &amp; Timeline
-                  </legend>
-                  <label className="gfs-field-label">
-                    Country (Egypt, Germany, approved) *
-                    <input
-                      type="text"
-                      required
-                      list="gfs-approved-countries"
-                      value={opportunity.country}
-                      onChange={(e) => setOpportunity((c) => ({ ...c, country: e.target.value }))}
-                      className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
-                    />
-                    <datalist id="gfs-approved-countries">
-                      {APPROVED_COUNTRIES.map((country) => <option key={country} value={country} />)}
-                    </datalist>
-                  </label>
-                  <label className="gfs-field-label">
-                    City <span className="font-normal text-[#786050]">(optional)</span>
-                    <input type="text" value={opportunity.city} onChange={(e) => setOpportunity((c) => ({ ...c, city: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" placeholder="e.g. Cairo / Berlin" />
-                  </label>
-                  <label className="gfs-field-label">
-                    Work Mode
-                    <select value={opportunity.workMode} onChange={(e) => setOpportunity((c) => ({ ...c, workMode: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal">
-                      <option value="">Unspecified</option>
-                      <option value="ON_SITE">On site</option>
-                      <option value="HYBRID">Hybrid</option>
-                      <option value="REMOTE">Remote</option>
-                      <option value="FLEXIBLE">Flexible</option>
-                    </select>
-                  </label>
-                  <label className="gfs-field-label">
-                    Academic Stage Suitability
-                    <select value={opportunity.stage} onChange={(e) => setOpportunity((c) => ({ ...c, stage: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal">
-                      <option value="ANY">Any stage</option>
-                      <option value="DURING_STUDY">During undergraduate study</option>
-                      <option value="FINAL_YEAR">Final year</option>
-                      <option value="AFTER_GRADUATION">After graduation</option>
-                    </select>
-                  </label>
-                  <label className="gfs-field-label">
-                    Funding / Compensation
-                    <select value={opportunity.fundingType} onChange={(e) => setOpportunity((c) => ({ ...c, fundingType: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal">
-                      {FUNDING_TYPES.map((value) => <option key={value} value={value}>{formatEnum(value)}</option>)}
-                    </select>
-                  </label>
-                  <label className="gfs-field-label">
-                    Industries <span className="font-normal text-[#786050]">(comma-separated)</span>
-                    <input type="text" value={opportunity.industries} onChange={(e) => setOpportunity((c) => ({ ...c, industries: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" placeholder="e.g. AI, Embedded, FinTech" />
-                  </label>
-                  <label className="gfs-field-label">
-                    Estimated Hours / Week
-                    <input type="number" min="0" max="80" value={opportunity.estimatedWeeklyHours} onChange={(e) => setOpportunity((c) => ({ ...c, estimatedWeeklyHours: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" />
-                  </label>
-                  <label className="gfs-field-label">
-                    Duration (Weeks)
-                    <input type="number" min="1" max="52" value={opportunity.durationWeeks} onChange={(e) => setOpportunity((c) => ({ ...c, durationWeeks: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" />
-                  </label>
-                  <div className="hidden sm:block" />
-                  <label className="gfs-field-label">
-                    Application Deadline
-                    <input type="date" value={opportunity.applicationDeadline} onChange={(e) => setOpportunity((c) => ({ ...c, applicationDeadline: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" />
-                  </label>
-                  <label className="gfs-field-label">
-                    Expiry Date <span className="font-normal text-[#786050]">(≥ deadline)</span>
-                    <input type="date" value={opportunity.expiresAt} onChange={(e) => setOpportunity((c) => ({ ...c, expiresAt: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" />
-                  </label>
-                  <div className="sm:col-span-3 border-t border-[#eadbc2] pt-3">
-                    <p className="gfs-field-label mb-1.5">
-                      Work-Integrated Learning Schedule <span className="font-normal text-[#786050]">(optional — enables Req 209 timetable clash warnings)</span>
-                    </p>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <div className="flex flex-wrap gap-1.5">
-                        {SCHEDULE_DAYS.map(([dayNum, dayLabel]) => {
-                          const active = (opportunity.scheduleDays ?? []).includes(dayNum);
-                          return (
-                            <button
-                              key={dayNum}
-                              type="button"
-                              onClick={() => toggleOppListValue('scheduleDays', dayNum)}
-                              className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition ${
-                                active
-                                  ? 'border-[#3f523a] bg-[#506047] text-[#fffdf7]'
-                                  : 'border-[#d8c7ae] bg-[#fff8ea] text-[#5a4336]'
-                              }`}
-                            >
-                              {dayLabel}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5a4336]">
-                        From
-                        <input type="time" value={opportunity.scheduleStartTime} onChange={(e) => setOpportunity((c) => ({ ...c, scheduleStartTime: e.target.value }))} className="px-2 py-1 text-xs font-normal" />
-                      </label>
-                      <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5a4336]">
-                        To
-                        <input type="time" value={opportunity.scheduleEndTime} onChange={(e) => setOpportunity((c) => ({ ...c, scheduleEndTime: e.target.value }))} className="px-2 py-1 text-xs font-normal" />
-                      </label>
-                    </div>
-                  </div>
-                </fieldset>
+                            <p className="mt-1.5 text-xs text-[#4a3226]">
+                              <strong>{formatEnum(item.type)}</strong>
+                              {' · '}
+                              {[item.city, item.country].filter(Boolean).join(', ')}
+                              {' · '}
+                              {formatEnum(item.gucRelationship)}
+                              {item.expiresAt ? ` · Expires ${formatDate(item.expiresAt)}` : ''}
+                            </p>
 
-                {/* Group 3: Eligibility, Languages & Linked Pathways */}
-                <fieldset className="grid gap-3.5 rounded-lg border border-[#d8c7ae] bg-[#fffdf7] p-4 sm:grid-cols-3">
-                  <legend className="px-2 text-[11px] font-bold uppercase tracking-wider text-[#6d4432]">
-                    3 · Eligibility Criteria, Languages &amp; Pathway Links
-                  </legend>
-                  <label className="gfs-field-label">
-                    Minimum Semester
-                    <input type="number" min="1" value={opportunity.minimumSemester} onChange={(e) => setOpportunity((c) => ({ ...c, minimumSemester: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" />
-                  </label>
-                  <label className="gfs-field-label">
-                    Maximum Semester
-                    <input type="number" min="1" value={opportunity.maximumSemester} onChange={(e) => setOpportunity((c) => ({ ...c, maximumSemester: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" />
-                  </label>
-                  <label className="gfs-field-label">
-                    Minimum GPA (0–4)
-                    <input type="number" min="0" max="4" step="0.1" value={opportunity.minimumGpa} onChange={(e) => setOpportunity((c) => ({ ...c, minimumGpa: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" />
-                  </label>
-                  <label className="gfs-field-label sm:col-span-2">
-                    Eligible Faculties / Majors <span className="font-normal text-[#786050]">(comma-separated)</span>
-                    <input type="text" value={opportunity.eligibleMajors} onChange={(e) => setOpportunity((c) => ({ ...c, eligibleMajors: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" placeholder="e.g. CS, MET, IET, BI" />
-                  </label>
-                  <label className="gfs-field-label">
-                    Language Expectations
-                    <input type="text" value={opportunity.languageRequirement} onChange={(e) => setOpportunity((c) => ({ ...c, languageRequirement: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" placeholder="e.g. English B2 / German A2" />
-                  </label>
+                            <p className="mt-1 text-xs text-[#6d5446]">
+                              Last verified: <strong className="text-[#322118]">{item.lastVerifiedAt ? formatDate(item.lastVerifiedAt) : 'Not yet'}</strong>
+                              {item.lastVerifiedByName ? ` by ${item.lastVerifiedByName}` : ''}
+                              {item.sourceUrl && (
+                                <>
+                                  {' · '}
+                                  <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold text-[#7c513b] underline underline-offset-2 hover:text-[#322118]">
+                                    Official link <ExternalLink size={11} />
+                                  </a>
+                                </>
+                              )}
+                            </p>
 
-                  <div className="sm:col-span-3">
-                    <span className="gfs-field-label">Eligible Student Types</span>
-                    <div className="mt-1.5 flex flex-wrap gap-4 text-xs font-semibold text-[#2c201b]">
-                      {['NORMAL', 'ADVISING'].map((st) => (
-                        <label key={st} className="inline-flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={(opportunity.studentTypes ?? []).includes(st)}
-                            onChange={() => toggleOppListValue('studentTypes', st)}
-                          />
-                          {st === 'NORMAL' ? 'Normal Student' : 'Advising Student'}
-                        </label>
-                      ))}
-                    </div>
-                  </div>
+                            {item.verificationReasons?.length > 0 && (
+                              <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold">
+                                {item.verificationReasons.map((reason) => (
+                                  <span
+                                    key={reason}
+                                    className={`inline-flex items-center gap-1 ${
+                                      reason === 'EXPIRED' ? 'text-[#9e3834]' : 'text-[#8c5a0d]'
+                                    }`}
+                                  >
+                                    {reason === 'EXPIRED' ? <ShieldAlert size={12} /> : <Clock size={12} />}
+                                    {REASON_LABELS[reason] ?? formatEnum(reason)}
+                                  </span>
+                                ))}
+                              </p>
+                            )}
+                          </div>
 
-                  <div className="sm:col-span-3">
-                    <CompetencyMultiSelect
-                      label="Required Controlled Competencies"
-                      hint="Used for transparent eligibility and match explanations."
-                      competencies={catalog.competencies}
-                      selectedKeys={opportunity.requiredCompetencyKeys}
-                      onChange={(keys) => setOpportunity((c) => ({ ...c, requiredCompetencyKeys: keys }))}
-                    />
-                  </div>
+                          {/* 1 Clear Primary Button + Calm Secondary Actions */}
+                          <div className="flex flex-col items-end gap-2">
+                            {item.status === 'ARCHIVED' ? (
+                              <button type="button" disabled={isBusy} onClick={() => changeStatus(item, 'opportunity', 'DRAFT')} className="gfs-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs">
+                                <RotateCcw size={13} /> Restore to Draft
+                              </button>
+                            ) : item.isExpired ? (
+                              <div className="flex flex-wrap items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => setCustomDateOpenId(customOpen ? null : item.id)}
+                                  className="gfs-btn-terracotta inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs disabled:opacity-50"
+                                >
+                                  <CalendarClock size={13} /> Extend &amp; Re-verify
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => requestArchiveOpportunity(item)}
+                                  className="gfs-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-50"
+                                >
+                                  <Archive size={13} /> Archive
+                                </button>
+                              </div>
+                            ) : (
+                              <button type="button" disabled={isBusy} onClick={() => reverifyOpportunity(item)} className="gfs-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs disabled:opacity-50">
+                                <CheckCircle2 size={13} /> {item.status === 'DRAFT' ? 'Verify & Publish' : 'Re-verify'}
+                              </button>
+                            )}
 
-                  <label className="gfs-field-label sm:col-span-3">
-                    Entry Expectations <span className="font-normal text-[#786050]">(for Master’s, PhD, Scholarship, Exchange, Research)</span>
-                    <input type="text" value={opportunity.entryExpectations} onChange={(e) => setOpportunity((c) => ({ ...c, entryExpectations: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" placeholder="e.g. Research proposal, academic references, and official transcript" />
-                  </label>
+                            <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-[#7c513b]">
+                              {item.status !== 'ARCHIVED' && !item.isExpired && (
+                                <button type="button" onClick={() => setCustomDateOpenId(customOpen ? null : item.id)} className="inline-flex items-center gap-1 hover:text-[#322118] hover:underline">
+                                  <CalendarClock size={12} /> Dates
+                                </button>
+                              )}
+                              <button type="button" onClick={() => startEditOpportunity(item)} className="inline-flex items-center gap-1 hover:text-[#322118] hover:underline">
+                                <Pencil size={12} /> Edit
+                              </button>
+                              {item.status !== 'ARCHIVED' && !item.isExpired && (
+                                <button type="button" disabled={isBusy} onClick={() => requestArchiveOpportunity(item)} className="inline-flex items-center gap-1 hover:text-[#322118] hover:underline">
+                                  <Archive size={12} /> Archive
+                                </button>
+                              )}
+                              <button type="button" disabled={isBusy} onClick={() => requestRemoveOpportunity(item)} className="inline-flex items-center gap-1 text-[#b35450] hover:underline">
+                                <Trash2 size={12} /> Remove
+                              </button>
+                            </div>
+                          </div>
+                        </div>
 
-                  <label className="gfs-field-label sm:col-span-3">
-                    External Application Instructions <span className="font-normal text-[#786050]">(optional — platform links outward only)</span>
-                    <textarea rows={2} value={opportunity.applicationInstructions} onChange={(e) => setOpportunity((c) => ({ ...c, applicationInstructions: e.target.value }))} className="mt-1.5 w-full px-3 py-2 text-sm font-normal" placeholder="e.g. Submit CV and transcript directly through the partner portal before the deadline." />
-                  </label>
-
-                  {catalog.pathways.length > 0 && (
-                    <div className="sm:col-span-3">
-                      <span className="gfs-field-label">Linked GUC Futures Pathways</span>
-                      <div className="mt-1.5 flex flex-wrap gap-2 text-xs">
-                        {catalog.pathways.filter((p) => p.status !== 'RETIRED' || (opportunity.pathwayIds ?? []).includes(p.id)).map((p) => {
-                          const checked = (opportunity.pathwayIds ?? []).includes(p.id);
-                          return (
-                            <label
-                              key={p.id}
-                              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 font-medium transition ${
-                                checked
-                                  ? 'border-[#3f523a] bg-[#ebf3e8] text-[#2d4527]'
-                                  : 'border-[#d8c7ae] bg-[#fff8ea] text-[#5a4336]'
-                              }`}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={() => toggleOppListValue('pathwayIds', p.id)}
-                              />
-                              {p.title}
-                              {p.status === 'RETIRED' && <span className="text-[10px] text-[#8a5a14]">(Retired)</span>}
+                        {customOpen && item.status !== 'ARCHIVED' && (
+                          <div className="mt-3 flex flex-wrap items-end gap-2.5 border-2 border-[#d6c2a5] bg-[#f8efe0] px-3.5 py-2.5">
+                            <label className="text-xs font-bold text-[#543b2e]">
+                              New expiry date
+                              <input type="date" value={extendDates[item.id] ?? ''} onChange={(e) => setExtendDates((c) => ({ ...c, [item.id]: e.target.value }))} className="mt-1 block px-2.5 py-1 text-xs font-normal" />
                             </label>
-                          );
-                        })}
+                            <label className="text-xs font-bold text-[#543b2e]">
+                              New deadline (optional)
+                              <input type="date" value={extendDeadlines[item.id] ?? ''} onChange={(e) => setExtendDeadlines((c) => ({ ...c, [item.id]: e.target.value }))} className="mt-1 block px-2.5 py-1 text-xs font-normal" />
+                            </label>
+                            <button type="button" disabled={isBusy || (item.isExpired && !extendDates[item.id])} onClick={() => reverifyOpportunity(item)} className="gfs-btn-primary px-3 py-1.5 text-xs disabled:opacity-50">
+                              Save &amp; Verify
+                            </button>
+                            <button type="button" onClick={() => setCustomDateOpenId(null)} className="gfs-btn-secondary px-2.5 py-1.5 text-xs">
+                              Cancel
+                            </button>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+
+                  {totalOppPages > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#d6c2a5] pt-3">
+                      <p className="text-xs font-semibold text-[#6d5446]">
+                        Showing {(safeOppPage - 1) * OPP_PAGE_SIZE + 1}–{Math.min(safeOppPage * OPP_PAGE_SIZE, filteredOpportunities.length)} of {filteredOpportunities.length} opportunities
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safeOppPage <= 1}
+                          onClick={() => setOppPage(safeOppPage - 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Previous
+                        </button>
+                        <span className="px-2 text-xs font-bold text-[#322118]">
+                          Page {safeOppPage} of {totalOppPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safeOppPage >= totalOppPages}
+                          onClick={() => setOppPage(safeOppPage + 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Next
+                        </button>
                       </div>
                     </div>
                   )}
-                </fieldset>
-
-                {editingOpportunityId && editingOpportunityOriginalStatus === 'PUBLISHED' && opportunity.status === 'PUBLISHED' && (
-                  <label className="flex items-start gap-2.5 rounded-lg border border-[#cfa04e] bg-[#fdf3d9] px-4 py-3 text-xs text-[#2c201b]">
-                    <input
-                      type="checkbox"
-                      checked={opportunity.reverifyOnSave}
-                      onChange={(e) => setOpportunity((c) => ({ ...c, reverifyOnSave: e.target.checked }))}
-                      className="mt-0.5"
-                    />
-                    <span>
-                      <strong>Stamp as freshly verified today:</strong> Check this only if you actively re-verified the external link, deadline, and eligibility details. Leaving it unchecked preserves the original verification timestamp during routine edits.
-                    </span>
-                  </label>
-                )}
-
-                <div className="flex justify-end gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => { setShowOpportunityForm(false); setEditingOpportunityId(null); setOpportunity(opportunityInitial); }}
-                    className="gfs-btn-secondary px-4 py-2 text-xs"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="gfs-btn-primary inline-flex items-center gap-2 px-5 py-2 text-xs disabled:opacity-60"
-                  >
-                    {submitting ? <LoaderCircle size={14} className="animate-spin" /> : null}
-                    {editingOpportunityId ? 'Save Opportunity Changes' : 'Create Opportunity'}
-                  </button>
                 </div>
-              </form>
-            </section>
-          )}
-
-          {/* Opportunities Registry Table */}
-          <section className="gfs-panel p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eadbc2] pb-4">
-              <div>
-                <h2 className="text-lg font-bold text-[#2c201b]">Opportunities Registry ({filteredOpportunities.length})</h2>
-                <p className="mt-0.5 text-xs text-[#5a4336]">GUC-owned, faculty-sponsored, GUC-partner, and officially verified opportunities.</p>
-              </div>
-              <button type="button" onClick={openNewOpportunity} className="gfs-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs">
-                <Plus size={14} /> New Opportunity
-              </button>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2.5">
-              <div className="relative min-w-[220px] flex-1">
-                <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#786050]" />
-                <input
-                  type="search"
-                  value={oppSearch}
-                  onChange={(e) => setOppSearch(e.target.value)}
-                  placeholder="Search title, destination, major, relationship…"
-                  className="w-full py-1.5 pl-8 pr-3 text-xs"
-                />
-              </div>
-              <select value={oppTypeFilter} onChange={(e) => setOppTypeFilter(e.target.value)} aria-label="Filter opportunities by type" className="px-3 py-1.5 text-xs font-semibold">
-                <option value="ALL">All types</option>
-                {OPPORTUNITY_TYPES.map((t) => <option key={t} value={t}>{formatEnum(t)}</option>)}
-              </select>
-              <select value={oppStatusFilter} onChange={(e) => setOppStatusFilter(e.target.value)} aria-label="Filter opportunities by status" className="px-3 py-1.5 text-xs font-semibold">
-                <option value="ALL">All statuses</option>
-                <option value="PUBLISHED">Published</option>
-                <option value="DRAFT">Draft</option>
-                <option value="ARCHIVED">Archived</option>
-              </select>
-            </div>
-
-            {loading ? (
-              <div className="mt-4 h-36 animate-pulse rounded-lg border border-[#d8c7ae] bg-[#fff8ea]" />
-            ) : filteredOpportunities.length === 0 ? (
-              <div className="mt-4 rounded-lg border border-dashed border-[#c9b496] bg-[#fff8ea] px-5 py-8 text-center text-sm text-[#5a4336]">
-                No opportunities match the current filters.
-              </div>
-            ) : (
-              <div className="mt-4 overflow-x-auto rounded-lg border border-[#d8c7ae]">
-                <table className="gfs-table w-full text-left text-xs">
-                  <thead>
-                    <tr>
-                      <th className="px-4 py-2.5">Opportunity</th>
-                      <th className="px-4 py-2.5">Destination &amp; Stage</th>
-                      <th className="px-4 py-2.5">Deadlines</th>
-                      <th className="px-4 py-2.5">Verification</th>
-                      <th className="px-4 py-2.5 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredOpportunities.map((item) => (
-                      <tr key={item.id}>
-                        <td className="max-w-xs px-4 py-3">
-                          <p className="font-bold text-[#2c201b]">{item.title}</p>
-                          <p className="mt-0.5 text-[11px] text-[#5a4336]">
-                            {formatEnum(item.type)} · {formatEnum(item.gucRelationship)}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3 text-[#2c201b]">
-                          <p className="font-semibold">{[item.city, item.country].filter(Boolean).join(', ')}</p>
-                          <p className="text-[11px] text-[#786050]">{formatEnum(item.stage)}{item.estimatedWeeklyHours ? ` · ${item.estimatedWeeklyHours}h/wk` : ''}</p>
-                        </td>
-                        <td className="px-4 py-3 text-[#5a4336]">
-                          <p>Due: <strong className="text-[#2c201b]">{formatDate(item.applicationDeadline)}</strong></p>
-                          <p>Exp: <strong className={item.isExpired ? 'text-[#8f3532]' : 'text-[#2c201b]'}>{formatDate(item.expiresAt)}</strong></p>
-                        </td>
-                        <td className="px-4 py-3">
-                          <StatusBadge status={item.verificationStatus} />
-                          <p className="mt-1 text-[10px] text-[#786050]">
-                            {item.lastVerifiedAt ? `${formatDate(item.lastVerifiedAt)}${item.lastVerifiedByName ? ` · ${item.lastVerifiedByName}` : ''}` : 'Not verified'}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="inline-flex flex-wrap justify-end gap-1.5">
-                            <button type="button" onClick={() => startEditOpportunity(item)} className="gfs-btn-secondary px-2.5 py-1 text-[11px]">Edit</button>
-                            {item.status !== 'ARCHIVED' && (
-                              <button type="button" disabled={submitting} onClick={() => requestArchiveOpportunity(item)} className="gfs-btn-secondary px-2.5 py-1 text-[11px]">Archive</button>
-                            )}
-                            <button type="button" disabled={submitting} onClick={() => requestRemoveOpportunity(item)} className="gfs-btn-danger px-2.5 py-1 text-[11px]">Remove</button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-
-          <AdminScadBookletImporter pathways={catalog.pathways} onImported={load} />
-        </div>
-      )}
-
-      {/* ===================================================================
-          TAB 4: CONTROLLED COMPETENCIES (Req 214)
-         =================================================================== */}
-      {activeTab === 'competencies' && (
-        <div className="space-y-5">
-          <div className="flex items-start gap-3 rounded-lg border border-[#d8c7ae] bg-[#f5ebd9] px-4 py-3 text-xs text-[#5a4336]">
-            <Layers size={16} className="mt-0.5 shrink-0 text-[#6d4432]" />
-            <p>
-              <strong className="text-[#2c201b]">Preservation rule (Req 214):</strong> Controlled competencies use immutable stable keys. Retiring a competency blocks new linkages while preserving all existing pathway references, course &amp; milestone mappings, and student evidence.
-            </p>
-          </div>
-
-          <section className="gfs-panel-warm p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-3 border-b border-[#d8c7ae] pb-3">
-              <div>
-                <p className="gfs-eyebrow">{editingCompetencyKey ? 'Update Competency Definition' : 'Define Controlled Competency'}</p>
-                <h2 className="mt-0.5 text-lg font-bold text-[#2c201b]">
-                  {editingCompetencyKey ? `Editing ${editingCompetencyKey}` : 'Create Controlled Competency'}
-                </h2>
-              </div>
-              {editingCompetencyKey && (
-                <button
-                  type="button"
-                  onClick={() => { setEditingCompetencyKey(null); setCompetency(competencyInitial); }}
-                  className="gfs-btn-secondary inline-flex items-center gap-1 px-3 py-1.5 text-xs"
-                >
-                  <X size={13} /> Cancel edit
-                </button>
               )}
             </div>
+          )}
 
-            <form onSubmit={saveCompetency} className="mt-4 grid gap-3.5 sm:grid-cols-2">
-              <label className="gfs-field-label">
-                Stable Key * {editingCompetencyKey && <span className="font-normal text-[#786050]">(locked on edit)</span>}
-                <input
-                  type="text"
-                  required
-                  disabled={Boolean(editingCompetencyKey)}
-                  value={competency.key}
-                  onChange={(e) => setCompetency((c) => ({ ...c, key: e.target.value.toUpperCase() }))}
-                  className="gfs-mono mt-1.5 w-full px-3 py-2 text-sm font-normal"
-                  placeholder="DATA_ANALYSIS"
-                />
-              </label>
-              <label className="gfs-field-label">
-                Display Label *
-                <input
-                  type="text"
-                  required
-                  minLength={2}
-                  maxLength={120}
-                  value={competency.label}
-                  onChange={(e) => setCompetency((c) => ({ ...c, label: e.target.value }))}
-                  className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
-                  placeholder="Data Analysis"
-                />
-              </label>
-              <label className="gfs-field-label">
-                Category *
-                <input
-                  type="text"
-                  required
-                  minLength={2}
-                  maxLength={80}
-                  value={competency.category}
-                  onChange={(e) => setCompetency((c) => ({ ...c, category: e.target.value }))}
-                  className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
-                  placeholder="Technical / Research / Career Readiness"
-                />
-              </label>
-              <label className="gfs-field-label">
-                Definition Description * <span className="font-normal text-[#786050]">(min 5 chars)</span>
-                <input
-                  type="text"
-                  required
-                  minLength={5}
-                  maxLength={500}
-                  value={competency.description}
-                  onChange={(e) => setCompetency((c) => ({ ...c, description: e.target.value }))}
-                  className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
-                  placeholder="Ability to model, clean, and interpret quantitative datasets."
-                />
-              </label>
-              <div className="flex justify-end sm:col-span-2">
-                <button type="submit" disabled={submitting} className="gfs-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-60">
-                  {submitting ? <LoaderCircle size={14} className="animate-spin" /> : null}
-                  {editingCompetencyKey ? 'Update Definition' : 'Create Competency'}
-                </button>
-              </div>
-            </form>
-          </section>
-
-          <section className="gfs-panel p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eadbc2] pb-4">
-              <h2 className="text-lg font-bold text-[#2c201b]">Competency Dictionary ({filteredCompetencies.length})</h2>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-[200px]">
-                  <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#786050]" />
-                  <input
-                    type="search"
-                    value={compSearch}
-                    onChange={(e) => setCompSearch(e.target.value)}
-                    placeholder="Search key, label, category…"
-                    className="w-full py-1.5 pl-8 pr-3 text-xs"
-                  />
-                </div>
-                {['ACTIVE', 'RETIRED', 'ALL'].map((filter) => (
+          {/* ===============================================================
+              SECTION 2: PATHWAYS (Req 199)
+             =============================================================== */}
+          {section === 'pathways' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#d6c2a5] pb-3.5">
+                <div className="flex flex-wrap gap-1.5">
                   <button
-                    key={filter}
                     type="button"
-                    onClick={() => setCompFilter(filter)}
-                    className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold ${
-                      compFilter === filter
-                        ? 'border-[#3f523a] bg-[#506047] text-[#fffdf7]'
-                        : 'border-[#d8c7ae] bg-[#fff8ea] text-[#5a4336]'
+                    onClick={() => { setPathwayCategoryFilter('ALL'); setPathwayPage(1); }}
+                    className={`border-2 px-3 py-1 text-xs font-bold transition ${
+                      pathwayCategoryFilter === 'ALL'
+                        ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
+                        : 'border-[#c9b496] bg-[#fffdf7] text-[#543b2e] hover:border-[#8b5e43]'
                     }`}
                   >
-                    {filter[0] + filter.slice(1).toLowerCase()}
+                    All ({catalog.pathways.length})
                   </button>
-                ))}
+                  {PATHWAY_CATEGORIES.map((cat) => {
+                    const meta = PATHWAY_CATEGORY_META[cat];
+                    const count = catalog.pathways.filter((p) => p.category === cat).length;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => { setPathwayCategoryFilter(cat); setPathwayPage(1); }}
+                        className={`border-2 px-3 py-1 text-xs font-bold transition ${
+                          pathwayCategoryFilter === cat
+                            ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
+                            : 'border-[#c9b496] bg-[#fffdf7] text-[#543b2e] hover:border-[#8b5e43]'
+                        }`}
+                      >
+                        {meta.label} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="relative min-w-[190px]">
+                    <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6d5446]" />
+                    <input type="search" value={pathwaySearch} onChange={(e) => { setPathwaySearch(e.target.value); setPathwayPage(1); }} placeholder="Search pathways…" className="w-full py-1.5 pl-8 pr-3 text-xs" />
+                  </div>
+                  <button type="button" onClick={openNewPathway} className="gfs-btn-terracotta inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
+                    <Plus size={14} /> New Pathway
+                  </button>
+                </div>
               </div>
-            </div>
 
-            {filteredCompetencies.length === 0 ? (
-              <div className="mt-4 rounded-lg border border-dashed border-[#c9b496] bg-[#fff8ea] px-5 py-8 text-center text-sm text-[#5a4336]">
-                No controlled competencies match this filter.
-              </div>
-            ) : (
-              <div className="mt-4 overflow-x-auto rounded-lg border border-[#d8c7ae]">
-                <table className="gfs-table w-full text-left text-xs">
-                  <thead>
-                    <tr>
-                      <th className="px-4 py-2.5">Stable Key</th>
-                      <th className="px-4 py-2.5">Label &amp; Description</th>
-                      <th className="px-4 py-2.5">Category</th>
-                      <th className="px-4 py-2.5">Catalogue Usage</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredCompetencies.map((item) => {
-                      const u = item.usage ?? { pathwayCount: 0, opportunityCount: 0, courseMappingCount: 0, milestoneMappingCount: 0 };
+              <p className="text-xs font-semibold text-[#6d5446]">
+                Pathways represent exploration directions (competencies, suggested experiences, and future routes) — never official degree plans.
+              </p>
+
+              {filteredPathways.length === 0 ? (
+                <div className="border-2 border-dashed border-[#c9b496] bg-[#fffdf7] px-6 py-10 text-center text-sm font-semibold text-[#543b2e]">
+                  No pathways match this filter.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {pagedPathways.map((item) => {
+                      const meta = PATHWAY_CATEGORY_META[item.category] ?? PATHWAY_CATEGORY_META.CAREER;
+                      const isBusy = busyId === item.id;
                       return (
-                        <tr key={item.key}>
-                          <td className="gfs-mono px-4 py-3 font-bold text-[#355b56]">{item.key}</td>
-                          <td className="max-w-sm px-4 py-3">
-                            <p className="font-bold text-[#2c201b]">{item.label}</p>
-                            <p className="mt-0.5 text-[#5a4336]">{item.description}</p>
-                          </td>
-                          <td className="px-4 py-3 font-medium text-[#5b3d2e]">{item.category}</td>
-                          <td className="px-4 py-3 text-[11px] text-[#5a4336]">
-                            {u.pathwayCount}P · {u.opportunityCount}O · {u.courseMappingCount}C · {u.milestoneMappingCount}M
-                          </td>
-                          <td className="px-4 py-3">
-                            <StatusBadge status={item.retiredAt ? 'RETIRED' : 'ACTIVE'} />
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="inline-flex gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingCompetencyKey(item.key);
-                                  setCompetency({
-                                    key: item.key,
-                                    label: item.label,
-                                    description: item.description,
-                                    category: item.category,
-                                  });
-                                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                                }}
-                                className="gfs-btn-secondary px-2.5 py-1 text-[11px]"
-                              >
-                                Edit
+                        <article key={item.id} className={`gfs-inner-card flex flex-col justify-between border-t-[4px] ${meta.topBorder} p-4`}>
+                          <div>
+                            <div className="flex items-start justify-between gap-2">
+                              <span className={`px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${meta.badge}`}>
+                                {meta.label}
+                              </span>
+                              <StatusTag status={item.status} />
+                            </div>
+                            <h3 className="mt-2 text-base font-bold text-[#322118]">{item.title}</h3>
+                            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#4a3226]">{item.summary}</p>
+                            {(item.competencyKeys ?? []).length > 0 && (
+                              <p className="mt-2.5 text-xs leading-5 text-[#543b2e]">
+                                <span className="font-bold uppercase tracking-wider text-[#7c513b]">Skills: </span>
+                                {(item.competencyKeys ?? []).map((key, idx) => {
+                                  const def = competencyByKey.get(key);
+                                  return (
+                                    <span key={key} title={key}>
+                                      {idx > 0 ? ' · ' : ''}
+                                      <span className={def?.retiredAt ? 'font-semibold text-[#8c5a0d]' : ''}>
+                                        {def?.label ?? formatEnum(key)}
+                                        {def?.retiredAt ? ' (Retired)' : ''}
+                                      </span>
+                                    </span>
+                                  );
+                                })}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="mt-4 flex items-center justify-between gap-2 border-t border-dashed border-[#c9b496] pt-3">
+                            <span className="text-xs font-semibold text-[#6d5446]">
+                              {(item.suggestedExperiences ?? []).length} experiences · {(item.futureRoutes ?? []).length} routes
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <button type="button" onClick={() => startEditPathway(item)} className="gfs-btn-secondary inline-flex items-center gap-1 px-2.5 py-1 text-xs">
+                                <Pencil size={12} /> Edit
                               </button>
-                              {item.retiredAt ? (
-                                <button
-                                  type="button"
-                                  disabled={submitting}
-                                  onClick={() => reactivateCompetency(item)}
-                                  className="gfs-btn-primary px-2.5 py-1 text-[11px]"
-                                >
-                                  Reactivate
+                              {item.status !== 'PUBLISHED' ? (
+                                <button type="button" disabled={isBusy} onClick={() => changeStatus(item, 'pathway', 'PUBLISHED')} className="gfs-btn-primary px-2.5 py-1 text-xs">
+                                  Publish
                                 </button>
                               ) : (
-                                <button
-                                  type="button"
-                                  disabled={submitting}
-                                  onClick={() => requestRetireCompetency(item)}
-                                  className="gfs-btn-danger px-2.5 py-1 text-[11px]"
-                                >
+                                <button type="button" disabled={isBusy} onClick={() => changeStatus(item, 'pathway', 'RETIRED')} className="gfs-btn-secondary px-2.5 py-1 text-xs">
                                   Retire
                                 </button>
                               )}
                             </div>
-                          </td>
-                        </tr>
+                          </div>
+                        </article>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </div>
+
+                  {totalPathwayPages > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#d6c2a5] pt-3">
+                      <p className="text-xs font-semibold text-[#6d5446]">
+                        Showing {(safePathwayPage - 1) * PATHWAY_PAGE_SIZE + 1}–{Math.min(safePathwayPage * PATHWAY_PAGE_SIZE, filteredPathways.length)} of {filteredPathways.length} pathways
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safePathwayPage <= 1}
+                          onClick={() => setPathwayPage(safePathwayPage - 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Previous
+                        </button>
+                        <span className="px-2 text-xs font-bold text-[#322118]">
+                          Page {safePathwayPage} of {totalPathwayPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safePathwayPage >= totalPathwayPages}
+                          onClick={() => setPathwayPage(safePathwayPage + 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ===============================================================
+              SECTION 3: CONTROLLED COMPETENCIES (Req 214)
+             =============================================================== */}
+          {section === 'competencies' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#d6c2a5] pb-3.5">
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    ['ACTIVE', `Active (${stats.activeCompetencies})`],
+                    ['RETIRED', `Retired (${stats.retiredCompetencies})`],
+                    ['ALL', 'All'],
+                  ].map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => { setCompFilter(key); setCompPage(1); }}
+                      className={`border-2 px-3 py-1.5 text-xs font-bold transition ${
+                        compFilter === key
+                          ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
+                          : 'border-[#c9b496] bg-[#fffdf7] text-[#543b2e] hover:border-[#8b5e43]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Filter by skill category"
+                    value={compCategoryFilter}
+                    onChange={(e) => { setCompCategoryFilter(e.target.value); setCompPage(1); }}
+                    className="px-2.5 py-1.5 text-xs font-semibold"
+                  >
+                    <option value="ALL">All categories</option>
+                    {competencyCategories.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                  <div className="relative min-w-[180px]">
+                    <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6d5446]" />
+                    <input type="search" value={compSearch} onChange={(e) => { setCompSearch(e.target.value); setCompPage(1); }} placeholder="Search skills…" className="w-full py-1.5 pl-8 pr-3 text-xs" />
+                  </div>
+                  <button type="button" onClick={openNewCompetency} className="gfs-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
+                    <Plus size={14} /> Add Competency
+                  </button>
+                </div>
               </div>
-            )}
-          </section>
+
+              <p className="text-xs font-semibold text-[#6d5446]">
+                Competencies use immutable stable keys. Retiring a competency preserves all historical mappings and student evidence.
+              </p>
+
+              {filteredCompetencies.length === 0 ? (
+                <div className="border-2 border-dashed border-[#c9b496] bg-[#fffdf7] px-6 py-10 text-center text-sm font-semibold text-[#543b2e]">
+                  No competencies match this filter.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {pagedCompetencies.map((item) => {
+                      const u = item.usage ?? { pathwayCount: 0, opportunityCount: 0, courseMappingCount: 0, milestoneMappingCount: 0 };
+                      const isBusy = busyId === item.key;
+                      return (
+                        <article key={item.key} className="gfs-inner-card flex flex-col justify-between border-l-[4px] border-l-[#4e7a74] p-4">
+                          <div>
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-[#3b605b]">
+                                {item.category || 'General'}
+                              </span>
+                              {item.retiredAt && <StatusTag status="RETIRED" />}
+                            </div>
+                            <p title={item.key} className="mt-1 text-base font-bold text-[#322118]">
+                              {item.label}
+                            </p>
+                            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#4a3226]">{item.description}</p>
+                          </div>
+                          <div className="mt-3 flex items-center justify-between gap-2 border-t border-dashed border-[#c9b496] pt-2.5">
+                            <span className="text-[11px] font-semibold text-[#6d5446]">
+                              {u.pathwayCount} pathways · {u.courseMappingCount} courses
+                            </span>
+                            <div className="flex items-center gap-3 text-xs font-bold">
+                              <button type="button" onClick={() => startEditCompetency(item)} className="text-[#7c513b] hover:underline">
+                                Edit
+                              </button>
+                              {item.retiredAt ? (
+                                <button type="button" disabled={isBusy} onClick={() => reactivateCompetency(item)} className="text-[#466141] hover:underline">
+                                  Reactivate
+                                </button>
+                              ) : (
+                                <button type="button" disabled={isBusy} onClick={() => requestRetireCompetency(item)} className="text-[#b35450] hover:underline">
+                                  Retire
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+
+                  {totalCompPages > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#d6c2a5] pt-3">
+                      <p className="text-xs font-semibold text-[#6d5446]">
+                        Showing {(safeCompPage - 1) * COMP_PAGE_SIZE + 1}–{Math.min(safeCompPage * COMP_PAGE_SIZE, filteredCompetencies.length)} of {filteredCompetencies.length} competencies
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safeCompPage <= 1}
+                          onClick={() => setCompPage(safeCompPage - 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Previous
+                        </button>
+                        <span className="px-2 text-xs font-bold text-[#322118]">
+                          Page {safeCompPage} of {totalCompPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safeCompPage >= totalCompPages}
+                          onClick={() => setCompPage(safeCompPage + 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ===============================================================
+              SECTION 4: DEMAND INSIGHTS (Req 213)
+             =============================================================== */}
+          {section === 'insights' && (
+            <div className="space-y-4">
+              <div className="flex items-start gap-2.5 border-l-[4px] border-l-[#5d7357] bg-[#ebf3e8] px-4 py-3 text-xs font-semibold text-[#283b24]">
+                <Lock size={14} className="mt-0.5 shrink-0" />
+                <p>
+                  <strong>Anonymized demand only (minimum {insights.minimumDistinctStudents ?? 5} distinct students):</strong> Any pathway or opportunity with fewer than {insights.minimumDistinctStudents ?? 5} students is automatically hidden. No individual students, grades, or preferences are ever shown.
+                </p>
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <section className="gfs-inner-card border-t-[4px] border-t-[#5d7357] p-4 sm:p-5">
+                  <div className="border-b border-[#e2d1b8] pb-3">
+                    <h2 className="text-base font-bold text-[#322118]">Most Saved Pathways</h2>
+                    <p className="mt-0.5 text-xs text-[#6d5446]">
+                      Ranked by distinct students who saved each pathway to explore.
+                    </p>
+                  </div>
+                  {safePathwayInsights.length === 0 ? (
+                    <p className="py-8 text-center text-xs font-semibold text-[#6d5446]">
+                      No pathway has reached {insights.minimumDistinctStudents ?? 5} distinct students yet.
+                    </p>
+                  ) : (
+                    <ol className="divide-y divide-[#e2d1b8]">
+                      {safePathwayInsights.map((item, idx) => (
+                        <li key={item.pathway} className="flex items-center justify-between gap-3 py-3">
+                          <div className="flex min-w-0 items-baseline gap-3">
+                            <span className="w-5 shrink-0 text-xs font-bold text-[#7c513b]">#{idx + 1}</span>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-[#322118]">{item.pathway}</p>
+                              {item.category && (
+                                <p className="text-xs text-[#6d5446]">
+                                  {PATHWAY_CATEGORY_META[item.category]?.label ?? formatEnum(item.category)}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="text-base font-bold leading-tight text-[#466141]">{item.studentCount}</p>
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#6d5446]">students</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </section>
+
+                <section className="gfs-inner-card border-t-[4px] border-t-[#c96436] p-4 sm:p-5">
+                  <div className="border-b border-[#e2d1b8] pb-3">
+                    <h2 className="text-base font-bold text-[#322118]">Most Tracked Opportunities</h2>
+                    <p className="mt-0.5 text-xs text-[#6d5446]">
+                      Ranked by distinct students saving or preparing for each listing.
+                    </p>
+                  </div>
+                  {safeOpportunityInsights.length === 0 ? (
+                    <p className="py-8 text-center text-xs font-semibold text-[#6d5446]">
+                      No opportunity has reached {insights.minimumDistinctStudents ?? 5} distinct students yet.
+                    </p>
+                  ) : (
+                    <ol className="divide-y divide-[#e2d1b8]">
+                      {safeOpportunityInsights.map((item, idx) => (
+                        <li key={item.opportunity} className="flex items-center justify-between gap-3 py-3">
+                          <div className="flex min-w-0 items-baseline gap-3">
+                            <span className="w-5 shrink-0 text-xs font-bold text-[#7c513b]">#{idx + 1}</span>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-[#322118]">{item.opportunity}</p>
+                              <p className="text-xs text-[#6d5446]">
+                                {[item.type ? formatEnum(item.type) : null, item.country].filter(Boolean).join(' · ')}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="text-base font-bold leading-tight text-[#b5552b]">{item.studentCount}</p>
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#6d5446]">students</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </section>
+              </div>
+            </div>
+          )}
         </div>
-      )}
+      </section>
 
       {/* ===================================================================
-          TAB 5: PRIVACY-SAFE ANONYMIZED DEMAND INSIGHTS (Req 213)
+          SLIDE-OVER 1: OPPORTUNITY CREATE / EDIT (Req 200)
          =================================================================== */}
-      {activeTab === 'insights' && (
-        <section className="gfs-panel p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#eadbc2] pb-4">
-            <div>
-              <p className="gfs-eyebrow flex items-center gap-1.5">
-                <Lock size={13} /> Requirement 213 · Privacy-Safe Demand Aggregation (k ≥ {insights.minimumDistinctStudents ?? 5})
-              </p>
-              <h2 className="mt-1 text-xl font-bold text-[#2c201b]">Anonymized Pathway &amp; Opportunity Demand</h2>
-              <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[#5a4336]">
-                Only aggregates contributed by at least <strong>{insights.minimumDistinctStudents ?? 5} distinct students</strong> are disclosed. Below-threshold items are strictly suppressed on the server. No student drill-down, identities, grades, or private preference details are accessible.
-              </p>
-            </div>
+      <StaffSlideOver
+        open={drawer === 'opportunity'}
+        error={error}
+        wide
+        title={editingOpportunityId ? 'Edit Opportunity' : 'Add Opportunity'}
+        subtitle="GUC-owned, faculty-sponsored, partner, or officially verified opportunities."
+        onClose={() => setDrawer(null)}
+      >
+        <form onSubmit={saveOpportunity} className="space-y-4">
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <label className="gfs-field-label sm:col-span-2">
+              Title *
+              <input type="text" required minLength={3} maxLength={160} value={opportunity.title} onChange={(e) => setOpportunity((c) => ({ ...c, title: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" />
+            </label>
+            <label className="gfs-field-label">
+              Type *
+              <select value={opportunity.type} onChange={(e) => setOpportunity((c) => ({ ...c, type: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal">
+                {OPPORTUNITY_TYPES.map((value) => <option key={value} value={value}>{formatEnum(value)}</option>)}
+              </select>
+            </label>
+            <label className="gfs-field-label">
+              GUC Relationship *
+              <select value={opportunity.gucRelationship} onChange={(e) => setOpportunity((c) => ({ ...c, gucRelationship: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal">
+                {GUC_RELATIONSHIPS.map((value) => <option key={value} value={value}>{formatEnum(value)}</option>)}
+              </select>
+            </label>
+            <label className="gfs-field-label sm:col-span-2">
+              Official Source URL *
+              <input type="url" required value={opportunity.sourceUrl} onChange={(e) => setOpportunity((c) => ({ ...c, sourceUrl: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" placeholder="https://…" />
+            </label>
+            <label className="gfs-field-label">
+              Country *
+              <input type="text" required list="gfs-countries" value={opportunity.country} onChange={(e) => setOpportunity((c) => ({ ...c, country: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" />
+              <datalist id="gfs-countries">
+                {APPROVED_COUNTRIES.map((country) => <option key={country} value={country} />)}
+              </datalist>
+            </label>
+            <label className="gfs-field-label">
+              City
+              <input type="text" value={opportunity.city} onChange={(e) => setOpportunity((c) => ({ ...c, city: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" placeholder="Cairo, Berlin…" />
+            </label>
+            <label className="gfs-field-label">
+              Work Mode
+              <select value={opportunity.workMode} onChange={(e) => setOpportunity((c) => ({ ...c, workMode: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal">
+                <option value="">Unspecified</option>
+                <option value="ON_SITE">On site</option>
+                <option value="HYBRID">Hybrid</option>
+                <option value="REMOTE">Remote</option>
+                <option value="FLEXIBLE">Flexible</option>
+              </select>
+            </label>
+            <label className="gfs-field-label">
+              Stage Suitability
+              <select value={opportunity.stage} onChange={(e) => setOpportunity((c) => ({ ...c, stage: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal">
+                <option value="ANY">Any stage</option>
+                <option value="DURING_STUDY">During study</option>
+                <option value="FINAL_YEAR">Final year</option>
+                <option value="AFTER_GRADUATION">After graduation</option>
+              </select>
+            </label>
+            <label className="gfs-field-label">
+              Application Deadline
+              <input type="date" value={opportunity.applicationDeadline} onChange={(e) => setOpportunity((c) => ({ ...c, applicationDeadline: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" />
+            </label>
+            <label className="gfs-field-label">
+              Expiry Date
+              <input type="date" value={opportunity.expiresAt} onChange={(e) => setOpportunity((c) => ({ ...c, expiresAt: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" />
+            </label>
+            <label className="gfs-field-label sm:col-span-2">
+              Summary *
+              <textarea required minLength={10} maxLength={1200} rows={3} value={opportunity.summary} onChange={(e) => setOpportunity((c) => ({ ...c, summary: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" />
+            </label>
+            <label className="gfs-field-label">
+              Funding
+              <select value={opportunity.fundingType} onChange={(e) => setOpportunity((c) => ({ ...c, fundingType: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal">
+                {FUNDING_TYPES.map((value) => <option key={value} value={value}>{formatEnum(value)}</option>)}
+              </select>
+            </label>
+            <label className="gfs-field-label">
+              Status
+              <select value={opportunity.status} onChange={(e) => setOpportunity((c) => ({ ...c, status: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal">
+                <option value="PUBLISHED">Published (verified)</option>
+                <option value="DRAFT">Draft (needs review)</option>
+                {editingOpportunityId && <option value="ARCHIVED">Archived</option>}
+              </select>
+            </label>
           </div>
 
-          <div className="mt-5 grid gap-5 lg:grid-cols-2">
-            {/* Pathway Demand */}
-            <div className="rounded-lg border border-[#d8c7ae] bg-[#fffaf0] p-4">
-              <div className="flex items-center justify-between border-b border-[#eadbc2] pb-2.5">
-                <h3 className="text-sm font-bold text-[#2c201b]">Pathway Demand</h3>
-                <span className="rounded bg-[#ebf3e8] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#2d4527]">
-                  Threshold ≥ 5 students
-                </span>
+          <div className="border-2 border-[#d6c2a5] bg-[#f8efe0]">
+            <button type="button" onClick={() => setShowEligibilitySection((v) => !v)} className="flex w-full items-center justify-between px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
+              <span>Eligibility Criteria, Languages &amp; Skills</span>
+              {showEligibilitySection ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
+            {showEligibilitySection && (
+              <div className="grid gap-3.5 border-t-2 border-[#d6c2a5] bg-[#fffdf7] p-4 sm:grid-cols-3">
+                <label className="gfs-field-label">Min Semester<input type="number" min="1" value={opportunity.minimumSemester} onChange={(e) => setOpportunity((c) => ({ ...c, minimumSemester: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm font-normal" /></label>
+                <label className="gfs-field-label">Max Semester<input type="number" min="1" value={opportunity.maximumSemester} onChange={(e) => setOpportunity((c) => ({ ...c, maximumSemester: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm font-normal" /></label>
+                <label className="gfs-field-label">Min GPA (0–4)<input type="number" min="0" max="4" step="0.1" value={opportunity.minimumGpa} onChange={(e) => setOpportunity((c) => ({ ...c, minimumGpa: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm font-normal" /></label>
+                <label className="gfs-field-label sm:col-span-2">Eligible Majors / Faculties<input type="text" value={opportunity.eligibleMajors} onChange={(e) => setOpportunity((c) => ({ ...c, eligibleMajors: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm font-normal" placeholder="CS, MET, IET, BI" /></label>
+                <label className="gfs-field-label">Language Requirement<input type="text" value={opportunity.languageRequirement} onChange={(e) => setOpportunity((c) => ({ ...c, languageRequirement: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm font-normal" placeholder="English B2 / German A2" /></label>
+                <div className="sm:col-span-3">
+                  <span className="gfs-field-label">Student Types</span>
+                  <div className="mt-1.5 flex gap-4 text-xs font-bold">
+                    {['NORMAL', 'ADVISING'].map((st) => (
+                      <label key={st} className="inline-flex items-center gap-1.5">
+                        <input type="checkbox" checked={(opportunity.studentTypes ?? []).includes(st)} onChange={() => toggleOppListValue('studentTypes', st)} />
+                        {st === 'NORMAL' ? 'Normal Student' : 'Advising Student'}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="sm:col-span-3">
+                  <CompetencyMultiSelect label="Required Competencies" competencies={catalog.competencies} selectedKeys={opportunity.requiredCompetencyKeys} onChange={(keys) => setOpportunity((c) => ({ ...c, requiredCompetencyKeys: keys }))} />
+                </div>
+                <label className="gfs-field-label sm:col-span-3">Entry Expectations<input type="text" value={opportunity.entryExpectations} onChange={(e) => setOpportunity((c) => ({ ...c, entryExpectations: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm font-normal" /></label>
               </div>
-              {safePathwayInsights.length === 0 ? (
-                <p className="py-8 text-center text-xs text-[#786050]">
-                  No pathway currently meets the five-student privacy aggregation threshold.
-                </p>
-              ) : (
-                <ul className="mt-3 space-y-3">
-                  {safePathwayInsights.map((item) => {
-                    const widthPct = Math.max(12, Math.round((item.studentCount / maxPathwayCount) * 100));
-                    return (
-                      <li key={item.pathway} className="rounded-md border border-[#eadbc2] bg-[#fffdf7] px-3.5 py-2.5">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-bold text-[#2c201b]">{item.pathway}</p>
-                            {item.category && <p className="text-[11px] font-semibold text-[#786050]">{formatEnum(item.category)}</p>}
-                          </div>
-                          <span className="text-sm font-bold text-[#506047]">{item.studentCount} students</span>
-                        </div>
-                        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#f5ebd9]">
-                          <div className="h-full rounded-full bg-[#506047]" style={{ width: `${widthPct}%` }} />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-
-            {/* Opportunity Demand */}
-            <div className="rounded-lg border border-[#d8c7ae] bg-[#fffaf0] p-4">
-              <div className="flex items-center justify-between border-b border-[#eadbc2] pb-2.5">
-                <h3 className="text-sm font-bold text-[#2c201b]">Opportunity Demand</h3>
-                <span className="rounded bg-[#ebf3e8] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#2d4527]">
-                  Threshold ≥ 5 students
-                </span>
-              </div>
-              {safeOpportunityInsights.length === 0 ? (
-                <p className="py-8 text-center text-xs text-[#786050]">
-                  No opportunity currently meets the five-student privacy aggregation threshold.
-                </p>
-              ) : (
-                <ul className="mt-3 space-y-3">
-                  {safeOpportunityInsights.map((item) => {
-                    const widthPct = Math.max(12, Math.round((item.studentCount / maxOppCount) * 100));
-                    return (
-                      <li key={item.opportunity} className="rounded-md border border-[#eadbc2] bg-[#fffdf7] px-3.5 py-2.5">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-bold text-[#2c201b]">{item.opportunity}</p>
-                            <p className="text-[11px] font-semibold text-[#786050]">
-                              {[item.type ? formatEnum(item.type) : null, item.country].filter(Boolean).join(' · ')}
-                            </p>
-                          </div>
-                          <span className="text-sm font-bold text-[#6d4432]">{item.studentCount} students</span>
-                        </div>
-                        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#f5ebd9]">
-                          <div className="h-full rounded-full bg-[#6d4432]" style={{ width: `${widthPct}%` }} />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
+            )}
           </div>
-        </section>
-      )}
 
-      {/* Destructive / Lifecycle Confirmation Modal */}
+          <div className="border-2 border-[#d6c2a5] bg-[#f8efe0]">
+            <button type="button" onClick={() => setShowScheduleSection((v) => !v)} className="flex w-full items-center justify-between px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
+              <span>Commitment, WIL Schedule &amp; Linked Pathways</span>
+              {showScheduleSection ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
+            {showScheduleSection && (
+              <div className="grid gap-3.5 border-t-2 border-[#d6c2a5] bg-[#fffdf7] p-4 sm:grid-cols-2">
+                <label className="gfs-field-label">Estimated Hours / Week<input type="number" min="0" max="80" value={opportunity.estimatedWeeklyHours} onChange={(e) => setOpportunity((c) => ({ ...c, estimatedWeeklyHours: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm font-normal" /></label>
+                <label className="gfs-field-label">Duration (Weeks)<input type="number" min="1" max="52" value={opportunity.durationWeeks} onChange={(e) => setOpportunity((c) => ({ ...c, durationWeeks: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm font-normal" /></label>
+                <div className="sm:col-span-2">
+                  <span className="gfs-field-label mb-1.5">Weekly Schedule (for timetable clash checks)</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {SCHEDULE_DAYS.map(([dayNum, dayLabel]) => {
+                      const active = (opportunity.scheduleDays ?? []).includes(dayNum);
+                      return (
+                        <button key={dayNum} type="button" onClick={() => toggleOppListValue('scheduleDays', dayNum)} className={`border-2 px-2.5 py-1 text-xs font-bold ${active ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118]' : 'border-[#c9b496] bg-[#fffdf7] text-[#543b2e]'}`}>
+                          {dayLabel}
+                        </button>
+                      );
+                    })}
+                    <input type="time" aria-label="Schedule start time" value={opportunity.scheduleStartTime} onChange={(e) => setOpportunity((c) => ({ ...c, scheduleStartTime: e.target.value }))} className="px-2 py-1 text-xs" />
+                    <span className="text-xs font-bold text-[#6d5446]">to</span>
+                    <input type="time" aria-label="Schedule end time" value={opportunity.scheduleEndTime} onChange={(e) => setOpportunity((c) => ({ ...c, scheduleEndTime: e.target.value }))} className="px-2 py-1 text-xs" />
+                  </div>
+                </div>
+                <label className="gfs-field-label">Industries<input type="text" value={opportunity.industries} onChange={(e) => setOpportunity((c) => ({ ...c, industries: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm font-normal" placeholder="AI, FinTech" /></label>
+                <label className="gfs-field-label">SCAD Source Label<input type="text" value={opportunity.scadSource} onChange={(e) => setOpportunity((c) => ({ ...c, scadSource: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm font-normal" /></label>
+                <label className="gfs-field-label sm:col-span-2">External Application Instructions<textarea rows={2} value={opportunity.applicationInstructions} onChange={(e) => setOpportunity((c) => ({ ...c, applicationInstructions: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm font-normal" /></label>
+                {catalog.pathways.length > 0 && (
+                  <div className="space-y-2 sm:col-span-2">
+                    <span className="gfs-field-label">Linked Pathways</span>
+                    {(opportunity.pathwayIds ?? []).length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {(opportunity.pathwayIds ?? []).map((pid) => {
+                          const p = catalog.pathways.find((item) => item.id === pid);
+                          if (!p) return null;
+                          return (
+                            <span
+                              key={pid}
+                              className="inline-flex items-center gap-1.5 border-2 border-[#55704e] bg-[#ebf3e8] px-2.5 py-1 text-xs font-semibold text-[#283b24]"
+                            >
+                              <span>{p.title}</span>
+                              <button
+                                type="button"
+                                onClick={() => toggleOppListValue('pathwayIds', pid)}
+                                aria-label={`Unlink ${p.title}`}
+                                className="ml-0.5 p-0.5 hover:bg-[#322118]/10"
+                              >
+                                <X size={12} />
+                              </button>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <select
+                      aria-label="Link a pathway"
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value) toggleOppListValue('pathwayIds', e.target.value);
+                      }}
+                      className="w-full px-3 py-2 text-sm font-normal"
+                    >
+                      <option value="">+ Link a pathway…</option>
+                      {PATHWAY_CATEGORIES.map((cat) => {
+                        const available = catalog.pathways.filter(
+                          (p) => p.category === cat && p.status !== 'RETIRED' && !(opportunity.pathwayIds ?? []).includes(p.id),
+                        );
+                        if (available.length === 0) return null;
+                        return (
+                          <optgroup key={cat} label={PATHWAY_CATEGORY_META[cat].label}>
+                            {available.map((p) => (
+                              <option key={p.id} value={p.id}>{p.title}</option>
+                            ))}
+                          </optgroup>
+                        );
+                      })}
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {editingOpportunityId && editingOpportunityOriginalStatus === 'PUBLISHED' && opportunity.status === 'PUBLISHED' && (
+            <label className="flex items-start gap-2 border-2 border-[#c48d32] bg-[#fdf3d9] px-3.5 py-2.5 text-xs text-[#322118]">
+              <input type="checkbox" checked={opportunity.reverifyOnSave} onChange={(e) => setOpportunity((c) => ({ ...c, reverifyOnSave: e.target.checked }))} className="mt-0.5" />
+              <span><strong>Stamp as re-verified today</strong> — check only if you verified the external link and dates.</span>
+            </label>
+          )}
+
+          <div className="sticky -bottom-5 -mx-5 flex justify-end gap-2 border-t-2 border-[#d6c2a5] bg-[#fffdf7] px-5 py-3.5 sm:-mx-6 sm:px-6">
+            <button type="button" onClick={() => setDrawer(null)} className="gfs-btn-secondary px-4 py-1.5 text-xs">Cancel</button>
+            <button type="submit" disabled={submitting} className="gfs-btn-primary inline-flex items-center gap-1.5 px-5 py-1.5 text-xs disabled:opacity-60">
+              {submitting ? <LoaderCircle size={14} className="animate-spin" /> : null}
+              {editingOpportunityId ? 'Save Changes' : 'Create Opportunity'}
+            </button>
+          </div>
+        </form>
+      </StaffSlideOver>
+
+      {/* ===================================================================
+          MODAL: PATHWAY CREATE / EDIT (Req 199)
+         =================================================================== */}
+      <StaffSlideOver
+        open={drawer === 'pathway'}
+        error={error}
+        mode="modal"
+        wide
+        title={editingPathwayId ? 'Edit Pathway' : 'New Pathway'}
+        subtitle="Guidance direction for student exploration — not a degree plan."
+        onClose={() => setDrawer(null)}
+      >
+        <form onSubmit={savePathway} className="space-y-4">
+          <label className="gfs-field-label">
+            Title *
+            <input type="text" required minLength={3} maxLength={120} value={pathway.title} onChange={(e) => setPathway((c) => ({ ...c, title: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" placeholder="e.g. Applied AI & Data Systems" />
+          </label>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <label className="gfs-field-label">
+              Category *
+              <select value={pathway.category} onChange={(e) => setPathway((c) => ({ ...c, category: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal">
+                {PATHWAY_CATEGORIES.map((value) => <option key={value} value={value}>{PATHWAY_CATEGORY_META[value].label}</option>)}
+              </select>
+            </label>
+            <label className="gfs-field-label">
+              Status
+              <select value={pathway.status} onChange={(e) => setPathway((c) => ({ ...c, status: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal">
+                <option value="PUBLISHED">Published</option>
+                <option value="DRAFT">Draft</option>
+                {editingPathwayId && <option value="RETIRED">Retired</option>}
+              </select>
+            </label>
+          </div>
+          <label className="gfs-field-label">
+            Summary *
+            <textarea required minLength={10} maxLength={1000} rows={3} value={pathway.summary} onChange={(e) => setPathway((c) => ({ ...c, summary: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" />
+          </label>
+          <CompetencyMultiSelect label="Competencies" competencies={catalog.competencies} selectedKeys={pathway.competencyKeys} onChange={(keys) => setPathway((c) => ({ ...c, competencyKeys: keys }))} />
+          <label className="gfs-field-label">
+            Suggested Experiences <span className="font-normal text-[#6d5446]">(comma-separated)</span>
+            <input type="text" value={pathway.suggestedExperiences} onChange={(e) => setPathway((c) => ({ ...c, suggestedExperiences: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" placeholder="SCAD internship, Research assistantship" />
+          </label>
+          <label className="gfs-field-label">
+            Future Routes <span className="font-normal text-[#6d5446]">(comma-separated)</span>
+            <input type="text" value={pathway.futureRoutes} onChange={(e) => setPathway((c) => ({ ...c, futureRoutes: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" placeholder="Data Engineer, M.Sc. Machine Learning" />
+          </label>
+
+          <div className="flex justify-end gap-2 border-t-2 border-[#d6c2a5] pt-4">
+            <button type="button" onClick={() => setDrawer(null)} className="gfs-btn-secondary px-4 py-1.5 text-xs">Cancel</button>
+            <button type="submit" disabled={submitting} className="gfs-btn-primary inline-flex items-center gap-1.5 px-5 py-1.5 text-xs disabled:opacity-60">
+              {submitting ? <LoaderCircle size={14} className="animate-spin" /> : null}
+              {editingPathwayId ? 'Save Changes' : 'Create Pathway'}
+            </button>
+          </div>
+        </form>
+      </StaffSlideOver>
+
+      {/* ===================================================================
+          MODAL: COMPETENCY CREATE / EDIT (Req 214)
+         =================================================================== */}
+      <StaffSlideOver
+        open={drawer === 'competency'}
+        error={error}
+        mode="modal"
+        title={editingCompetencyKey ? `Edit ${editingCompetencyKey}` : 'Add Controlled Competency'}
+        subtitle={editingCompetencyKey ? 'Stable key stays locked so historical mappings and student evidence remain linked.' : 'Define a shared skill key used across pathways, courses, and evidence.'}
+        onClose={() => setDrawer(null)}
+      >
+        <form onSubmit={saveCompetency} className="space-y-4">
+          <label className="gfs-field-label">
+            Stable Key * {editingCompetencyKey && <span className="font-normal text-[#6d5446]">(locked)</span>}
+            <input
+              type="text"
+              required
+              disabled={Boolean(editingCompetencyKey)}
+              value={compForm.key}
+              onChange={(e) => setCompForm((c) => ({ ...c, key: e.target.value.toUpperCase() }))}
+              className="gfs-mono mt-1 w-full px-3 py-2 text-sm font-normal"
+              placeholder="DATA_ANALYSIS"
+            />
+          </label>
+          <label className="gfs-field-label">
+            Label *
+            <input type="text" required minLength={2} maxLength={120} value={compForm.label} onChange={(e) => setCompForm((c) => ({ ...c, label: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" placeholder="Data Analysis" />
+          </label>
+          <label className="gfs-field-label">
+            Category *
+            <input type="text" required minLength={2} maxLength={80} value={compForm.category} onChange={(e) => setCompForm((c) => ({ ...c, category: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" placeholder="Technical" />
+          </label>
+          <label className="gfs-field-label">
+            Description * <span className="font-normal text-[#6d5446]">(min 5 chars)</span>
+            <textarea required minLength={5} maxLength={500} rows={3} value={compForm.description} onChange={(e) => setCompForm((c) => ({ ...c, description: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" />
+          </label>
+          <div className="flex justify-end gap-2 border-t-2 border-[#d6c2a5] pt-4">
+            <button type="button" onClick={() => setDrawer(null)} className="gfs-btn-secondary px-4 py-1.5 text-xs">Cancel</button>
+            <button type="submit" disabled={submitting} className="gfs-btn-primary px-5 py-1.5 text-xs disabled:opacity-60">
+              {submitting ? 'Saving…' : editingCompetencyKey ? 'Save Changes' : 'Create Competency'}
+            </button>
+          </div>
+        </form>
+      </StaffSlideOver>
+
+      {/* ===================================================================
+          SLIDE-OVER 4: SCAD BOOKLET IMPORTER
+         =================================================================== */}
+      <StaffSlideOver
+        open={drawer === 'scad'}
+        error={error}
+        wide
+        title="Import SCAD Booklet"
+        subtitle="Extract opportunities from official SCAD PDF booklets and review before importing."
+        onClose={() => setDrawer(null)}
+      >
+        <AdminScadBookletImporter
+          pathways={catalog.pathways}
+          onImported={async () => {
+            await load();
+            setNotice('SCAD opportunities imported.');
+          }}
+        />
+      </StaffSlideOver>
+
+      {/* Confirmation Modal */}
       <StaffConfirmModal
         open={Boolean(confirmState)}
         title={confirmState?.title ?? ''}
@@ -1975,7 +1905,7 @@ export default function AdminGucFuturesPage() {
         consequences={confirmState?.consequences ?? []}
         confirmLabel={confirmState?.confirmLabel ?? 'Confirm'}
         tone={confirmState?.tone ?? 'danger'}
-        busy={submitting}
+        busy={Boolean(busyId)}
         onConfirm={executeConfirm}
         onCancel={() => setConfirmState(null)}
       />

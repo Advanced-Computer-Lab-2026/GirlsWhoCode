@@ -23,6 +23,7 @@ import {
   updateOpportunityTrackerSchema,
   updatePathwaySharingSchema,
   updateFuturePreferencesSchema,
+  updateFutureMugSchema,
   checkScadInternshipSchema,
   parseScadBookletSchema,
   importScadOpportunitiesSchema,
@@ -62,6 +63,7 @@ import {
   getCoordinatorCourseRelevance,
   getFutureInsights,
   updateFuturePreferences,
+  updateFutureMug,
   getMyScadGuide,
   checkMyScadInternship,
   parseScadBooklet,
@@ -73,6 +75,7 @@ const router = Router();
 router.use(requireFeatureUser);
 router.get('/pathways', validateRequest(listFuturePathwaysSchema), listPathways);
 router.get('/me', requireFeatureActors('normal_student', 'advising_student'), getMyFutureProfile);
+router.patch('/me/mug', requireFeatureActors('normal_student', 'advising_student'), validateRequest(updateFutureMugSchema), updateFutureMug);
 router.put('/me/pathways', requireFeatureActors('normal_student', 'advising_student'), validateRequest(saveFuturePathwaySchema), savePathway);
 router.get('/me/pathway-guidance', requireFeatureActors('normal_student', 'advising_student'), validateRequest(listFuturePathwaysSchema), getPathwayGuidance);
 router.post('/me/simulate', requireFeatureActors('normal_student', 'advising_student'), validateRequest(simulateFuturePathwaysSchema), simulatePathways);

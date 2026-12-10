@@ -18,6 +18,7 @@ import {
   getCoordinatorPathwayCourseRelevance,
   listCoordinatorElectiveContext,
   updateStudentFuturePreferences,
+  updateStudentFutureMug,
   getPrivacySafeFutureInsights,
   getStudentFutureProfile,
   listPublishedFuturePathways,
@@ -112,7 +113,7 @@ export async function getPostgraduateRoutes(req, res, next) {
 export async function createOpportunity(req, res, next) {
   try { return res.status(201).json({ data: await createFutureOpportunity(req.validated.body, req.user.id) }); }
   catch (error) {
-    if (['FUTURE_COMPETENCY_NOT_FOUND', 'FUTURE_PATHWAY_INVALID', 'FUTURE_VALIDATION_ERROR'].includes(error.code)) {
+    if (['FUTURE_COMPETENCY_NOT_FOUND', 'FUTURE_PATHWAY_INVALID', 'FUTURE_VALIDATION_ERROR', 'FUTURE_OPPORTUNITY_EXPIRED'].includes(error.code)) {
       return res.status(400).json({ error: { code: error.code, message: error.message } });
     }
     return next(error);
@@ -124,7 +125,7 @@ export async function updateOpportunity(req, res, next) {
     return res.json({ data: await updateFutureOpportunity({ resourceId: req.validated.params.resourceId, input: req.validated.body, userId: req.user.id }) });
   } catch (error) {
     if (error.code === 'FUTURE_OPPORTUNITY_NOT_FOUND') return res.status(404).json({ error: { code: error.code, message: error.message } });
-    if (['FUTURE_COMPETENCY_NOT_FOUND', 'FUTURE_PATHWAY_INVALID', 'FUTURE_VALIDATION_ERROR'].includes(error.code)) {
+    if (['FUTURE_COMPETENCY_NOT_FOUND', 'FUTURE_PATHWAY_INVALID', 'FUTURE_VALIDATION_ERROR', 'FUTURE_OPPORTUNITY_EXPIRED'].includes(error.code)) {
       return res.status(400).json({ error: { code: error.code, message: error.message } });
     }
     return next(error);
@@ -172,7 +173,9 @@ export async function updateResourceStatus(req, res, next) {
     }) });
   } catch (error) {
     if (error.code === 'FUTURE_RESOURCE_NOT_FOUND') return res.status(404).json({ error: { code: error.code, message: error.message } });
-    if (error.code === 'FUTURE_STATUS_INVALID') return res.status(400).json({ error: { code: error.code, message: error.message } });
+    if (['FUTURE_STATUS_INVALID', 'FUTURE_OPPORTUNITY_EXPIRED'].includes(error.code)) {
+      return res.status(400).json({ error: { code: error.code, message: error.message } });
+    }
     return next(error);
   }
 }
@@ -287,10 +290,15 @@ export async function updateFuturePreferences(req, res, next) {
   catch (error) { return next(error); }
 }
 
+export async function updateFutureMug(req, res, next) {
+  try { return res.json({ data: await updateStudentFutureMug(req.user.studentId, req.validated.body) }); }
+  catch (error) { return next(error); }
+}
+
 export async function getAdvisorCourseRelevance(req, res, next) {
   try { return res.json({ data: await getAdvisorPathwayCourseRelevance({ advisorUserId: req.user.id, ...req.validated.query }) }); }
   catch (error) {
-    if (['ADVISOR_STUDENT_NOT_FOUND', 'PATHWAY_NOT_SHARED', 'FUTURE_GUIDANCE_NOT_FOUND'].includes(error.code)) {
+    if (['ADVISOR_STUDENT_NOT_FOUND', 'PATHWAY_NOT_SHARED', 'FUTURE_GUIDANCE_NOT_FOUND', 'TERM_NOT_FOUND'].includes(error.code)) {
       return res.status(404).json({ error: { code: error.code, message: error.message } });
     }
     return next(error);
@@ -305,7 +313,7 @@ export async function getCoordinatorElectiveContext(req, res, next) {
 export async function getCoordinatorCourseRelevance(req, res, next) {
   try { return res.json({ data: await getCoordinatorPathwayCourseRelevance(req.validated.query) }); }
   catch (error) {
-    if (['STUDENT_NOT_FOUND', 'FUTURE_GUIDANCE_NOT_FOUND'].includes(error.code)) {
+    if (['STUDENT_NOT_FOUND', 'FUTURE_GUIDANCE_NOT_FOUND', 'TERM_NOT_FOUND'].includes(error.code)) {
       return res.status(404).json({ error: { code: error.code, message: error.message } });
     }
     return next(error);
@@ -338,5 +346,8 @@ export async function parseScadBooklet(req, res, next) {
 
 export async function importScadOpportunities(req, res, next) {
   try { return res.status(201).json({ data: await importAdminScadOpportunities({ ...req.validated.body, userId: req.user.id }) }); }
-  catch (error) { return next(error); }
+  catch (error) {
+    if (error.code === 'FUTURE_PATHWAY_INVALID') return res.status(400).json({ error: { code: error.code, message: error.message } });
+    return next(error);
+  }
 }

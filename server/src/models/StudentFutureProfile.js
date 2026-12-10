@@ -10,6 +10,11 @@ const studentFutureProfileSchema = new mongoose.Schema({
   studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true, unique: true },
   savedPathwayIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'FuturePathway' }],
   pathwaySharing: { type: [pathwayShareSchema], default: [] },
+  onboardingCompleted: { type: Boolean, default: false },
+  mug: {
+    name: { type: String, trim: true, maxlength: 36, default: '' },
+    design: { type: String, enum: ['CLASSIC', 'SNOWMAN', 'BEAR'], default: 'CLASSIC' },
+  },
   preferences: {
     industries: { type: [String], default: [] },
     locations: { type: [String], default: [] },

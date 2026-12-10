@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Check, Search, X } from 'lucide-react';
+import { useMemo } from 'react';
+import { X } from 'lucide-react';
 
 export function CompetencyMultiSelect({
   label,
@@ -8,69 +8,70 @@ export function CompetencyMultiSelect({
   selectedKeys = [],
   onChange,
 }) {
-  const [query, setQuery] = useState('');
-
   const byKey = useMemo(
     () => new Map(competencies.map((item) => [item.key, item])),
     [competencies],
   );
 
-  const activeCompetencies = useMemo(
-    () => competencies.filter((item) => !item.retiredAt),
-    [competencies],
-  );
-
-  const filteredActive = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return activeCompetencies;
-    return activeCompetencies.filter(
-      (item) => item.key.toLowerCase().includes(q)
-        || item.label.toLowerCase().includes(q)
-        || item.category.toLowerCase().includes(q),
-    );
-  }, [activeCompetencies, query]);
-
   const selectedSet = useMemo(() => new Set(selectedKeys), [selectedKeys]);
 
-  function toggleKey(key) {
-    if (selectedSet.has(key)) {
-      onChange(selectedKeys.filter((item) => item !== key));
-    } else {
-      onChange([...selectedKeys, key]);
+  const availableByCategory = useMemo(() => {
+    const map = new Map();
+    for (const item of competencies) {
+      if (item.retiredAt || selectedSet.has(item.key)) continue;
+      const cat = item.category || 'General';
+      if (!map.has(cat)) map.set(cat, []);
+      map.get(cat).push(item);
     }
+    return [...map.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([cat, list]) => [cat, list.sort((a, b) => a.label.localeCompare(b.label))]);
+  }, [competencies, selectedSet]);
+
+  function addKey(key) {
+    if (!key || selectedSet.has(key)) return;
+    onChange([...selectedKeys, key]);
+  }
+
+  function removeKey(key) {
+    onChange(selectedKeys.filter((item) => item !== key));
   }
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="gfs-field-label">{label}</span>
-        {hint && <span className="text-[11px] text-[#786050]">{hint}</span>}
+        {hint && <span className="text-[11px] text-[#6d5446]">{hint}</span>}
       </div>
 
       {selectedKeys.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 rounded-lg border border-[#d8c7ae] bg-[#fff8ea] p-2">
+        <div className="flex flex-wrap gap-1.5">
           {selectedKeys.map((key) => {
             const def = byKey.get(key);
             const isRetired = Boolean(def?.retiredAt);
             return (
               <span
                 key={key}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold ${
+                title={key}
+                className={`inline-flex items-center gap-1.5 border-2 px-2.5 py-1 text-xs font-semibold ${
                   isRetired
-                    ? 'border-[#cfa04e] bg-[#fdf3d9] text-[#8a5a14]'
-                    : 'border-[#9cb394] bg-[#ebf3e8] text-[#2d4527]'
+                    ? 'border-[#c48d32] bg-[#fdf3d9] text-[#593a0c]'
+                    : 'border-[#55704e] bg-[#ebf3e8] text-[#283b24]'
                 }`}
               >
-                <span className="gfs-mono">{key}</span>
-                {def?.label && <span className="font-normal text-[#5a4336]">· {def.label}</span>}
-                {isRetired && <span className="rounded bg-[#8a5a14]/15 px-1 text-[10px]">Retired (preserved)</span>}
+                <span>{def?.label ?? key}</span>
+                {isRetired && (
+                  <span className="bg-[#dfa644] px-1 text-[10px] font-bold text-[#2c1c10]">
+                    Retired
+                  </span>
+                )}
                 <button
                   type="button"
-                  onClick={() => toggleKey(key)}
-                  aria-label={`Remove ${key}`}
-                  className="ml-0.5 rounded p-0.5 hover:bg-[#2c201b]/10"
+                  onClick={() => removeKey(key)}
+                  aria-label={`Remove ${def?.label ?? key}`}
+                  className="ml-0.5 p-0.5 hover:bg-[#322118]/10"
                 >
-                  <X size={11} />
+                  <X size={12} />
                 </button>
               </span>
             );
@@ -78,48 +79,30 @@ export function CompetencyMultiSelect({
         </div>
       )}
 
-      <div className="rounded-lg border border-[#d8c7ae] bg-[#fffdf7] p-2.5">
-        <div className="relative">
-          <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#786050]" />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Filter active controlled competencies by key, label, or category…"
-            className="w-full py-1.5 pl-8 pr-3 text-xs"
-          />
-        </div>
-
-        {activeCompetencies.length === 0 ? (
-          <p className="mt-2 text-xs text-[#786050]">
-            No active controlled competencies exist yet. Define them under the Controlled Competencies tab first.
-          </p>
-        ) : filteredActive.length === 0 ? (
-          <p className="mt-2 text-xs text-[#786050]">No active competencies match “{query}”.</p>
-        ) : (
-          <div className="mt-2 flex max-h-36 flex-wrap gap-1.5 overflow-y-auto pr-1">
-            {filteredActive.map((item) => {
-              const selected = selectedSet.has(item.key);
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => toggleKey(item.key)}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition ${
-                    selected
-                      ? 'border-[#3f523a] bg-[#506047] font-semibold text-[#fffdf7]'
-                      : 'border-[#d8c7ae] bg-[#fffaf0] text-[#2c201b] hover:border-[#6d4432]'
-                  }`}
-                >
-                  {selected && <Check size={12} />}
-                  <span className="gfs-mono text-[11px]">{item.key}</span>
-                  <span className={selected ? 'text-[#eef4ec]' : 'text-[#786050]'}>— {item.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      <select
+        aria-label={`Add ${label ?? 'competency'}`}
+        value=""
+        onChange={(event) => addKey(event.target.value)}
+        disabled={availableByCategory.length === 0}
+        className="w-full px-3 py-2 text-sm font-normal disabled:opacity-60"
+      >
+        <option value="">
+          {availableByCategory.length === 0
+            ? selectedKeys.length > 0
+              ? 'All active competencies selected'
+              : 'No active competencies available'
+            : '+ Add a skill…'}
+        </option>
+        {availableByCategory.map(([category, list]) => (
+          <optgroup key={category} label={category}>
+            {list.map((item) => (
+              <option key={item.key} value={item.key}>
+                {item.label}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
     </div>
   );
 }

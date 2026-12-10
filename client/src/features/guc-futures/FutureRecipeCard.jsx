@@ -45,14 +45,14 @@ const DRINK_FAMILIES = {
     variants: [hotChoc1, hotChoc2, hotChoc3, hotChoc4, hotChoc5, hotChoc6],
     aspect: 'aspect-[0.878]',
     shadow: 'left-[11%] right-[29%]',
-    overlay: 'left-[10%] right-[29%] top-[59%] bottom-[15%]',
+    overlay: 'left-[10%] right-[29%] top-[66%] bottom-[8%]',
     isIced: false,
   },
   hot_matcha: {
     variants: [hotMatcha1, hotMatcha2, hotMatcha3, hotMatcha4, hotMatcha5, hotMatcha6],
     aspect: 'aspect-[0.878]',
     shadow: 'left-[11%] right-[29%]',
-    overlay: 'left-[10%] right-[29%] top-[59%] bottom-[15%]',
+    overlay: 'left-[10%] right-[29%] top-[66%] bottom-[8%]',
     isIced: false,
   },
   iced_matcha: {
@@ -73,7 +73,7 @@ const DRINK_FAMILIES = {
     variants: [herbalTea1, herbalTea2, herbalTea3, herbalTea4, herbalTea5, herbalTea6],
     aspect: 'aspect-[0.878]',
     shadow: 'left-[11%] right-[29%]',
-    overlay: 'left-[12%] right-[29%] top-[59%] bottom-[15%]',
+    overlay: 'left-[10%] right-[29%] top-[66%] bottom-[8%]',
     isIced: false,
   },
 };
@@ -148,15 +148,15 @@ export function FutureRecipeCard({
           />
         )}
 
-        {/* Title & Save/Share controls comfortably centered inside the smooth blank belly/sleeve */}
+        {/* Title & Save/Share controls seated cleanly on the lower mug belly with a soft cream label plate so scarves never hide text */}
         <div
-          className={`pointer-events-none absolute z-20 flex min-h-0 flex-col items-center justify-center gap-2 text-center ${drink.overlay}`}
+          className={`pointer-events-none absolute z-20 flex min-h-0 flex-col items-center justify-center gap-1.5 text-center ${drink.overlay}`}
         >
           <h3
-            className={`max-w-[96%] font-bold leading-tight text-[#322118] ${
+            className={`max-w-[98%] font-bold leading-tight text-[#322118] ${
               drink.isIced
                 ? 'text-sm sm:text-base xl:text-lg'
-                : 'text-base sm:text-lg xl:text-[1.2rem]'
+                : 'border border-[#8b5e43]/45 bg-[#fffaf0]/95 px-2.5 py-0.5 text-[15px] shadow-[0_2px_6px_rgba(44,24,14,0.18)] sm:text-base xl:text-[1.08rem]'
             }`}
           >
             {pathway.title}
@@ -186,7 +186,7 @@ export function FutureRecipeCard({
                 {shared ? (
                   <>
                     <LockKeyhole size={11} className="shrink-0" />
-                    <span>Private</span>
+                    <span>Shared</span>
                   </>
                 ) : (
                   <>

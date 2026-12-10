@@ -188,12 +188,12 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                   <p className="text-xs font-bold uppercase tracking-wider text-[#f6deb0]">
                     Your SCAD profile · Semester {student.currentSemester}
                   </p>
-                  <p className="text-base font-bold text-[#fffaf0]">
+                  <p className="gf-readable-font mt-0.5 text-sm font-semibold text-[#fffaf0] sm:text-[15px]">
                     {student.fullName} — {student.faculty} ({student.major})
                   </p>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1.5 border-2 px-3 py-1 text-xs font-bold shadow-[2px_2px_0_rgba(44,32,27,0.25)] ${
+                  className={`gf-readable-font inline-flex items-center gap-1.5 border-2 px-3 py-1 text-xs font-semibold shadow-[2px_2px_0_rgba(44,32,27,0.25)] ${
                     student.postSemester4Eligible
                       ? 'border-[#334a2e] bg-[#e6f2e2] text-[#283f23]'
                       : 'border-[#8f5e16] bg-[#fdf1cf] text-[#5e3d0b]'
@@ -210,15 +210,15 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                 {/* Tile 1: Required Weeks */}
                 <div className="border-2 border-[#8b5e43]/40 border-l-[5px] border-l-[#8b5a3c] bg-[#fffdf7] p-3.5 shadow-[2px_2px_0_rgba(109,68,50,0.12)]">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#8b5a3c]">Obligatory Duration</p>
-                  <p className="mt-1 text-2xl font-bold text-[#322118]">{req.requiredWeeks} weeks total</p>
-                  <p className="mt-1 text-xs leading-5 text-[#5a4336]">{req.splitRule}</p>
+                  <p className="gf-readable-font mt-1 text-xl font-bold text-[#322118]">{req.requiredWeeks} weeks total</p>
+                  <p className="gf-readable-font mt-1 text-xs leading-5 text-[#5a4336]">{req.splitRule}</p>
                 </div>
 
                 {/* Tile 2: Minimum Block */}
                 <div className="border-2 border-[#8b5e43]/40 border-l-[5px] border-l-[#5d7357] bg-[#fffdf7] p-3.5 shadow-[2px_2px_0_rgba(109,68,50,0.12)]">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#4e6448]">Minimum Per Internship</p>
-                  <p className="mt-1 text-2xl font-bold text-[#322118]">{req.minConsecutiveWeeks} consecutive weeks</p>
-                  <p className="mt-1 text-xs leading-5 text-[#5a4336]">
+                  <p className="gf-readable-font mt-1 text-xl font-bold text-[#322118]">{req.minConsecutiveWeeks} consecutive weeks</p>
+                  <p className="gf-readable-font mt-1 text-xs leading-5 text-[#5a4336]">
                     Must be practical field work (full-time or 120 consecutive part-time hrs = 1 month).
                   </p>
                 </div>
@@ -229,10 +229,10 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                     <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#b5552b]">
                       <FileText size={13} /> Required Submission Filename
                     </p>
-                    <p className="mt-1.5 break-all border border-[#d6c2a5] bg-[#f8efe0] px-2 py-1 text-xs font-bold text-[#322118]">
+                    <p className="gf-readable-font mt-1.5 break-all border border-[#d6c2a5] bg-[#f8efe0] px-2 py-1 text-xs font-semibold text-[#322118]">
                       {student.suggestedPdfFilename}
                     </p>
-                    <p className="mt-1 text-[11px] text-[#6d5446]">1 compiled PDF · max 10 MB</p>
+                    <p className="gf-readable-font mt-1 text-xs text-[#6d5446]">1 compiled PDF · max 10 MB</p>
                   </div>
                   <button
                     type="button"
@@ -286,7 +286,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                     );
                   })}
                 </div>
-                <p className="hidden items-center gap-1.5 text-xs font-semibold text-[#f8dfb5] md:inline-flex">
+                <p className="gf-readable-font hidden items-center gap-1.5 text-xs font-medium text-[#f8dfb5] md:inline-flex">
                   <Mail size={13} /> {guidelines.contactEmail}
                 </p>
               </div>
@@ -304,7 +304,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                         Interactive Rule Engine
                       </span>
                       <h2 className="mt-1 text-[#322118]">Will SCAD count this internship?</h2>
-                      <p className="mt-0.5 text-xs text-[#6d5446]">
+                      <p className="gf-readable-font mt-0.5 text-xs leading-5 text-[#6d5446]">
                         Enter your offer details to test against official GUC SCAD duration, working-hours, and semester rules.
                       </p>
                     </div>
@@ -315,7 +315,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                         <select
                           value={checker.activityKind}
                           onChange={(e) => setChecker((c) => ({ ...c, activityKind: e.target.value }))}
-                          className="mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
+                          className="gf-readable-font mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
                         >
                           <option value="PRACTICAL_WORK">Practical work experience (real technical/field tasks)</option>
                           <option value="TRAINING_COURSE">Training / Course</option>
@@ -330,7 +330,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                         <select
                           value={checker.workArrangement}
                           onChange={(e) => setChecker((c) => ({ ...c, workArrangement: e.target.value }))}
-                          className="mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
+                          className="gf-readable-font mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
                         >
                           <option value="FULL_TIME">Full-time</option>
                           <option value="PART_TIME">Part-time / Project / Freelance</option>
@@ -342,7 +342,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                         <select
                           value={checker.timing}
                           onChange={(e) => setChecker((c) => ({ ...c, timing: e.target.value }))}
-                          className="mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
+                          className="gf-readable-font mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
                         >
                           <option value="SUMMER_VACATION">Summer / Mid-year recess</option>
                           <option value="PARALLEL_SEMESTER">Parallel to regular semester</option>
@@ -358,7 +358,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                           max="52"
                           value={checker.durationWeeks}
                           onChange={(e) => setChecker((c) => ({ ...c, durationWeeks: e.target.value }))}
-                          className="mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
+                          className="gf-readable-font mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
                         />
                       </label>
 
@@ -372,7 +372,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                               max="7"
                               value={checker.daysPerWeek}
                               onChange={(e) => setChecker((c) => ({ ...c, daysPerWeek: e.target.value }))}
-                              className="mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
+                              className="gf-readable-font mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
                             />
                           </label>
                           <label className="text-xs font-bold text-[#4a3226]">
@@ -383,7 +383,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                               max="16"
                               value={checker.hoursPerDay}
                               onChange={(e) => setChecker((c) => ({ ...c, hoursPerDay: e.target.value }))}
-                              className="mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
+                              className="gf-readable-font mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
                             />
                           </label>
                         </>
@@ -397,7 +397,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                               max="80"
                               value={checker.weeklyHours}
                               onChange={(e) => setChecker((c) => ({ ...c, weeklyHours: e.target.value }))}
-                              className="mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
+                              className="gf-readable-font mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
                             />
                           </label>
                           <label className="text-xs font-bold text-[#4a3226]">
@@ -409,15 +409,15 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                               placeholder="120 hrs = 1 month"
                               value={checker.consecutiveHours}
                               onChange={(e) => setChecker((c) => ({ ...c, consecutiveHours: e.target.value }))}
-                              className="mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
+                              className="gf-readable-font mt-1 w-full px-2.5 py-1.5 text-sm font-normal"
                             />
                           </label>
                         </>
                       )}
                     </div>
 
-                    <div className="mt-4 space-y-2 border-t border-[#e5d5bc] pt-3 text-xs text-[#4a3226]">
-                      <label className="flex cursor-pointer items-center gap-2 font-semibold">
+                    <div className="gf-readable-font mt-4 space-y-2 border-t border-[#e5d5bc] pt-3 text-xs text-[#4a3226]">
+                      <label className="flex cursor-pointer items-center gap-2 font-medium">
                         <input
                           type="checkbox"
                           checked={checker.relatedToField}
@@ -426,7 +426,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                         Directly related to my field of study ({student.faculty} / {student.major})
                       </label>
                       {checker.timing === 'BACHELOR_SEMESTER' && (
-                        <label className="flex cursor-pointer items-center gap-2 font-semibold">
+                        <label className="flex cursor-pointer items-center gap-2 font-medium">
                           <input
                             type="checkbox"
                             checked={checker.hasCoursesDuringBachelor}
@@ -436,7 +436,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                         </label>
                       )}
                       {req.petroleumExceptionWeeks != null && (
-                        <label className="flex cursor-pointer items-center gap-2 font-semibold">
+                        <label className="flex cursor-pointer items-center gap-2 font-medium">
                           <input
                             type="checkbox"
                             checked={checker.isPetroleumEngineering}
@@ -457,25 +457,25 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                     </button>
 
                     {checkError && (
-                      <p className="mt-3 border-2 border-[#b35450] bg-[#fae9e7] px-3 py-2 text-xs font-bold text-[#6e2421]">
+                      <p className="gf-readable-font mt-3 border-2 border-[#b35450] bg-[#fae9e7] px-3 py-2 text-xs font-semibold text-[#6e2421]">
                         {checkError}
                       </p>
                     )}
 
                     {checkResult && verdictUi && (
-                      <div className={`mt-4 border-2 p-4 ${verdictUi.box}`}>
+                      <div className={`gf-readable-font mt-4 border-2 p-4 ${verdictUi.box}`}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${verdictUi.badge}`}>
+                          <span className={`px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide ${verdictUi.badge}`}>
                             {verdictUi.label}
                           </span>
                           {checkResult.countedWeeksEstimate != null && (
-                            <span className="border border-current/25 bg-[#fffdf7]/85 px-2 py-0.5 text-xs font-bold">
+                            <span className="border border-current/25 bg-[#fffdf7]/85 px-2 py-0.5 text-xs font-semibold">
                               Est. counted: {checkResult.countedWeeksEstimate} / {checkResult.facultyRequirement.requiredWeeks} wks
                             </span>
                           )}
                         </div>
                         {checkResult.blockingReasons?.length > 0 && (
-                          <ul className="mt-2.5 space-y-1.5 text-xs font-semibold">
+                          <ul className="mt-2.5 space-y-1.5 text-xs font-semibold leading-5">
                             {checkResult.blockingReasons.map((item) => (
                               <li key={item} className="flex items-start gap-1.5">
                                 <XCircle size={15} className="mt-0.5 shrink-0 text-[#b35450]" /> {item}
@@ -484,7 +484,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                           </ul>
                         )}
                         {checkResult.reasons?.length > 0 && (
-                          <ul className="mt-2.5 space-y-1.5 text-xs">
+                          <ul className="mt-2.5 space-y-1.5 text-xs leading-5">
                             {checkResult.reasons.map((item) => (
                               <li key={item} className="flex items-start gap-1.5">
                                 <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#55704e]" /> {item}
@@ -493,7 +493,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                           </ul>
                         )}
                         {checkResult.warnings?.length > 0 && (
-                          <ul className="mt-2.5 space-y-1.5 text-xs">
+                          <ul className="mt-2.5 space-y-1.5 text-xs leading-5">
                             {checkResult.warnings.map((item) => (
                               <li key={item} className="flex items-start gap-1.5">
                                 <AlertTriangle size={15} className="mt-0.5 shrink-0 text-[#b57a1e]" /> {item}
@@ -501,7 +501,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                             ))}
                           </ul>
                         )}
-                        <p className="mt-3 border-t border-current/15 pt-2 text-[11px] opacity-85">
+                        <p className="mt-3 border-t border-current/15 pt-2 text-xs opacity-90">
                           Based on official SCAD guidelines. Unsure about a specific company? Email details to{' '}
                           <span className="font-bold">{guidelines.contactEmail}</span>.
                         </p>
@@ -516,7 +516,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                         <ShieldAlert size={17} />
                         <h2 className="text-[#fffaf0]">When SCAD rejects an internship</h2>
                       </div>
-                      <ul className="divide-y divide-[#f0d8d5] p-4 text-xs leading-5 text-[#4a3226]">
+                      <ul className="gf-readable-font divide-y divide-[#f0d8d5] p-4 text-[13px] leading-5 text-[#4a3226]">
                         {(guidelines.rejectionReasons ?? []).map((reason) => (
                           <li key={reason} className="flex items-start gap-2 py-2 first:pt-0 last:pb-0">
                             <XCircle size={14} className="mt-0.5 shrink-0 text-[#b85c57]" />
@@ -526,11 +526,11 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                       </ul>
                     </div>
 
-                    <div className="border-2 border-[#5d7357]/60 bg-[#ebf3e8] p-4 text-xs text-[#2f452b]">
-                      <p className="font-bold uppercase tracking-wider text-[#466141]">Quick pre-check tip</p>
-                      <p className="mt-1 leading-5">
+                    <div className="border-2 border-[#5d7357]/60 bg-[#ebf3e8] p-4 text-[#2f452b]">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#466141]">Quick pre-check tip</p>
+                      <p className="gf-readable-font mt-1 text-[13px] leading-5">
                         If a role mixes training sessions with hands-on project work, email the job description to{' '}
-                        <span className="font-bold underline">{guidelines.contactEmail}</span> before starting so you have written confirmation.
+                        <span className="font-semibold underline">{guidelines.contactEmail}</span> before starting so you have written confirmation.
                       </p>
                     </div>
                   </aside>
@@ -568,7 +568,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                         return (
                           <label
                             key={item.id}
-                            className={`flex cursor-pointer items-start gap-3 border-2 border-l-[5px] p-3 text-xs transition ${
+                            className={`flex cursor-pointer items-start gap-3 border-2 border-l-[5px] p-3 transition ${
                               checked
                                 ? 'border-[#5d7357] border-l-[#5d7357] bg-[#ebf3e8]'
                                 : 'border-[#d6c2a5] border-l-[#c96436] bg-[#fffdf7] hover:border-[#8b5e43]'
@@ -580,11 +580,11 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                               onChange={() => toggleChecklist(item.id)}
                               className="mt-0.5 shrink-0"
                             />
-                            <div className="min-w-0">
-                              <p className={`text-sm font-bold ${checked ? 'text-[#2f452b] line-through decoration-[#5d7357]/70' : 'text-[#322118]'}`}>
+                            <div className="gf-readable-font min-w-0">
+                              <p className={`text-sm font-semibold ${checked ? 'text-[#2f452b] line-through decoration-[#5d7357]/70' : 'text-[#322118]'}`}>
                                 {idx + 1}. {item.title}
                               </p>
-                              <p className="mt-0.5 leading-5 text-[#5a4336]">{item.detail}</p>
+                              <p className="mt-0.5 text-xs leading-5 text-[#5a4336]">{item.detail}</p>
                             </div>
                           </label>
                         );
@@ -599,11 +599,11 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                         <CalendarClock size={17} />
                         <h2 className="text-[#fffaf0]">Submission cycles</h2>
                       </div>
-                      <div className="grid gap-2.5 p-4">
+                      <div className="gf-readable-font grid gap-2.5 p-4">
                         {(guidelines.submissionCycles ?? []).map((item) => (
-                          <div key={item.cycle} className="border border-[#e3c8a4] border-l-[4px] border-l-[#c96436] bg-[#fdf5e8] p-3 text-xs">
-                            <p className="text-sm font-bold text-[#6e3217]">{item.cycle}</p>
-                            <p className="mt-0.5 text-[#5a4336]">{item.note}</p>
+                          <div key={item.cycle} className="border border-[#e3c8a4] border-l-[4px] border-l-[#c96436] bg-[#fdf5e8] p-3">
+                            <p className="text-sm font-semibold text-[#6e3217]">{item.cycle}</p>
+                            <p className="mt-0.5 text-xs leading-5 text-[#5a4336]">{item.note}</p>
                           </div>
                         ))}
                       </div>
@@ -614,8 +614,8 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                         <Mail size={16} className="text-[#f6deb0]" />
                         <h2 className="text-[#fffaf0]">Support letters & contact</h2>
                       </div>
-                      <div className="p-4 text-xs text-[#4a3226]">
-                        <ul className="list-disc space-y-1.5 pl-4 leading-5 marker:text-[#c96436]">
+                      <div className="p-4 text-[#4a3226]">
+                        <ul className="gf-readable-font list-disc space-y-1.5 pl-4 text-[13px] leading-5 marker:text-[#c96436]">
                           {(guidelines.supportLetterRules ?? []).map((rule) => (
                             <li key={rule}>{rule}</li>
                           ))}
@@ -623,7 +623,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                         <div className="mt-3 border-t border-dashed border-[#d8c5a8] pt-3">
                           <a
                             href={`mailto:${guidelines.contactEmail}`}
-                            className="inline-flex items-center gap-1.5 border-2 border-[#c96436] bg-[#faeae2] px-3 py-1.5 text-xs font-bold text-[#9e431c] transition hover:bg-[#c96436] hover:text-[#fffaf0]"
+                            className="gf-readable-font inline-flex items-center gap-1.5 border-2 border-[#c96436] bg-[#faeae2] px-3 py-1.5 text-xs font-semibold text-[#9e431c] transition hover:bg-[#c96436] hover:text-[#fffaf0]"
                           >
                             <Mail size={13} /> {guidelines.contactEmail}
                           </a>
@@ -651,7 +651,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                         value={faqQuery}
                         onChange={(e) => setFaqQuery(e.target.value)}
                         placeholder="Search FAQ (e.g. remote, hours, PDF)..."
-                        className="w-72 py-1.5 pl-8 pr-3 text-xs"
+                        className="gf-readable-font w-72 py-1.5 pl-8 pr-3 text-xs"
                       />
                     </label>
                   </div>
@@ -671,11 +671,11 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                           <button
                             type="button"
                             onClick={() => setOpenFaqIndex(isOpen ? -1 : idx)}
-                            className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-bold transition ${
+                            className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-semibold transition ${
                               isOpen ? 'bg-[#ebf3e8] text-[#283b24]' : 'text-[#322118] hover:bg-[#f8efe0]'
                             }`}
                           >
-                            <span>{item.q}</span>
+                            <span className="gf-readable-font">{item.q}</span>
                             <span
                               className={`inline-flex h-6 w-6 shrink-0 items-center justify-center border text-xs font-bold ${
                                 isOpen
@@ -687,7 +687,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                             </span>
                           </button>
                           {isOpen && (
-                            <p className="border-t border-[#cde0c7] bg-[#fffdf7] px-4 py-3 text-sm leading-6 text-[#543b2e]">
+                            <p className="gf-readable-font border-t border-[#cde0c7] bg-[#fffdf7] px-4 py-3 text-sm leading-6 text-[#543b2e]">
                               {item.a}
                             </p>
                           )}
@@ -695,7 +695,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                       );
                     })}
                     {filteredFaqs.length === 0 && (
-                      <p className="border-2 border-dashed border-[#c4ad8e] bg-[#fffdf7] p-6 text-center text-sm text-[#6d5446]">
+                      <p className="gf-readable-font border-2 border-dashed border-[#c4ad8e] bg-[#fffdf7] p-6 text-center text-sm text-[#6d5446]">
                         No FAQ entries match “{faqQuery}”.
                       </p>
                     )}

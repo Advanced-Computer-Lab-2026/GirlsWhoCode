@@ -128,7 +128,22 @@ export async function getStudentFutureProfile(studentId) {
       preparationGoal: item.preparationGoal ?? '',
     })),
     preferences: profile?.preferences ?? {},
+    onboardingCompleted: profile?.onboardingCompleted === true,
+    mug: { name: profile?.mug?.name ?? '', design: profile?.mug?.design ?? 'CLASSIC' },
   };
+}
+
+export async function updateStudentFutureMug(studentId, { mug, onboardingCompleted }) {
+  const fields = {};
+  if (mug) {
+    fields['mug.name'] = mug.name;
+    fields['mug.design'] = mug.design;
+  }
+  if (onboardingCompleted) fields.onboardingCompleted = true;
+  await StudentFutureProfile.updateOne(
+    { studentId }, { $set: fields }, { upsert: true, runValidators: true, setDefaultsOnInsert: true },
+  );
+  return getStudentFutureProfile(studentId);
 }
 
 export async function setPathwayAdvisorSharing({ studentId, pathwayId, sharedWithAdvisor, preparationGoal }) {
@@ -139,17 +154,28 @@ export async function setPathwayAdvisorSharing({ studentId, pathwayId, sharedWit
     throw error;
   }
   const setFields = { 'pathwaySharing.$.sharedWithAdvisor': sharedWithAdvisor };
-  if (preparationGoal !== undefined) setFields['pathwaySharing.$.preparationGoal'] = preparationGoal;
+  if (!sharedWithAdvisor || preparationGoal !== undefined) {
+    setFields['pathwaySharing.$.preparationGoal'] = sharedWithAdvisor ? preparationGoal : '';
+  }
 
-  await StudentFutureProfile.findOneAndUpdate(
+  const updateExisting = { $set: setFields };
+  if (sharedWithAdvisor) updateExisting.$addToSet = { savedPathwayIds: pathwayId };
+
+  const updated = await StudentFutureProfile.updateMany(
     { studentId, 'pathwaySharing.pathwayId': pathwayId },
-    { $set: setFields },
+    updateExisting,
   );
-  await StudentFutureProfile.findOneAndUpdate(
-    { studentId, pathwaySharing: { $not: { $elemMatch: { pathwayId } } } },
-    { $push: { pathwaySharing: { pathwayId, sharedWithAdvisor, preparationGoal: preparationGoal ?? '' } } },
-    { upsert: true, setDefaultsOnInsert: true },
-  );
+  if (!updated?.matchedCount) {
+    const pushUpdate = {
+      $push: { pathwaySharing: { pathwayId, sharedWithAdvisor, preparationGoal: sharedWithAdvisor ? (preparationGoal ?? '') : '' } },
+    };
+    if (sharedWithAdvisor) pushUpdate.$addToSet = { savedPathwayIds: pathwayId };
+    await StudentFutureProfile.findOneAndUpdate(
+      { studentId },
+      pushUpdate,
+      { upsert: true, setDefaultsOnInsert: true },
+    );
+  }
   return getStudentFutureProfile(studentId);
 }
 
@@ -159,11 +185,13 @@ export async function updateStudentFuturePreferences(studentId, preferences) {
 }
 
 export async function setSavedFuturePathway({ studentId, pathwayId, saved }) {
-  const pathway = await FuturePathway.findOne({ _id: pathwayId, status: 'PUBLISHED' }).select('_id').lean();
-  if (!pathway) {
-    const error = new Error('The selected pathway is not available.');
-    error.code = 'FUTURE_PATHWAY_NOT_FOUND';
-    throw error;
+  if (saved) {
+    const pathway = await FuturePathway.findOne({ _id: pathwayId, status: 'PUBLISHED' }).select('_id').lean();
+    if (!pathway) {
+      const error = new Error('The selected pathway is not available.');
+      error.code = 'FUTURE_PATHWAY_NOT_FOUND';
+      throw error;
+    }
   }
 
   const update = saved
@@ -173,7 +201,7 @@ export async function setSavedFuturePathway({ studentId, pathwayId, saved }) {
   await StudentFutureProfile.findOneAndUpdate(
     { studentId },
     update,
-    { new: true, upsert: true, setDefaultsOnInsert: true },
+    { new: true, upsert: saved, setDefaultsOnInsert: true },
   );
   return getStudentFutureProfile(studentId);
 }
@@ -341,10 +369,11 @@ export function assessWilCompatibility(opportunity, timetableSummary, preference
     notes.push(`Fits within your declared sustainable capacity (${weeklyHours} / ${capacity} hrs/week).`);
   }
 
+  const hasOverloadOrConflict = warnings.some((item) => /conflict|exceeding|exceed 45/i.test(item));
   let status = 'COMPATIBLE';
   if (!timetableSummary?.hasSchedule) {
-    status = warnings.length > 1 ? 'OVERLOAD_OR_CONFLICT' : 'SCHEDULE_MISSING';
-  } else if (warnings.some((item) => /conflict|exceeding|exceed 45/i.test(item))) {
+    status = hasOverloadOrConflict ? 'OVERLOAD_OR_CONFLICT' : 'SCHEDULE_MISSING';
+  } else if (hasOverloadOrConflict) {
     status = 'OVERLOAD_OR_CONFLICT';
   } else if (warnings.length) {
     status = 'CAUTION';
@@ -673,7 +702,7 @@ export async function simulateStudentPathways(studentId, pathwayIds) {
   });
 }
 
-export function buildPostgraduateRouteComparison({ opportunities, pathways, academicEvidence, student }) {
+export function buildPostgraduateRouteComparison({ opportunities, pathways, academicEvidence, student, preferences = {} }) {
   const evidenceByKey = new Map(academicEvidence.map((item) => [item.competencyKey, item.sources]));
   const pathwayById = new Map(pathways.map((p) => [p.id, p]));
 
@@ -719,7 +748,7 @@ export function buildPostgraduateRouteComparison({ opportunities, pathways, acad
         entryExpectations: expectations,
         academicEvidenceHeld: evidenceHeld,
         remainingPreparation,
-        eligibility: eligibilityFor(opp, student ?? {}, {}, new Set(evidenceByKey.keys())),
+        eligibility: eligibilityFor(opp, student ?? {}, preferences, new Set(evidenceByKey.keys())),
       };
     });
 
@@ -730,14 +759,14 @@ export function buildPostgraduateRouteComparison({ opportunities, pathways, acad
 }
 
 export async function listPostgraduateRoutes(studentId) {
-  const student = await Student.findById(studentId).select('currentSemester gpa studentType major').lean();
+  const student = await Student.findById(studentId).select('currentSemester gpa studentType major faculty').lean();
   if (!student) {
     const error = new Error('An active student profile is required.');
     error.code = 'STUDENT_NOT_FOUND';
     throw error;
   }
   const now = new Date();
-  const [opportunities, pathways, academicEvidence] = await Promise.all([
+  const [opportunities, pathways, academicEvidence, profile] = await Promise.all([
     FutureOpportunity.find({
       status: 'PUBLISHED',
       type: { $in: POSTGRAD_TYPES },
@@ -745,11 +774,22 @@ export async function listPostgraduateRoutes(studentId) {
     }).sort({ applicationDeadline: 1, title: 1 }).lean(),
     listPublishedFuturePathways(),
     getAcademicEvidenceMap(studentId),
+    StudentFutureProfile.findOne({ studentId }).select('preferences').lean(),
   ]);
-  return buildPostgraduateRouteComparison({ opportunities, pathways, academicEvidence, student });
+  return buildPostgraduateRouteComparison({
+    opportunities,
+    pathways,
+    academicEvidence,
+    student,
+    preferences: profile?.preferences ?? {},
+  });
 }
 
 export async function updateStudentOpportunityTracker({ studentId, opportunityId, status }) {
+  if (status === null) {
+    await StudentOpportunityTracker.deleteOne({ studentId, opportunityId });
+    return { opportunityId: String(opportunityId), status: null };
+  }
   const opportunity = await FutureOpportunity.findOne({ _id: opportunityId, status: 'PUBLISHED', $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }] }).select('_id').lean();
   if (!opportunity) {
     const error = new Error('This opportunity is no longer available for tracking.');
@@ -763,43 +803,97 @@ export async function updateStudentOpportunityTracker({ studentId, opportunityId
 }
 
 export async function listAdvisorSharedFutures(advisorUserId) {
-  const students = await Student.find({ assignedAdvisorId: advisorUserId, studentType: 'ADVISING' }).select('_id userId studentNumber').lean();
+  const students = await Student.find({ assignedAdvisorId: advisorUserId, studentType: 'ADVISING' })
+    .select('_id userId studentNumber faculty major currentSemester')
+    .lean();
   if (!students.length) return [];
   const [profiles, upcomingTerms] = await Promise.all([
-    StudentFutureProfile.find({ studentId: { $in: students.map((item) => item._id) }, 'pathwaySharing.sharedWithAdvisor': true }).lean(),
+    StudentFutureProfile.find({
+      studentId: { $in: students.map((item) => item._id) },
+    }).select('studentId pathwaySharing updatedAt').lean(),
     AcademicTerm.find({ termEndDate: { $gte: new Date() } }).sort({ termStartDate: 1 }).select('academicYear season').lean(),
   ]);
+  if (!profiles.length) return [];
+
+  // Consolidate by studentId in chronological order so legacy duplicate profiles
+  // never render the same student multiple times and latest share state wins.
+  const orderedProfiles = [...profiles].sort(
+    (left, right) => new Date(left.updatedAt ?? 0).getTime() - new Date(right.updatedAt ?? 0).getTime(),
+  );
+  const sharesByStudentId = new Map();
+  for (const profile of orderedProfiles) {
+    const sid = String(profile.studentId);
+    const pathwayMap = sharesByStudentId.get(sid) ?? new Map();
+    for (const share of profile.pathwaySharing ?? []) {
+      const pid = String(share.pathwayId);
+      const prev = pathwayMap.get(pid);
+      pathwayMap.set(pid, {
+        pathwayId: pid,
+        sharedWithAdvisor: Boolean(share.sharedWithAdvisor),
+        preparationGoal: share.preparationGoal || prev?.preparationGoal || '',
+      });
+    }
+    sharesByStudentId.set(sid, pathwayMap);
+  }
+
   const userIds = students.map((item) => item.userId);
-  const users = await User.find({ _id: { $in: userIds } }).select('fullName').lean();
+  const sharedPathwayIds = [...new Set(
+    [...sharesByStudentId.values()].flatMap((pathwayMap) => [...pathwayMap.values()]
+      .filter((share) => share.sharedWithAdvisor)
+      .map((share) => share.pathwayId)),
+  )];
+  if (!sharedPathwayIds.length) return [];
+
+  const [users, pathways] = await Promise.all([
+    User.find({ _id: { $in: userIds } }).select('fullName').lean(),
+    FuturePathway.find({ _id: { $in: sharedPathwayIds }, status: 'PUBLISHED' })
+      .select('title summary category competencyKeys futureRoutes')
+      .lean(),
+  ]);
+
+  const allKeys = [...new Set(pathways.flatMap((pathway) => pathway.competencyKeys ?? []))];
+  const competencies = allKeys.length
+    ? await FutureCompetency.find({ key: { $in: allKeys } }).select('key label').lean()
+    : [];
+  const labelByKey = new Map(competencies.map((comp) => [comp.key, comp.label]));
   const userById = new Map(users.map((item) => [String(item._id), item]));
   const studentById = new Map(students.map((item) => [String(item._id), item]));
-  const sharedPathwayIds = [...new Set(profiles.flatMap((profile) => profile.pathwaySharing.filter((share) => share.sharedWithAdvisor).map((share) => String(share.pathwayId))))];
-  const pathways = await FuturePathway.find({ _id: { $in: sharedPathwayIds }, status: 'PUBLISHED' }).select('title category competencyKeys').lean();
   const pathwayById = new Map(pathways.map((item) => [String(item._id), item]));
 
-  return profiles.map((profile) => {
-    const student = studentById.get(String(profile.studentId));
-    const shared = profile.pathwaySharing
+  return [...sharesByStudentId.entries()].map(([sid, pathwayMap]) => {
+    const student = studentById.get(sid);
+    if (!student) return null;
+    const shared = [...pathwayMap.values()]
       .filter((share) => share.sharedWithAdvisor)
       .map((share) => {
-        const pathway = pathwayById.get(String(share.pathwayId));
+        const pathway = pathwayById.get(share.pathwayId);
         if (!pathway) return null;
         return {
           id: String(pathway._id),
           title: pathway.title,
+          summary: pathway.summary ?? '',
           category: pathway.category,
           preparationGoal: share.preparationGoal ?? '',
+          futureRoutes: pathway.futureRoutes ?? [],
+          competencies: (pathway.competencyKeys ?? []).map((key) => ({
+            key,
+            label: labelByKey.get(key) ?? readableCompetency(key),
+          })),
         };
       })
       .filter(Boolean);
+    if (!shared.length) return null;
     return {
       studentId: String(student._id),
       studentNumber: student.studentNumber,
       studentName: userById.get(String(student.userId))?.fullName ?? 'Advising student',
+      faculty: student.faculty ?? null,
+      major: student.major ?? null,
+      currentSemester: student.currentSemester ?? null,
       pathways: shared,
       upcomingTerms: upcomingTerms.map((term) => ({ id: String(term._id), label: `${term.season} ${term.academicYear}` })),
     };
-  }).filter((item) => item.pathways.length);
+  }).filter(Boolean).sort((left, right) => left.studentName.localeCompare(right.studentName));
 }
 
 async function computeElectiveRelevance({ studentId, pathwayId, termId }) {
@@ -814,22 +908,30 @@ async function computeElectiveRelevance({ studentId, pathwayId, termId }) {
     throw error;
   }
   const electiveCourses = eligibility.courses.filter((course) => course.courseType === 'ELECTIVE');
-  const mappings = electiveCourses.length
-    ? await CourseCompetencyMap.find({ courseId: { $in: electiveCourses.map((course) => course.courseId) }, competencyKey: { $in: pathway.competencyKeys }, retiredAt: null }).lean()
+  const pathwayKeys = pathway.competencyKeys ?? [];
+  const mappings = electiveCourses.length && pathwayKeys.length
+    ? await CourseCompetencyMap.find({ courseId: { $in: electiveCourses.map((course) => course.courseId) }, competencyKey: { $in: pathwayKeys }, retiredAt: null }).lean()
     : [];
   const keysByCourse = new Map();
+  const coveredSet = new Set();
   for (const mapping of mappings) {
     const courseId = String(mapping.courseId);
     const existing = keysByCourse.get(courseId) ?? [];
     if (!existing.includes(mapping.competencyKey)) existing.push(mapping.competencyKey);
     keysByCourse.set(courseId, existing);
+    coveredSet.add(mapping.competencyKey);
   }
+  const matchedCourses = electiveCourses
+    .map((course) => ({ ...course, relevantCompetencyKeys: keysByCourse.get(course.courseId) ?? [] }))
+    .filter((course) => course.relevantCompetencyKeys.length);
+
   return {
-    pathway: { id: String(pathway._id), title: pathway.title },
+    pathway: { id: String(pathway._id), title: pathway.title, competencyKeys: pathwayKeys },
     term: { id: String(term._id), academicYear: term.academicYear, season: term.season },
-    courses: electiveCourses
-      .map((course) => ({ ...course, relevantCompetencyKeys: keysByCourse.get(course.courseId) ?? [] }))
-      .filter((course) => course.relevantCompetencyKeys.length),
+    totalEligibleElectives: electiveCourses.length,
+    coveredCompetencyKeys: pathwayKeys.filter((key) => coveredSet.has(key)),
+    uncoveredCompetencyKeys: pathwayKeys.filter((key) => !coveredSet.has(key)),
+    courses: matchedCourses,
     note: 'Read-only guidance based on the existing eligible-course result. It does not determine official eligibility or add a course to a schedule.',
   };
 }
@@ -879,7 +981,12 @@ export async function listCoordinatorElectiveContext() {
       major: student.major,
       currentSemester: student.currentSemester,
     })),
-    pathways: pathways.map((p) => ({ id: p.id, title: p.title, category: p.category })),
+    pathways: pathways.map((p) => ({
+      id: p.id,
+      title: p.title,
+      category: p.category,
+      competencyKeys: p.competencyKeys ?? [],
+    })),
     upcomingTerms: upcomingTerms.map((term) => ({ id: String(term._id), label: `${term.season} ${term.academicYear}` })),
   };
 }
@@ -930,11 +1037,16 @@ export async function getPrivacySafeFutureInsights() {
 
 export async function createFutureOpportunity(input, userId) {
   assertTemporalConsistency(input);
+  const now = new Date();
+  if (input.status === 'PUBLISHED' && input.expiresAt && new Date(input.expiresAt) <= now) {
+    const error = new Error('Cannot publish an expired opportunity. Provide a future expiry date first.');
+    error.code = 'FUTURE_OPPORTUNITY_EXPIRED';
+    throw error;
+  }
   const [requiredCompetencyKeys, pathwayIds] = await Promise.all([
     requireActiveCompetencyKeys(input.eligibilityRules.requiredCompetencyKeys),
     requireValidPathwayIds(input.pathwayIds),
   ]);
-  const now = new Date();
   const opportunity = await FutureOpportunity.create({
     ...input,
     industries: dedupeStrings(input.industries),
@@ -995,6 +1107,11 @@ export async function updateFutureOpportunity({ resourceId, input, userId }) {
   const transitioningToPublished = existing.status !== 'PUBLISHED' && fields.status === 'PUBLISHED';
   if (reverify || transitioningToPublished) {
     const now = new Date();
+    if (effectiveExpiry && new Date(effectiveExpiry) <= now) {
+      const error = new Error('Cannot publish or re-verify an expired opportunity. Provide a future expiry date first.');
+      error.code = 'FUTURE_OPPORTUNITY_EXPIRED';
+      throw error;
+    }
     update.lastVerifiedAt = now;
     update.lastVerifiedByUserId = userId;
     if (transitioningToPublished) update.publishedAt = existing.publishedAt ?? now;
@@ -1199,6 +1316,11 @@ export async function updateFutureResourceStatus({ kind, resourceId, status, use
   const update = { status };
   const now = new Date();
   if (status === 'PUBLISHED') {
+    if (!isPathway && existing.expiresAt && new Date(existing.expiresAt) <= now) {
+      const error = new Error('This opportunity has expired. Extend its expiry date before publishing.');
+      error.code = 'FUTURE_OPPORTUNITY_EXPIRED';
+      throw error;
+    }
     update.publishedAt = existing.publishedAt ?? now;
     if (!isPathway) {
       update.lastVerifiedAt = now;
@@ -1264,37 +1386,81 @@ export async function reverifyFutureOpportunity({ resourceId, userId, expiresAt,
 }
 
 export async function listCoordinatorCourseMappings() {
-  const [courses, mappings, milestoneMappings, competencies] = await Promise.all([
-    Course.find({}).select('courseCode name curriculumPlacements').sort({ courseCode: 1 }).lean(),
-    CourseCompetencyMap.find({ retiredAt: null }).populate('courseId', 'courseCode name curriculumPlacements').sort({ competencyKey: 1 }).lean(),
+  const [courses, mappings, milestoneMappings, allCompetencies, publishedPathways] = await Promise.all([
+    Course.find({}).select('courseCode name courseType creditHours curriculumPlacements').sort({ courseCode: 1 }).lean(),
+    CourseCompetencyMap.find({ retiredAt: null }).populate('courseId', 'courseCode name courseType creditHours curriculumPlacements').sort({ competencyKey: 1 }).lean(),
     AcademicMilestoneCompetencyMap.find({ retiredAt: null }).sort({ milestoneType: 1, competencyKey: 1 }).lean(),
-    FutureCompetency.find({ retiredAt: null }).select('key label category').sort({ category: 1, key: 1 }).lean(),
+    FutureCompetency.find({}).select('key label category description retiredAt').sort({ category: 1, key: 1 }).lean(),
+    FuturePathway.find({ status: 'PUBLISHED' }).select('title category competencyKeys').sort({ title: 1 }).lean(),
   ]);
+
+  const compByKey = new Map(allCompetencies.map((c) => [c.key, c]));
+  const pathwaysByKey = new Map();
+  for (const pathway of publishedPathways) {
+    for (const key of pathway.competencyKeys ?? []) {
+      const list = pathwaysByKey.get(key) ?? [];
+      list.push({ id: String(pathway._id), title: pathway.title, category: pathway.category });
+      pathwaysByKey.set(key, list);
+    }
+  }
+
   return {
     courses: courses.map((course) => ({
       id: String(course._id),
       courseCode: course.courseCode,
       name: course.name,
+      courseType: course.courseType ?? null,
+      creditHours: course.creditHours ?? null,
       faculties: [...new Set((course.curriculumPlacements ?? []).map((p) => p.faculty).filter(Boolean))],
     })),
-    competencies: competencies.map((c) => ({ key: c.key, label: c.label, category: c.category })),
-    mappings: mappings.filter((map) => map.courseId).map((map) => ({
-      id: String(map._id),
-      competencyKey: map.competencyKey,
-      course: {
-        id: String(map.courseId._id),
-        courseCode: map.courseId.courseCode,
-        name: map.courseId.name,
-        faculties: [...new Set((map.courseId.curriculumPlacements ?? []).map((p) => p.faculty).filter(Boolean))],
-      },
+    competencies: allCompetencies
+      .filter((c) => !c.retiredAt)
+      .map((c) => ({
+        key: c.key,
+        label: c.label,
+        category: c.category,
+        description: c.description,
+        pathways: pathwaysByKey.get(c.key) ?? [],
+      })),
+    allCompetencies: allCompetencies.map((c) => ({
+      key: c.key,
+      label: c.label,
+      category: c.category,
+      retiredAt: c.retiredAt ?? null,
+      pathways: pathwaysByKey.get(c.key) ?? [],
     })),
-    milestoneMappings: milestoneMappings.map((m) => ({
-      id: String(m._id),
-      milestoneType: m.milestoneType,
-      label: m.label,
-      faculty: m.faculty,
-      competencyKey: m.competencyKey,
-    })),
+    mappings: mappings.filter((map) => map.courseId).map((map) => {
+      const def = compByKey.get(map.competencyKey);
+      return {
+        id: String(map._id),
+        competencyKey: map.competencyKey,
+        competencyLabel: def?.label ?? readableCompetency(map.competencyKey),
+        competencyRetired: Boolean(def?.retiredAt),
+        pathways: pathwaysByKey.get(map.competencyKey) ?? [],
+        course: {
+          id: String(map.courseId._id),
+          courseCode: map.courseId.courseCode,
+          name: map.courseId.name,
+          courseType: map.courseId.courseType ?? null,
+          creditHours: map.courseId.creditHours ?? null,
+          faculties: [...new Set((map.courseId.curriculumPlacements ?? []).map((p) => p.faculty).filter(Boolean))],
+        },
+      };
+    }),
+    milestoneMappings: milestoneMappings.map((m) => {
+      const def = compByKey.get(m.competencyKey);
+      return {
+        id: String(m._id),
+        milestoneType: m.milestoneType,
+        label: m.label,
+        faculty: m.faculty,
+        competencyKey: m.competencyKey,
+        competencyLabel: def?.label ?? readableCompetency(m.competencyKey),
+        competencyRetired: Boolean(def?.retiredAt),
+        pathways: pathwaysByKey.get(m.competencyKey) ?? [],
+      };
+    }),
+    publishedPathwayCount: publishedPathways.length,
   };
 }
 
@@ -1306,12 +1472,14 @@ export async function createCourseCompetencyMap({ courseId, competencyKey, userI
     throw error;
   }
   const [normalizedCompetencyKey] = await requireActiveCompetencyKeys([competencyKey]);
+  const existing = await CourseCompetencyMap.findOne({ courseId, competencyKey: normalizedCompetencyKey }).select('_id retiredAt').lean();
+  const outcome = !existing ? 'created' : existing.retiredAt ? 'reactivated' : 'alreadyActive';
   const map = await CourseCompetencyMap.findOneAndUpdate(
     { courseId, competencyKey: normalizedCompetencyKey },
     { $set: { retiredAt: null }, $setOnInsert: { createdByUserId: userId } },
     { new: true, upsert: true, setDefaultsOnInsert: true },
   );
-  return { id: String(map._id), competencyKey: map.competencyKey };
+  return { id: String(map._id), competencyKey: map.competencyKey, outcome };
 }
 
 export async function retireCourseCompetencyMap({ mappingId }) {
@@ -1326,12 +1494,26 @@ export async function retireCourseCompetencyMap({ mappingId }) {
 
 export async function createMilestoneCompetencyMap({ milestoneType, label, faculty = 'ALL', competencyKey, userId }) {
   const [normalizedCompetencyKey] = await requireActiveCompetencyKeys([competencyKey]);
+  const normalizedFaculty = faculty.trim();
+  const existing = await AcademicMilestoneCompetencyMap.findOne({
+    milestoneType,
+    faculty: normalizedFaculty,
+    competencyKey: normalizedCompetencyKey,
+  }).select('_id retiredAt').lean();
+  const outcome = !existing ? 'created' : existing.retiredAt ? 'reactivated' : 'alreadyActive';
   const map = await AcademicMilestoneCompetencyMap.findOneAndUpdate(
-    { milestoneType, faculty: faculty.trim(), competencyKey: normalizedCompetencyKey },
+    { milestoneType, faculty: normalizedFaculty, competencyKey: normalizedCompetencyKey },
     { $set: { label: label.trim(), retiredAt: null }, $setOnInsert: { createdByUserId: userId } },
     { new: true, upsert: true, setDefaultsOnInsert: true },
   ).lean();
-  return { id: String(map._id), milestoneType: map.milestoneType, label: map.label, faculty: map.faculty, competencyKey: map.competencyKey };
+  return {
+    id: String(map._id),
+    milestoneType: map.milestoneType,
+    label: map.label,
+    faculty: map.faculty,
+    competencyKey: map.competencyKey,
+    outcome,
+  };
 }
 
 export async function retireMilestoneCompetencyMap({ mappingId }) {
@@ -1409,8 +1591,11 @@ export async function getAcademicEvidenceMap(studentId) {
   }
 
   for (const milestone of milestoneMappings ?? []) {
-    if (milestone.faculty && milestone.faculty !== 'ALL' && student.faculty && milestone.faculty.localeCompare(student.faculty, undefined, { sensitivity: 'accent' }) !== 0) {
-      continue;
+    const milestoneFaculty = String(milestone.faculty ?? 'ALL').trim();
+    if (milestoneFaculty.toUpperCase() !== 'ALL') {
+      if (!student.faculty || milestoneFaculty.localeCompare(student.faculty, undefined, { sensitivity: 'accent' }) !== 0) {
+        continue;
+      }
     }
     const achieved = (milestone.milestoneType === 'BACHELOR_PROJECT' && hasBachelorProject)
       || (milestone.milestoneType === 'ACCEPTED_GRADUATION_PLAN' && Boolean(acceptedPlan))
@@ -1559,7 +1744,7 @@ export async function importAdminScadOpportunities({ items, status = 'PUBLISHED'
   const competencies = await FutureCompetency.find({ retiredAt: null }).select('key').lean();
   const activeKeys = new Set(competencies.map((c) => c.key));
   const now = new Date();
-  let defaultPathwayIds = pathwayIds;
+  let defaultPathwayIds = pathwayIds.length ? await requireValidPathwayIds(pathwayIds) : [];
   if (!defaultPathwayIds.length) {
     const careerLaunch = await FuturePathway.findOne({ title: 'GUC Career Launch' }).select('_id').lean();
     if (careerLaunch) defaultPathwayIds = [careerLaunch._id];

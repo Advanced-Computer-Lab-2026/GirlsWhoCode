@@ -10,6 +10,9 @@ import {
   getAdvisorPathwayCourseRelevance,
   getCoordinatorPathwayCourseRelevance,
   getPrivacySafeFutureInsights,
+  getStudentFutureProfile,
+  updateStudentFutureMug,
+  updateStudentOpportunityTracker,
 } from '../src/services/gucFuturesService.js';
 import { sendGucFuturesOpportunityReminders } from '../src/services/gucFuturesReminderService.js';
 import { Student } from '../src/models/Student.js';
@@ -28,8 +31,53 @@ import { MandatoryCourseRemovalRequest } from '../src/models/MandatoryCourseRemo
 import { FutureOpportunity } from '../src/models/FutureOpportunity.js';
 import { StudentOpportunityTracker } from '../src/models/StudentOpportunityTracker.js';
 import { Notification } from '../src/models/Notification.js';
+import { updateFutureMugSchema } from '../src/validation/gucFuturesSchemas.js';
 
 const id = (digit) => String(digit).repeat(24);
+
+test('future mug: a legacy profile gets a classic mug and an unset tour', async (t) => {
+  t.mock.method(StudentFutureProfile, 'findOne', () => ({ lean: async () => ({ preferences: {} }) }));
+  const profile = await getStudentFutureProfile(id(1));
+  assert.equal(profile.onboardingCompleted, false);
+  assert.deepEqual(profile.mug, { name: '', design: 'CLASSIC' });
+});
+
+test('future mug: finishing and editing persist independently on the student’s own profile', async (t) => {
+  const studentId = id(1);
+  const mug = { name: 'Winter Cocoa', design: 'SNOWMAN' };
+  const update = t.mock.method(StudentFutureProfile, 'updateOne', async () => ({}));
+  t.mock.method(StudentFutureProfile, 'findOne', () => ({ lean: async () => ({ mug, onboardingCompleted: true }) }));
+
+  await updateStudentFutureMug(studentId, { onboardingCompleted: true });
+  const profile = await updateStudentFutureMug(studentId, { mug });
+
+  assert.deepEqual(update.mock.calls[0].arguments.slice(0, 2), [{ studentId }, { $set: { onboardingCompleted: true } }]);
+  assert.deepEqual(update.mock.calls[1].arguments.slice(0, 2), [{ studentId }, { $set: { 'mug.name': mug.name, 'mug.design': mug.design } }]);
+  assert.deepEqual(profile.mug, mug);
+  assert.equal(profile.onboardingCompleted, true);
+  assert.equal(updateFutureMugSchema.safeParse({ params: {}, query: {}, body: { onboardingCompleted: false } }).success, false);
+  assert.equal(updateFutureMugSchema.safeParse({ params: {}, query: {}, body: { mug, studentId: id(2) } }).success, false);
+});
+
+test('Req 208: clearing tracking removes only the current student’s tracker row', async (t) => {
+  const studentId = id(1);
+  const opportunityId = id(2);
+  const remove = t.mock.method(StudentOpportunityTracker, 'deleteOne', async () => ({ deletedCount: 1 }));
+  const lookup = t.mock.method(FutureOpportunity, 'findOne', () => assert.fail('Untracking must work after expiry'));
+
+  assert.deepEqual(await updateStudentOpportunityTracker({ studentId, opportunityId, status: null }), {
+    opportunityId,
+    status: null,
+  });
+  assert.deepEqual(remove.mock.calls.map((call) => call.arguments), [[{ studentId, opportunityId }]]);
+  assert.equal(lookup.mock.callCount(), 0);
+});
+
+test('Req 209: missing timetable and capacity remain informational', () => {
+  const result = assessWilCompatibility({ type: 'INTERNSHIP', estimatedWeeklyHours: 10 }, { hasSchedule: false });
+  assert.equal(result.status, 'SCHEDULE_MISSING');
+  assert.equal(result.warnings.length, 2);
+});
 
 test('Req 218: eligibilityFor treats missing student data as NEEDS_CONFIRMATION rather than NOT_ELIGIBLE', () => {
   const opportunity = {

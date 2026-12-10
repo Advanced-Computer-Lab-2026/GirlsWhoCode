@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Bookmark, Briefcase, ChevronLeft, ChevronRight, Coffee, ExternalLink, FlaskConical, Globe2, GraduationCap, Landmark, Pencil, Scale, Search, ShieldCheck, Wrench } from 'lucide-react';
+import { AlertTriangle, ArrowUpFromLine, Bookmark, Briefcase, Check, ChevronLeft, ChevronRight, Coffee, Copy, ExternalLink, FlaskConical, Globe2, GraduationCap, Landmark, LoaderCircle, Mail, Pencil, Scale, Search, ShieldCheck, Wrench } from 'lucide-react';
 import api from '../lib/api.js';
 import { useAuth } from '../context/useAuth.js';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import FutureHotChocolateOnboarding from '../features/guc-futures/FutureHotChocolateOnboarding.jsx';
+import FutureMugForm from '../features/guc-futures/FutureMugForm.jsx';
 import { FutureRecipeCard } from '../features/guc-futures/FutureRecipeCard.jsx';
 import { FutureSimulatorModal, PostgraduateRoutesView } from '../features/guc-futures/FutureStudentModals.jsx';
 import { ScadGuideView } from '../features/guc-futures/ScadGuideView.jsx';
 import { CafeChalkMenuBoard } from '../features/guc-futures/CafeChalkMenuBoard.jsx';
-import { PathwayCafeTable } from '../features/guc-futures/PathwayCafeTable.jsx';
+import { PathwayCafeTable, PathwayCafeTableSkeleton } from '../features/guc-futures/PathwayCafeTable.jsx';
 import { PATHWAY_TABLE_CATEGORIES } from '../features/guc-futures/pathwayCategories.js';
 import { evidenceSourceBadge } from '../features/guc-futures/evidenceBadges.js';
 import opportunityChalkboard from '../assets/guc-futures/opportunity-chalkboard.png';
@@ -17,14 +18,6 @@ import serviceTicket from '../assets/guc-futures/service-ticket.png';
 import pathwayCounter from '../assets/guc-futures/pathway-counter.png';
 import pantryShelfPixel from '../assets/guc-futures/pantry-shelf-pixel.png';
 import cafeStorefront from '../assets/guc-futures/cafe-storefront.jpg';
-
-const pathwayGuides = {
-  'AI & Data Career': {
-    focus: 'For students who enjoy data, coding, and intelligent systems — spanning analytics, data engineering, ML, BI, and AI postgraduate tracks.',
-    possibilities: ['Data or BI analyst', 'Data / analytics engineer', 'ML or AI engineer', 'AI research / MSc route'],
-    build: ['Build coding, math & statistics foundations.', 'Ship dashboards, data-cleaning, or ML projects.', 'Target GUC internships, labs & AI electives.'],
-  },
-};
 
 const readableKey = (key) => key.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 
@@ -236,13 +229,13 @@ function PreparationTicket({ pathways, savedPathwayIds, academicEvidence, pathwa
 
 function PathwayDetail({ pathway, guidance, evidenceKeys, saved, saving, isAdvising, shared, preparationGoal, onSave, onShare, onClose }) {
   const [goalDraft, setGoalDraft] = useState(preparationGoal ?? '');
+  useEffect(() => setGoalDraft(preparationGoal ?? ''), [pathway.id, preparationGoal, shared]);
   const matched = pathway.competencyKeys.filter((key) => evidenceKeys.has(key));
   const total = pathway.competencyKeys.length;
   const matchPct = total > 0 ? Math.round((matched.length / total) * 100) : 0;
-  const guide = pathwayGuides[pathway.title];
   const recommendedActions = guidance?.recommendedActions ?? [];
-  const routesList = guide?.possibilities ?? pathway.futureRoutes ?? [];
-  const prepList = guide?.build ?? pathway.suggestedExperiences ?? [];
+  const routesList = pathway.futureRoutes ?? [];
+  const prepList = pathway.suggestedExperiences ?? [];
 
   return (
     <div
@@ -273,7 +266,7 @@ function PathwayDetail({ pathway, guidance, evidenceKeys, saved, saving, isAdvis
         <div className="space-y-3.5 overflow-y-auto p-4 sm:p-5">
           {/* Plain-English Summary */}
           <p className="gf-readable-font text-sm leading-6 text-[#3d281e]">
-            {guide?.focus ?? pathway.summary}
+            {pathway.summary}
           </p>
 
           {/* Skill Match Progress Card */}
@@ -519,7 +512,7 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
         </header>
 
         {loading ? (
-          <div className="mx-auto mt-8 grid w-full max-w-6xl flex-1 grid-cols-1 gap-5 md:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className="min-h-[440px] animate-pulse rounded-[3rem] bg-amber-100/75" />)}</div>
+          <PathwayCafeTableSkeleton />
         ) : pathways.length === 0 ? (
           <div className="m-auto max-w-lg rounded-2xl border border-dashed border-stone-300 bg-white/80 p-8 text-center text-stone-600">GUC is preparing the pathway menu.</div>
         ) : !activeCategory ? (
@@ -686,6 +679,226 @@ function friendlyLabel(raw) {
     .replace(/\bPhd\b/g, 'PhD');
 }
 
+function capitalizeFirst(text) {
+  if (!text) return '';
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function parseRequirementsCard(raw) {
+  const text = (raw ?? '').trim();
+  if (!text) return { bullets: [], fee: '' };
+
+  let mainPart = text;
+  let fee = '';
+  const priceMatch = text.match(/(?:^|\.\s+)(?:Price|Fee|Cost):\s*(.+)$/i);
+  if (priceMatch) {
+    fee = priceMatch[1].trim().replace(/\.$/, '');
+    mainPart = text.slice(0, priceMatch.index).trim().replace(/\.$/, '');
+  }
+
+  const rawParts = mainPart.includes(';')
+    ? mainPart.split(';').map((s) => s.trim()).filter(Boolean)
+    : [mainPart];
+
+  const bullets = rawParts.map((part) => capitalizeFirst(part.replace(/\.$/, '')));
+  return { bullets, fee };
+}
+
+function parseHowToApplyCard(raw) {
+  const text = (raw ?? '').trim();
+  if (!text) return { email: '', subject: '', attachment: '', url: '', steps: [], note: '' };
+
+  let body = text;
+  let note = '';
+  const noteMatch = body.match(/(?:^|\.\s+)Note:\s*(.+)$/i);
+  if (noteMatch) {
+    note = noteMatch[1].trim();
+    if (/confirm 4-week extension for MET\/IET SCAD credit/i.test(note)) {
+      note = 'Ask the company to confirm a 4-week extension if you want this to count toward MET/IET SCAD credit.';
+    } else if (/does not count as a(?: valid)? SCAD internship|workshops do not count/i.test(note)) {
+      note = 'Workshops do not count toward your SCAD internship requirement.';
+    }
+    body = body.slice(0, noteMatch.index).trim();
+  }
+
+  const emailMatch = body.match(/([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/);
+  const email = emailMatch ? emailMatch[1] : '';
+
+  const subjectMatch = body.match(/Subject:\s*["“]([^"”]+)["”]/i);
+  const subject = subjectMatch ? subjectMatch[1].trim() : '';
+
+  let attachment = '';
+  if (email) {
+    if (/portfolio\s*(&|and)\s*CV/i.test(body)) attachment = 'your portfolio & CV';
+    else if (/\bCV\b/i.test(body)) attachment = 'your CV';
+  }
+
+  const urlMatch = body.match(/(https?:\/\/[^\s)]+)/i);
+  const url = urlMatch ? urlMatch[1].replace(/[.,;]+$/, '') : '';
+
+  // Clean remaining prose into readable step(s) when not purely an email instruction
+  let steps = [];
+  if (!email) {
+    let cleaned = body
+      .replace(/\s*\(https?:\/\/[^\s)]+\)/gi, '')
+      .replace(/\s+at\s+https?:\/\/[^\s)]+/gi, '')
+      .trim();
+    if (cleaned) {
+      // Split multi-step workshop instructions cleanly into numbered steps
+      const splitSteps = cleaned
+        .split(/\.\s+(?=[A-Z])|,\s+then\s+|,\s+and\s+(?=(?:submit|hand in|complete|pay))/i)
+        .map((s) => capitalizeFirst(s.trim().replace(/\.$/, '')))
+        .filter(Boolean);
+      steps = splitSteps;
+    }
+  }
+
+  return { email, subject, attachment, url, steps, note };
+}
+
+function RequirementsFeesCard({ text }) {
+  const { bullets, fee } = parseRequirementsCard(text);
+  return (
+    <section className="border-2 border-[#d6c2a5] border-t-[4px] border-t-[#4e7a74] bg-[#fffdf7] px-3.5 py-3">
+      <h3 className="text-sm font-bold uppercase tracking-wider text-[#3b605b]">
+        Requirements &amp; fees
+      </h3>
+      <div className="gf-readable-font mt-2 space-y-2 text-sm leading-5 text-[#3d281e]">
+        {bullets.length > 1 ? (
+          <ul className="list-disc space-y-1 pl-4 marker:text-[#4e7a74]">
+            {bullets.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>{bullets[0]}</p>
+        )}
+        {fee && (
+          <div className="border-l-[3px] border-l-[#4e7a74] bg-[#e7f1ef]/75 px-2.5 py-1.5 text-xs leading-5 text-[#23413d]">
+            <span className="font-bold uppercase tracking-wide text-[#3b605b]">Fee: </span>
+            {fee}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function HowToApplyCard({ text }) {
+  const [copiedKey, setCopiedKey] = useState('');
+  const { email, subject, attachment, url, steps, note } = parseHowToApplyCard(text);
+
+  async function copyText(key, value) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey((current) => (current === key ? '' : current)), 1600);
+    } catch {
+      setCopiedKey('');
+    }
+  }
+
+  const mailtoHref = email
+    ? `mailto:${email}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`
+    : '';
+  const isGoogleForm = /forms\.gle|docs\.google\.com\/forms/i.test(url);
+
+  return (
+    <section className="border-2 border-[#d6c2a5] border-t-[4px] border-t-[#c96436] bg-[#fffdf7] px-3.5 py-3">
+      <h3 className="text-sm font-bold uppercase tracking-wider text-[#b5552b]">
+        How to apply
+      </h3>
+
+      <div className="gf-readable-font mt-2 space-y-2 text-sm leading-5 text-[#3d281e]">
+        {/* Online application link (when a form/portal URL is provided alongside or alone) */}
+        {url && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border border-[#d6c2a5] bg-[#fdf6ea] px-2.5 py-1.5">
+            <span className="text-xs font-semibold text-[#543b2e]">
+              {email ? 'Option 1 — Apply online' : isGoogleForm ? 'Online application form' : 'Apply online'}
+            </span>
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#b5552b] underline decoration-[#c96436]/60 underline-offset-2 hover:text-[#8f3f1b]"
+            >
+              {isGoogleForm ? 'Open form' : 'Open application page'} <ExternalLink size={12} />
+            </a>
+          </div>
+        )}
+
+        {/* Email application breakdown */}
+        {email && (
+          <div className="space-y-1.5 border border-[#e3d2b8] bg-[#fffaf0] p-2.5 text-xs">
+            {url && (
+              <p className="font-bold text-[#7c513b]">Option 2 — Apply by email</p>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <div className="min-w-0">
+                <span className="font-semibold text-[#6d5446]">Send {attachment ? `${attachment} ` : ''}to: </span>
+                <a
+                  href={mailtoHref}
+                  className="inline-flex items-center gap-1 break-all font-bold text-[#322118] underline decoration-[#c96436]/60 underline-offset-2 hover:text-[#b5552b]"
+                >
+                  <Mail size={12} className="shrink-0 text-[#c96436]" />
+                  {email}
+                </a>
+              </div>
+              <button
+                type="button"
+                onClick={() => copyText('email', email)}
+                className="inline-flex shrink-0 items-center gap-1 border border-[#c9b496] bg-[#fffdf7] px-2 py-0.5 text-[11px] font-bold text-[#5b3d2e] transition hover:border-[#c96436] hover:bg-[#faeae2]"
+              >
+                {copiedKey === 'email' ? <Check size={11} /> : <Copy size={11} />}
+                {copiedKey === 'email' ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+
+            {subject && (
+              <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-dashed border-[#e3d2b8] pt-1.5">
+                <div className="min-w-0">
+                  <span className="font-semibold text-[#6d5446]">Email subject: </span>
+                  <span className="font-semibold text-[#322118]">{subject}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => copyText('subject', subject)}
+                  className="inline-flex shrink-0 items-center gap-1 border border-[#c9b496] bg-[#fffdf7] px-2 py-0.5 text-[11px] font-bold text-[#5b3d2e] transition hover:border-[#c96436] hover:bg-[#faeae2]"
+                >
+                  {copiedKey === 'subject' ? <Check size={11} /> : <Copy size={11} />}
+                  {copiedKey === 'subject' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Regular / multi-step portal instructions */}
+        {steps.length > 1 ? (
+          <ol className="list-decimal space-y-1 pl-4 text-sm leading-5 marker:font-bold marker:text-[#c96436]">
+            {steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        ) : steps.length === 1 ? (
+          <p>{steps[0]}.</p>
+        ) : null}
+
+        {/* Separated important note (e.g. SCAD duration or workshop notice) */}
+        {note && (
+          <div className="flex items-start gap-1.5 border-l-[3px] border-l-[#c48d32] bg-[#fdf3d9] px-2.5 py-1.5 text-xs leading-5 text-[#5e3d0b]">
+            <AlertTriangle size={13} className="mt-0.5 shrink-0 text-[#b57a1e]" />
+            <span>
+              <strong className="font-bold">Important: </strong>
+              {note}
+            </span>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function OpportunityDetail({ opportunity, trackingId, onTrack, onOpenScadGuide, onClose }) {
   const [detailTab, setDetailTab] = useState('OVERVIEW');
   const state = opportunity.eligibility?.state;
@@ -741,7 +954,7 @@ function OpportunityDetail({ opportunity, trackingId, onTrack, onOpenScadGuide, 
         <div className="border-b-2 border-[#5b3d2e] bg-[#5d7357] px-5 py-3 sm:px-6">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="gf-readable-font text-xs font-semibold uppercase tracking-[0.12em] text-[#f6deb0]">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#f6deb0]">
                 {friendlyLabel(opportunity.type)} · {opportunity.scadSource ?? friendlyLabel(opportunity.gucRelationship)}
               </p>
               <h2 className="mt-0.5 text-[#fffaf0]">{opportunity.title}</h2>
@@ -756,17 +969,17 @@ function OpportunityDetail({ opportunity, trackingId, onTrack, onOpenScadGuide, 
           </div>
 
           {/* Instant At-a-Glance Status Pills */}
-          <div className="gf-readable-font mt-2 flex flex-wrap items-center gap-1.5">
-            <span className={`inline-flex items-center gap-1 border px-2 py-0.5 text-xs font-semibold ${statusPillClass}`}>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className={`inline-flex items-center gap-1 border px-2 py-0.5 text-xs font-bold ${statusPillClass}`}>
               <ShieldCheck size={12} /> {statusLabel}
             </span>
             {hasScadCheck && (
-              <span className="inline-flex items-center border border-[#3f573a] bg-[#fffaf0] px-2 py-0.5 text-xs font-semibold text-[#283f23]">
+              <span className="inline-flex items-center border border-[#3f573a] bg-[#fffaf0] px-2 py-0.5 text-xs font-bold text-[#283f23]">
                 {scad.badge}
               </span>
             )}
             {wil?.status === 'OVERLOAD_OR_CONFLICT' && (
-              <span className="inline-flex items-center gap-1 border border-[#94423f] bg-[#fae9e7] px-2 py-0.5 text-xs font-semibold text-[#6e2421]">
+              <span className="inline-flex items-center gap-1 border border-[#94423f] bg-[#fae9e7] px-2 py-0.5 text-xs font-bold text-[#6e2421]">
                 <AlertTriangle size={12} /> Heavy load
               </span>
             )}
@@ -847,20 +1060,10 @@ function OpportunityDetail({ opportunity, trackingId, onTrack, onOpenScadGuide, 
               {(opportunity.entryExpectations || opportunity.applicationInstructions) && (
                 <div className="grid gap-3 md:grid-cols-2">
                   {opportunity.entryExpectations && (
-                    <section className="border-2 border-[#d6c2a5] border-t-[4px] border-t-[#4e7a74] bg-[#fffdf7] px-3.5 py-3">
-                      <h3 className="text-sm font-bold uppercase tracking-wider text-[#3b605b]">
-                        Requirements &amp; fees
-                      </h3>
-                      <p className="gf-readable-font mt-1.5 text-sm leading-5 text-[#3d281e]">{opportunity.entryExpectations}</p>
-                    </section>
+                    <RequirementsFeesCard text={opportunity.entryExpectations} />
                   )}
                   {opportunity.applicationInstructions && (
-                    <section className="border-2 border-[#d6c2a5] border-t-[4px] border-t-[#c96436] bg-[#fffdf7] px-3.5 py-3">
-                      <h3 className="text-sm font-bold uppercase tracking-wider text-[#b5552b]">
-                        How to apply
-                      </h3>
-                      <p className="gf-readable-font mt-1.5 text-sm leading-5 text-[#3d281e]">{opportunity.applicationInstructions}</p>
-                    </section>
+                    <HowToApplyCard text={opportunity.applicationInstructions} />
                   )}
                 </div>
               )}
@@ -979,7 +1182,7 @@ function OpportunityDetail({ opportunity, trackingId, onTrack, onOpenScadGuide, 
             <span>Progress:</span>
             <select
               value={opportunity.trackingStatus ?? ''}
-              onChange={(event) => onTrack(opportunity, event.target.value || 'INTERESTED')}
+              onChange={(event) => onTrack(opportunity, event.target.value || null)}
               className="gf-readable-font px-2.5 py-1 text-sm font-normal"
               disabled={trackingId === opportunity.id}
             >
@@ -1158,10 +1361,10 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
   const ActiveIcon = activeMeta.Icon;
 
   return (
-    <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] px-3 py-4 sm:px-6 sm:py-5">
-      <div className="mx-auto flex min-h-[calc(100vh-7.5rem)] w-full max-w-[1540px] flex-col">
-        {/* Compact Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <section data-guc-futures-pixel className="min-h-[calc(100vh-4.5rem)] px-3 py-3 sm:px-6 sm:py-4">
+      <div className="mx-auto flex min-h-[calc(100vh-6.5rem)] w-full max-w-[1540px] flex-col">
+        {/* Clean Top Back Link Only */}
+        <div className="flex items-center justify-between">
           <button
             type="button"
             onClick={onBack}
@@ -1169,108 +1372,81 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
           >
             ← Café menu
           </button>
-          <button
-            type="button"
-            onClick={onOpenScadGuide}
-            className="border-2 border-[#5b3d2e] bg-[#c96436] px-4 py-1.5 text-sm font-bold text-[#fffaf0] shadow-[3px_3px_0_#6d4432] transition hover:bg-[#b5552b]"
-          >
-            SCAD Guide & Credit Checker →
-          </button>
         </div>
 
-        {/* Clean Title + Unified Controls */}
-        <header className="mt-3 flex flex-col gap-3">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 id="guc-futures-opportunities" className="text-[#322118]">
-                Opportunities for you
-              </h1>
-              <p className="mt-0.5 text-base font-semibold text-[#543b2e]">
-                Matched to your faculty, semester & skills
-                {ineligibleCount > 0 && eligibilityFilter === 'ELIGIBLE_FOR_ME'
-                  ? ` · ${ineligibleCount} ineligible hidden`
-                  : ''}
-              </p>
-            </div>
-
-            {/* Search + Eligibility Filter Dropdown */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <label className="relative inline-flex items-center">
-                <Search size={16} className="pointer-events-none absolute left-3 text-[#6d5446]" />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search company, role, city..."
-                  aria-label="Search opportunities"
-                  className="w-60 py-2 pl-9 pr-3 text-sm text-[#322118] placeholder:text-[#8b7361] sm:w-72 sm:text-base"
-                />
-              </label>
-
-              <label className="inline-flex items-center">
-                <span className="sr-only">Filter by eligibility</span>
-                <select
-                  value={eligibilityFilter}
-                  onChange={(e) => setEligibilityFilter(e.target.value)}
-                  aria-label="Filter by eligibility"
-                  className="py-2 pl-3 pr-8 text-sm font-bold text-[#322118] sm:text-base"
-                >
-                  <option value="ELIGIBLE_FOR_ME">Eligible for you ({eligibleForMeCount})</option>
-                  <option value="ELIGIBLE">Fully eligible ({fullyEligibleCount})</option>
-                  <option value="NEEDS_CONFIRMATION">Needs confirmation ({confirmableCount})</option>
-                  <option value="SAVED">Saved & tracked ({savedCount})</option>
-                  <option value="NOT_ELIGIBLE">Hidden ineligible ({ineligibleCount})</option>
-                </select>
-              </label>
-            </div>
+        {/* Clean Title + Single Compact Filter Bar (No Button Sprawl) */}
+        <header className="mt-2.5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 id="guc-futures-opportunities" className="text-[#322118]">
+              Opportunities for you
+            </h1>
+            <p className="mt-0.5 text-base font-semibold text-[#543b2e]">
+              Matched to your faculty, semester &amp; skills
+              {ineligibleCount > 0 && eligibilityFilter === 'ELIGIBLE_FOR_ME'
+                ? ` · ${ineligibleCount} ineligible hidden`
+                : ''}
+            </p>
           </div>
 
-          {/* Sleek Single-Row Category Tab Strip */}
-          <nav
-            aria-label="Opportunity categories"
-            className="flex items-center gap-1.5 overflow-x-auto border-b-2 border-[#8b5e43]/35 pb-0.5"
-          >
-            {OPPORTUNITY_CATEGORIES.map(({ key, label, Icon }) => {
-              const isActive = activeMeta.key === key;
-              const count = countsByCategory[key] ?? 0;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setCategory(key)}
-                  className={`inline-flex shrink-0 items-center gap-2 border-b-[3px] px-4 py-2 text-sm font-bold transition sm:text-base ${
-                    isActive
-                      ? 'border-[#c96436] bg-[#fffaf0]/95 text-[#322118]'
-                      : 'border-transparent text-[#543b2e] hover:bg-[#fffaf0]/65 hover:text-[#322118]'
-                  }`}
-                >
-                  <Icon size={16} className={isActive ? 'text-[#c96436]' : 'text-[#7c513b]'} />
-                  <span>{label}</span>
-                  <span
-                    className={`px-2 py-0.5 text-xs font-bold ${
-                      isActive ? 'bg-[#5d7357] text-[#fffaf0]' : 'bg-[#8b5e43]/15 text-[#4a3226]'
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center">
+              <span className="sr-only">Category</span>
+              <select
+                value={activeMeta.key}
+                onChange={(e) => setCategory(e.target.value)}
+                aria-label="Opportunity category"
+                className="gf-readable-font py-1.5 pl-3 pr-8 text-sm font-semibold text-[#322118]"
+              >
+                {OPPORTUNITY_CATEGORIES.map(({ key, label }) => (
+                  <option key={key} value={key}>
+                    {label} ({countsByCategory[key] ?? 0})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="inline-flex items-center">
+              <span className="sr-only">Filter by eligibility</span>
+              <select
+                value={eligibilityFilter}
+                onChange={(e) => setEligibilityFilter(e.target.value)}
+                aria-label="Filter by eligibility"
+                className="gf-readable-font py-1.5 pl-3 pr-8 text-sm font-semibold text-[#322118]"
+              >
+                <option value="ELIGIBLE_FOR_ME">Eligible for you ({eligibleForMeCount})</option>
+                <option value="ELIGIBLE">Fully eligible ({fullyEligibleCount})</option>
+                <option value="NEEDS_CONFIRMATION">Needs confirmation ({confirmableCount})</option>
+                <option value="SAVED">Saved &amp; tracked ({savedCount})</option>
+                <option value="NOT_ELIGIBLE">Hidden ineligible ({ineligibleCount})</option>
+              </select>
+            </label>
+
+            <label className="relative inline-flex items-center">
+              <Search size={15} className="pointer-events-none absolute left-3 text-[#6d5446]" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search company, role, city..."
+                aria-label="Search opportunities"
+                className="gf-readable-font w-52 py-1.5 pl-8 pr-3 text-sm text-[#322118] placeholder:text-[#8b7361] sm:w-64"
+              />
+            </label>
+          </div>
         </header>
 
         {/* Full-Viewport Hero Pixel Chalkboard */}
         {loading ? (
-          <div className="mt-4 min-h-[540px] w-full flex-1 animate-pulse border-4 border-[#6d4432] bg-emerald-950/75" />
+          <div className="mt-3 min-h-[540px] w-full flex-1 animate-pulse border-4 border-[#6d4432] bg-emerald-950/75" />
         ) : (
           <section
             style={CHALKBOARD_FRAME_STYLE}
-            className="relative mt-4 flex min-h-[540px] flex-1 flex-col justify-center border-y-[44px] border-x-[68px] shadow-[0_10px_0_rgba(44,32,27,0.3)] sm:border-y-[66px] sm:border-x-[106px] lg:min-h-[600px]"
+            className="relative mt-3 flex min-h-[540px] flex-1 flex-col justify-center border-y-[44px] border-x-[68px] shadow-[0_10px_0_rgba(44,32,27,0.3)] sm:border-y-[66px] sm:border-x-[106px] lg:min-h-[590px]"
           >
             <div className="-mx-10 -my-3 flex flex-1 flex-col justify-between sm:-mx-14 sm:-my-4">
               {/* Chalkboard Header */}
               <div
-                className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-dashed pb-3.5"
+                className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-dashed pb-3"
                 style={{ borderColor: `${activeMeta.chalkAccent}55` }}
               >
                 <div>
@@ -1292,16 +1468,16 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
                   <button
                     type="button"
                     onClick={onOpenScadGuide}
-                    className="border-2 border-[#f7dfb3] bg-[#1e3d2a]/90 px-4 py-1.5 text-sm font-bold uppercase tracking-wider text-[#fff1d6] shadow-[2px_2px_0_#0f2217] transition hover:bg-[#2a5239]"
+                    className="border-b-2 border-[#f7dfb3]/75 pb-0.5 text-base font-bold text-[#fff1d6] transition hover:border-[#f2ca7e] hover:text-[#f2ca7e]"
                   >
-                    Will SCAD count this? →
+                    SCAD Credit Guide →
                   </button>
                 )}
                 {activeMeta.key === 'POSTGRAD' && onOpenPostgrad && (
                   <button
                     type="button"
                     onClick={onOpenPostgrad}
-                    className="border-2 border-[#f7dfb3] bg-[#1e3d2a]/90 px-4 py-1.5 text-sm font-bold uppercase tracking-wider text-[#fff1d6] shadow-[2px_2px_0_#0f2217] transition hover:bg-[#2a5239]"
+                    className="border-b-2 border-[#f7dfb3]/75 pb-0.5 text-base font-bold text-[#fff1d6] transition hover:border-[#f2ca7e] hover:text-[#f2ca7e]"
                   >
                     Compare postgrad routes →
                   </button>
@@ -1366,10 +1542,10 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
                                   <h3 className="mt-2 text-xl font-bold leading-snug text-[#322118] sm:text-[1.35rem]">
                                     {opportunity.title}
                                   </h3>
-                                  <p className="mt-2.5 line-clamp-2 text-base leading-6 text-[#4a3226]">
+                                  <p className="gf-readable-font mt-2.5 line-clamp-2 text-sm leading-6 text-[#4a3226]">
                                     {opportunity.matchingReasons?.[0] ?? 'Matched to your recorded profile.'}
                                   </p>
-                                  <p className="mt-2 text-[15px] font-semibold text-[#6d5446]">
+                                  <p className="gf-readable-font mt-2 text-xs font-semibold text-[#6d5446] sm:text-[13px]">
                                     {opportunity.fundingType && opportunity.fundingType !== 'UNSPECIFIED' ? `${opportunity.fundingType.replaceAll('_', ' ')}` : opportunity.type.replaceAll('_', ' ')}
                                     {opportunity.estimatedWeeklyHours != null ? ` · ~${opportunity.estimatedWeeklyHours} hrs/wk` : ''}
                                   </p>
@@ -1388,45 +1564,29 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
                   </div>
 
                   {slideCount > 1 && (
-                    <div role="tablist" aria-label={`${activeMeta.heading} slides`} className="mt-2 flex items-center justify-center gap-3">
+                    <div className="mt-2 flex items-center justify-center gap-4">
                       <button
                         type="button"
                         onClick={() => setSlideFor(activeMeta.key, Math.max(0, safeSlide - 1))}
                         disabled={safeSlide === 0}
                         aria-label="Previous slide"
-                        className="inline-flex h-8 w-8 items-center justify-center border border-[#f7dfb3]/50 bg-[#142c1d]/80 text-[#fff8ea] transition hover:bg-[#234832] disabled:cursor-not-allowed disabled:opacity-35"
+                        className="inline-flex h-8 w-8 items-center justify-center text-[#fff8ea] transition hover:text-[#f2ca7e] disabled:cursor-not-allowed disabled:opacity-30"
                       >
-                        <ChevronLeft size={16} />
+                        <ChevronLeft size={20} />
                       </button>
 
-                      <div className="flex items-center gap-2.5">
-                        {slides.map((_, index) => {
-                          const isActive = safeSlide === index;
-                          return (
-                            <button
-                              key={`${activeMeta.key}-dot-${index}`}
-                              type="button"
-                              role="tab"
-                              aria-selected={isActive}
-                              aria-label={`Show ${activeMeta.heading} slide ${index + 1} of ${slideCount}`}
-                              onClick={() => setSlideFor(activeMeta.key, index)}
-                              style={{
-                                backgroundColor: isActive ? activeMeta.chalkAccent : `${activeMeta.chalkAccent}55`,
-                              }}
-                              className={`gf-slide-dot h-3 cursor-pointer transition-all duration-200 hover:opacity-100 ${isActive ? 'w-10 shadow-[0_0_0_2px_rgba(15,34,23,0.65)]' : 'w-3 opacity-75'}`}
-                            />
-                          );
-                        })}
-                      </div>
+                      <span className="text-sm font-bold tracking-widest text-[#fff8ea]/90">
+                        {safeSlide + 1} / {slideCount}
+                      </span>
 
                       <button
                         type="button"
                         onClick={() => setSlideFor(activeMeta.key, Math.min(slideCount - 1, safeSlide + 1))}
                         disabled={safeSlide === slideCount - 1}
                         aria-label="Next slide"
-                        className="inline-flex h-8 w-8 items-center justify-center border border-[#f7dfb3]/50 bg-[#142c1d]/80 text-[#fff8ea] transition hover:bg-[#234832] disabled:cursor-not-allowed disabled:opacity-35"
+                        className="inline-flex h-8 w-8 items-center justify-center text-[#fff8ea] transition hover:text-[#f2ca7e] disabled:cursor-not-allowed disabled:opacity-30"
                       >
-                        <ChevronRight size={16} />
+                        <ChevronRight size={20} />
                       </button>
                     </div>
                   )}
@@ -1442,45 +1602,245 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
   );
 }
 
-function EvidenceShelf({ evidence, loading, onOpenAdd, onOpenEdit, onRetire, onBack, busy, showForm, editingId, form, setForm, onSubmit, onCloseForm }) {
+const SHELF_TIER_LAYOUTS = [
+  { key: 'top', top: '13.5%', height: '24.2%', paddingX: '15.2%' },
+  { key: 'middle', top: '42.2%', height: '24.0%', paddingX: '8.5%' },
+  { key: 'bottom', top: '70.4%', height: '23.8%', paddingX: '15.0%' },
+];
+
+function ShelfEvidenceCard({ item, busy, isJustPlaced, onOpenEdit, onRetire }) {
+  const shortType = item.type === 'EXTERNAL_EXPERIENCE' ? 'EXPERIENCE' : item.type.replaceAll('_', ' ');
+  const visibleKeys = (item.competencyKeys ?? []).slice(0, 2);
+  const extraKeys = Math.max(0, (item.competencyKeys ?? []).length - visibleKeys.length);
+
   return (
-    <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] overflow-hidden px-5 py-5 sm:px-8 sm:py-7">
-      <div className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full flex-col">
-        <button type="button" onClick={onBack} className="self-start font-mono text-xs font-bold uppercase tracking-wider text-[#506047] hover:underline">← Café menu</button>
-        <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-amber-800">Private by default</p>
-            <h1 className="mt-2 text-3xl font-bold text-stone-950 sm:text-4xl">Your pantry shelf</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-stone-700">Create, update, or retire private certifications and external experience. Self-reported items are never discoverable by other students and never alter official records.</p>
+    <article
+      className={`group flex min-h-[82%] max-h-[94%] w-[32.5%] min-w-[205px] max-w-[335px] flex-col justify-between border-2 border-[#4a2e1d] border-b-[4px] border-b-[#362013] bg-[#fffaf0]/97 px-4 py-2.5 text-left shadow-[0_6px_12px_rgba(18,8,3,0.48),0_2px_0_rgba(32,16,8,0.55)] transition-transform duration-150 hover:-translate-y-1 lg:px-4 lg:py-3 ${
+        isJustPlaced ? 'gf-card-just-placed ring-2 ring-[#f2ca7e]' : ''
+      }`}
+    >
+      <div className="min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-xs font-bold uppercase tracking-wider text-[#4e6448] lg:text-[13px]">
+            {shortType}
+          </span>
+          {item.completedOn && (
+            <span className="shrink-0 text-xs font-semibold text-[#7c513b] lg:text-[13px]">
+              {new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric' }).format(new Date(item.completedOn))}
+            </span>
+          )}
+        </div>
+        <h3 className="mt-1 line-clamp-2 text-lg font-bold leading-tight text-[#2c1c12] lg:text-[1.25rem]">
+          {item.title}
+        </h3>
+        {/^https?:\/\//i.test(item.sourceUrl ?? '') && (
+          <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-[#466141] underline">
+            <ExternalLink size={12} /> View source
+          </a>
+        )}
+        {visibleKeys.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {visibleKeys.map((key) => (
+              <span
+                key={key}
+                className="max-w-[145px] truncate border border-amber-700/45 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900 lg:text-xs"
+              >
+                {key}
+              </span>
+            ))}
+            {extraKeys > 0 && (
+              <span className="border border-amber-700/35 bg-amber-50/85 px-1.5 py-0.5 text-[11px] font-bold text-amber-900 lg:text-xs">
+                +{extraKeys}
+              </span>
+            )}
           </div>
-          <button type="button" onClick={onOpenAdd} className="border-2 border-[#2c201b] bg-[#506047] px-4 py-2.5 text-sm font-bold text-white shadow-[3px_3px_0_#6d4432]">+ Add evidence</button>
+        )}
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-2 border-t border-dashed border-[#8b5e43]/40 pt-1.5">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onOpenEdit(item)}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#466141] transition hover:text-[#2c4228] hover:underline lg:text-sm"
+        >
+          <Pencil size={13} /> Edit
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onRetire(item.id)}
+          className="text-xs font-bold text-[#7c4832] transition hover:text-[#a8382c] hover:underline lg:text-sm"
+        >
+          Remove
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function EvidenceShelf({
+  evidence,
+  loading,
+  onOpenAdd,
+  onOpenEdit,
+  onRetire,
+  onBack,
+  busy,
+  justSaved,
+  justPlacedId,
+  shelfNotice,
+  showForm,
+  editingId,
+  form,
+  setForm,
+  onSubmit,
+  onCloseForm,
+}) {
+  const PAGE_SIZE = 9;
+  const [shelfPage, setShelfPage] = useState(0);
+  const pageCount = Math.max(1, Math.ceil(evidence.length / PAGE_SIZE));
+  const safePage = Math.min(shelfPage, pageCount - 1);
+  const visibleItems = useMemo(
+    () => evidence.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE),
+    [evidence, safePage],
+  );
+  const shelfRows = useMemo(
+    () => [visibleItems.slice(0, 3), visibleItems.slice(3, 6), visibleItems.slice(6, 9)],
+    [visibleItems],
+  );
+
+  return (
+    <section
+      data-guc-futures-pixel
+      data-gf-fullbleed="viewport"
+      className="flex flex-col overflow-x-hidden px-3 py-2 sm:px-6 sm:py-2.5 md:h-[calc(100vh-70px)] md:overflow-hidden"
+    >
+      <div className="mx-auto flex w-full max-w-[1560px] flex-1 flex-col">
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+            <button
+              type="button"
+              onClick={onBack}
+              className="border-2 border-[#5b3d2e] bg-[#fffaf0] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
+            >
+              ← Café menu
+            </button>
+            <h1 className="!text-[2rem] leading-none text-[#322118] sm:!text-[2.35rem]">
+              Your pantry shelf
+            </h1>
+            <p className="text-[16px] font-semibold leading-tight text-[#4a3226] sm:text-[17px]">
+              Private projects, certifications &amp; experience — never shared with students or official records.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {shelfNotice && (
+              <span
+                role="status"
+                className="gf-shelf-btn-pop inline-flex items-center gap-1.5 border-2 border-[#3f523a] bg-[#e6f2e2] px-2.5 py-1 text-sm font-bold text-[#283f23] shadow-[2px_2px_0_#3f523a]"
+              >
+                <Check size={14} /> {shelfNotice}
+              </span>
+            )}
+            {pageCount > 1 && (
+              <div className="inline-flex items-center gap-1.5 border-2 border-[#5b3d2e] bg-[#fffaf0] px-2 py-0.5 text-sm font-bold text-[#322118] shadow-[2px_2px_0_#8b5e43]">
+                <button
+                  type="button"
+                  onClick={() => setShelfPage((current) => Math.max(0, current - 1))}
+                  disabled={safePage === 0}
+                  aria-label="Previous shelf page"
+                  className="inline-flex h-6 w-6 items-center justify-center transition hover:text-[#b5552b] disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <span className="tracking-wider">{safePage + 1} / {pageCount}</span>
+                <button
+                  type="button"
+                  onClick={() => setShelfPage((current) => Math.min(pageCount - 1, current + 1))}
+                  disabled={safePage === pageCount - 1}
+                  aria-label="Next shelf page"
+                  className="inline-flex h-6 w-6 items-center justify-center transition hover:text-[#b5552b] disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={onOpenAdd}
+              className="border-2 border-[#2c201b] bg-[#506047] px-4 py-1.5 text-sm font-bold uppercase tracking-wider text-[#fffaf0] shadow-[3px_3px_0_#6d4432] transition hover:-translate-y-0.5 hover:bg-[#43523b] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+            >
+              + Add evidence
+            </button>
+          </div>
         </header>
 
-        <div className="relative mt-5 flex-1 overflow-hidden border-[3px] border-[#2c201b] bg-[#f8f2e6] shadow-[6px_6px_0_#6d4432]">
-          <img aria-hidden="true" src={pantryShelfPixel} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-fill" />
-          <div className="relative z-10 grid min-h-[calc(100vh-20rem)] content-center gap-5 px-[11%] py-[7%] md:grid-cols-2">
+        {/* Full-Viewport Transparent Wooden Pantry Shelf (Fits Cleanly Without Scrolling) */}
+        <div className="relative mt-2 flex flex-1 items-center justify-center">
+          {/* Desktop / Tablet: True 2:1 Shelf Cabinet Scaled to Full Viewport Height */}
+          <div
+            style={{ width: 'min(100%, calc((100vh - 8.25rem) * 2))' }}
+            className="relative mx-auto hidden max-w-[1620px] aspect-[2/1] md:block"
+          >
+            <img
+              aria-hidden="true"
+              src={pantryShelfPixel}
+              alt=""
+              className="pointer-events-none h-full w-full select-none object-contain drop-shadow-[0_14px_22px_rgba(38,22,14,0.34)]"
+            />
+
             {loading ? (
-              <div className="col-span-full h-40 animate-pulse bg-white/70" />
+              <div className="absolute inset-x-[16%] top-[44%] h-[20%] animate-pulse border-2 border-[#6d4432]/40 bg-[#fffaf0]/60" />
             ) : evidence.length === 0 ? (
-              <div className="col-span-full mx-auto max-w-lg border-2 border-dashed border-[#6d4432] bg-[#fff1d6]/95 p-6 text-center text-stone-700">
-                Your shelf is ready for its first item. Add a project, certification, or external experience whenever you want.
+              <div className="absolute inset-x-[18%] top-[42.2%] flex h-[24%] items-end justify-center pb-0.5">
+                <div className="max-w-md border-2 border-[#4a2e1d] border-b-[4px] border-b-[#362013] bg-[#fffaf0]/96 px-5 py-3 text-center shadow-[0_6px_12px_rgba(18,8,3,0.45)]">
+                  <p className="text-base font-bold text-[#322118]">Your shelf is ready for its first item</p>
+                  <p className="mt-0.5 text-sm text-[#543b2e]">
+                    Click <span className="font-bold text-[#466141]">+ Add evidence</span> to place a project, certification, or experience here.
+                  </p>
+                </div>
               </div>
             ) : (
-              evidence.map((item) => (
-                <article key={item.id} className="border-2 border-[#6d4432] bg-[#fff8ea]/95 p-4 shadow-[3px_3px_0_#2c201b]">
-                  <p className="font-mono text-[0.68rem] font-bold uppercase tracking-wider text-[#506047]">{item.type.replaceAll('_', ' ')} · self-reported</p>
-                  <h2 className="mt-2 text-lg font-bold text-stone-950">{item.title}</h2>
-                  {item.completedOn && <p className="mt-1 text-sm text-stone-600">Date: {new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric' }).format(new Date(item.completedOn))}</p>}
-                  {item.competencyKeys?.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {item.competencyKeys.map((key) => <span key={key} className="border border-amber-700/40 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-900">{key}</span>)}
-                    </div>
-                  )}
-                  <div className="mt-4 flex flex-wrap items-center gap-4">
-                    <button type="button" disabled={busy} onClick={() => onOpenEdit(item)} className="inline-flex items-center gap-1 border-b-2 border-[#506047] font-mono text-xs font-bold text-[#506047]"><Pencil size={12} /> EDIT</button>
-                    <button type="button" disabled={busy} onClick={() => onRetire(item.id)} className="border-b-2 border-[#6d4432] font-mono text-xs font-bold text-[#5b3829]">RETIRE FROM SHELF</button>
-                  </div>
-                </article>
+              SHELF_TIER_LAYOUTS.map((tier, tierIdx) => (
+                <div
+                  key={tier.key}
+                  style={{ top: tier.top, height: tier.height, paddingLeft: tier.paddingX, paddingRight: tier.paddingX }}
+                  className="absolute inset-x-0 flex items-end justify-center gap-3.5 lg:gap-5"
+                >
+                  {shelfRows[tierIdx].map((item) => (
+                    <ShelfEvidenceCard
+                      key={item.id}
+                      item={item}
+                      busy={busy}
+                      isJustPlaced={justPlacedId === item.id}
+                      onOpenEdit={onOpenEdit}
+                      onRetire={onRetire}
+                    />
+                  ))}
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Mobile Compact Shelf Stack */}
+          <div className="flex w-full flex-col gap-3 rounded-sm border-[3px] border-[#4a2e1d] bg-[#6e3e22]/95 p-4 shadow-[0_10px_18px_rgba(38,22,14,0.3)] md:hidden">
+            {loading ? (
+              <div className="h-32 animate-pulse bg-[#fffaf0]/60" />
+            ) : evidence.length === 0 ? (
+              <div className="border-2 border-[#4a2e1d] bg-[#fffaf0]/95 p-4 text-center text-sm text-[#4a3226]">
+                Your shelf is ready for its first item. Tap <span className="font-bold">+ Add evidence</span> to place one here.
+              </div>
+            ) : (
+              visibleItems.map((item) => (
+                <div key={item.id} className="flex justify-center border-b-4 border-[#9e5b30] pb-2">
+                  <ShelfEvidenceCard
+                    item={item}
+                    busy={busy}
+                    isJustPlaced={justPlacedId === item.id}
+                    onOpenEdit={onOpenEdit}
+                    onRetire={onRetire}
+                  />
+                </div>
               ))
             )}
           </div>
@@ -1500,30 +1860,86 @@ function EvidenceShelf({ evidence, loading, onOpenAdd, onOpenEdit, onRetire, onB
                 Close ×
               </button>
             </div>
-            <div className="gf-readable-font grid gap-3 p-5 sm:grid-cols-2">
-              <label className="text-xs font-semibold text-[#3d281e]">Type
-                <select value={form.type} onChange={(e) => setForm((current) => ({ ...current, type: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm">
+            <div className="grid gap-3.5 p-5 sm:grid-cols-2">
+              <label className="text-sm font-bold text-[#3d281e]">
+                Type
+                <select
+                  value={form.type}
+                  onChange={(e) => setForm((current) => ({ ...current, type: e.target.value }))}
+                  className="gf-readable-font mt-1 w-full px-3 py-1.5 text-sm font-normal text-[#2c1c12]"
+                >
                   <option value="PROJECT">Project</option>
                   <option value="CERTIFICATION">Certification</option>
                   <option value="EXTERNAL_EXPERIENCE">External experience</option>
                 </select>
               </label>
-              <label className="text-xs font-semibold text-[#3d281e]">Title
-                <input required value={form.title} onChange={(e) => setForm((current) => ({ ...current, title: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm" />
+              <label className="text-sm font-bold text-[#3d281e]">
+                Title
+                <input
+                  required
+                  value={form.title}
+                  onChange={(e) => setForm((current) => ({ ...current, title: e.target.value }))}
+                  className="gf-readable-font mt-1 w-full px-3 py-1.5 text-sm font-normal text-[#2c1c12]"
+                  placeholder="e.g. ML Sales Forecast App"
+                />
               </label>
-              <label className="text-xs font-semibold text-[#3d281e]">Completed
-                <input type="date" value={form.completedOn} onChange={(e) => setForm((current) => ({ ...current, completedOn: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm" />
+              <label className="text-sm font-bold text-[#3d281e]">
+                Completion date
+                <input
+                  type="date"
+                  value={form.completedOn}
+                  onChange={(e) => setForm((current) => ({ ...current, completedOn: e.target.value }))}
+                  className="gf-readable-font mt-1 w-full px-3 py-1.5 text-sm font-normal text-[#2c1c12]"
+                />
               </label>
-              <label className="text-xs font-semibold text-[#3d281e]">Link
-                <input type="url" value={form.sourceUrl} onChange={(e) => setForm((current) => ({ ...current, sourceUrl: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm" placeholder="https://..." />
+              <label className="text-sm font-bold text-[#3d281e]">
+                Source link
+                <input
+                  type="url"
+                  value={form.sourceUrl}
+                  onChange={(e) => setForm((current) => ({ ...current, sourceUrl: e.target.value }))}
+                  className="gf-readable-font mt-1 w-full px-3 py-1.5 text-sm font-normal text-[#2c1c12]"
+                  placeholder="https://..."
+                />
               </label>
-              <label className="text-xs font-semibold text-[#3d281e] sm:col-span-2">Skills
-                <input value={form.competencyKeys} onChange={(e) => setForm((current) => ({ ...current, competencyKeys: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm" placeholder="Comma-separated (optional)" />
+              <label className="text-sm font-bold text-[#3d281e] sm:col-span-2">
+                Related competencies
+                <input
+                  value={form.competencyKeys}
+                  onChange={(e) => setForm((current) => ({ ...current, competencyKeys: e.target.value }))}
+                  className="gf-readable-font mt-1 w-full px-3 py-1.5 text-sm font-normal text-[#2c1c12]"
+                  placeholder="e.g. DATA_ANALYSIS, WEB_DEVELOPMENT (optional)"
+                />
               </label>
             </div>
-            <div className="flex justify-end border-t-2 border-[#d6c2a5] bg-[#f5ebd9] px-5 py-3">
-              <button disabled={busy} className="border-2 border-[#3f523a] bg-[#5d7357] px-4 py-1.5 text-sm font-bold text-[#fffaf0] shadow-[2px_2px_0_#3f523a] transition hover:bg-[#4e6349]">
-                {editingId ? 'Save changes' : 'Save to shelf'}
+            <div className="flex items-center justify-end gap-3 border-t-2 border-[#d6c2a5] bg-[#f5ebd9] px-5 py-3">
+              <button
+                type="submit"
+                disabled={busy || justSaved}
+                className={`group inline-flex items-center gap-2 border-2 px-5 py-2 text-sm font-bold uppercase tracking-wider transition-all duration-150 ${
+                  justSaved
+                    ? 'gf-shelf-btn-pop border-[#334a2e] bg-[#f2ca7e] text-[#2c1c12] shadow-[2px_2px_0_#334a2e]'
+                    : busy
+                      ? 'translate-x-[2px] translate-y-[2px] border-[#3f523a] bg-[#465a42] text-[#fffaf0] shadow-none'
+                      : 'border-[#334a2e] bg-[#5d7357] text-[#fffaf0] shadow-[3px_3px_0_#2f402a] hover:-translate-y-0.5 hover:bg-[#4e6349] hover:shadow-[4px_4px_0_#2f402a] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none'
+                }`}
+              >
+                {justSaved ? (
+                  <>
+                    <Check size={16} />
+                    {editingId ? 'Updated on shelf!' : 'Placed on shelf!'}
+                  </>
+                ) : busy ? (
+                  <>
+                    <LoaderCircle size={15} className="animate-spin" />
+                    {editingId ? 'Updating shelf...' : 'Placing on shelf...'}
+                  </>
+                ) : (
+                  <>
+                    <ArrowUpFromLine size={15} className="transition-transform duration-150 group-hover:-translate-y-0.5" />
+                    {editingId ? 'Update on shelf' : 'Place on shelf'}
+                  </>
+                )}
               </button>
             </div>
           </form>
@@ -1726,138 +2142,160 @@ const USUAL_ORDER_RULED_PAPER = {
   backgroundImage:
     'repeating-linear-gradient(to bottom, transparent 0px, transparent 50px, rgba(168, 128, 78, 0.42) 50px, rgba(168, 128, 78, 0.42) 52px)',
   backgroundSize: '100% 52px',
+  backgroundPosition: '0 26px',
 };
 
 function UsualOrder({ preferences, setPreferences, onSave, onBack }) {
+  const [savedOrder, setSavedOrder] = useState(false);
+
+  async function handleSubmit(event) {
+    const ok = await onSave(event);
+    if (ok) {
+      setSavedOrder(true);
+      window.setTimeout(() => setSavedOrder(false), 2000);
+    }
+  }
+
   return (
-    <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] overflow-hidden px-4 py-4 sm:px-8 sm:py-6">
-      <div className="mx-auto flex min-h-[calc(100vh-8rem)] w-full max-w-6xl flex-col">
+    <section data-guc-futures-pixel data-gf-fullbleed="scene" className="min-h-[calc(100vh-70px)] w-full">
+      <form
+        id="guc-futures-preferences"
+        onSubmit={handleSubmit}
+        className="relative isolate flex w-full items-center justify-center overflow-hidden border-y-[3px] border-[#2c201b] px-4 py-10 shadow-[0_7px_0_#6d4432] sm:px-10 sm:py-12"
+      >
+        <img aria-hidden="true" src={serviceTicket} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
+
         <button
           type="button"
           onClick={onBack}
-          className="self-start border-2 border-[#5b3d2e] bg-[#fffaf0] px-3.5 py-1 text-sm font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
+          className="absolute left-4 top-3.5 z-20 border-2 border-[#5b3d2e] bg-[#fffaf0] px-3.5 py-1 text-sm font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf] sm:left-6 sm:top-4"
         >
           ← Café menu
         </button>
 
-        <form
-          id="guc-futures-preferences"
-          onSubmit={onSave}
-          className="relative mt-4 flex min-h-[640px] flex-1 items-center justify-center overflow-hidden border-[3px] border-[#5b3d2e] px-4 py-6 shadow-[6px_6px_0_#7c513b] sm:px-10"
+        {/* Exact 52px ruled notepad sheet seated inside the desk clipboard paper so every heading, label & input aligns cleanly on a line */}
+        <div
+          style={USUAL_ORDER_RULED_PAPER}
+          className="relative z-10 w-[94%] max-w-[1060px] border-2 border-[#c9b08a] px-6 py-[26px] text-[#322118] shadow-[0_8px_24px_rgba(68,42,26,0.22)] sm:w-[76%] sm:px-12"
         >
-          <img aria-hidden="true" src={serviceTicket} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
+          {/* Line 1: Eyebrow */}
+          <p className="flex h-[52px] items-end pb-1.5 text-sm font-bold uppercase tracking-[0.18em] text-[#b5552b]">
+            Private career preferences
+          </p>
 
-          {/* Exact 52px ruled notepad sheet so every heading, label, input & control sits cleanly on a paper line */}
-          <div
-            style={USUAL_ORDER_RULED_PAPER}
-            className="relative z-10 w-full max-w-4xl border-2 border-[#c9b08a] px-6 py-[52px] text-[#322118] shadow-[0_6px_18px_rgba(68,42,26,0.18)] sm:px-12"
-          >
-            {/* Line 1: Eyebrow */}
-            <p className="flex h-[52px] items-end pb-1.5 text-sm font-bold uppercase tracking-[0.18em] text-[#b5552b]">
-              Private career preferences
-            </p>
+          {/* Line 2: Title */}
+          <div className="flex h-[52px] items-end pb-1">
+            <h1 className="m-0 flex items-center gap-2.5 leading-none text-[#322118]">
+              <Coffee size={28} className="shrink-0 text-[#c96436]" /> Your usual order
+            </h1>
+          </div>
 
-            {/* Line 2: Title */}
-            <div className="flex h-[52px] items-end pb-1">
-              <h1 className="m-0 flex items-center gap-2.5 leading-none text-[#322118]">
-                <Coffee size={28} className="shrink-0 text-[#c96436]" /> Your usual order
-              </h1>
-            </div>
+          {/* Line 3: Subtitle locked to 52px line-height */}
+          <p className="min-h-[52px] text-base leading-[52px] text-[#543b2e] sm:text-lg">
+            Private career choices (never visible to other students). They guide matching and workload checks without affecting official eligibility.
+          </p>
 
-            {/* Line 3 (or 3-4 if wrapped): Subtitle locked to 52px line-height */}
-            <p className="min-h-[52px] text-base leading-[52px] text-[#543b2e] sm:text-lg">
-              Private career choices (never visible to other students). They guide matching and workload checks without affecting official eligibility.
-            </p>
-
-            {/* Row 1 of fields (2 lines = 104px) */}
-            <div className="grid gap-x-8 sm:grid-cols-2">
-              <label className="flex flex-col">
-                <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
-                  Favourite fields <span className="ml-1.5 text-base font-normal text-[#7c513b]">(comma-separated)</span>
-                </span>
-                <span className="flex h-[52px] items-center">
-                  <input
-                    value={preferences.industries}
-                    onChange={(event) => setPreferences((current) => ({ ...current, industries: event.target.value }))}
-                    className="h-[42px] w-full px-3 text-base font-normal text-[#322118]"
-                    placeholder="e.g. FinTech, AI"
-                  />
-                </span>
-              </label>
-
-              <label className="flex flex-col">
-                <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
-                  Places to explore <span className="ml-1.5 text-base font-normal text-[#7c513b]">(comma-separated)</span>
-                </span>
-                <span className="flex h-[52px] items-center">
-                  <input
-                    value={preferences.locations}
-                    onChange={(event) => setPreferences((current) => ({ ...current, locations: event.target.value }))}
-                    className="h-[42px] w-full px-3 text-base font-normal text-[#322118]"
-                    placeholder="e.g. Egypt, Germany"
-                  />
-                </span>
-              </label>
-            </div>
-
-            {/* Row 2 of fields (2 lines = 104px) */}
-            <div className="grid gap-x-8 sm:grid-cols-2">
-              <label className="flex flex-col">
-                <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
-                  Preferred work mode
-                </span>
-                <span className="flex h-[52px] items-center">
-                  <select
-                    value={preferences.workMode}
-                    onChange={(event) => setPreferences((current) => ({ ...current, workMode: event.target.value }))}
-                    className="h-[42px] w-full px-3 text-base font-normal text-[#322118]"
-                  >
-                    <option value="">No preference</option>
-                    <option value="ON_SITE">On site</option>
-                    <option value="HYBRID">Hybrid</option>
-                    <option value="REMOTE">Remote</option>
-                    <option value="FLEXIBLE">Flexible</option>
-                  </select>
-                </span>
-              </label>
-
-              <label className="flex flex-col">
-                <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
-                  Sustainable hours / week
-                </span>
-                <span className="flex h-[52px] items-center">
-                  <input
-                    type="number"
-                    min="0"
-                    max="80"
-                    value={preferences.sustainableWeeklyHours}
-                    onChange={(event) => setPreferences((current) => ({ ...current, sustainableWeeklyHours: event.target.value }))}
-                    className="h-[42px] w-full px-3 text-base font-normal text-[#322118]"
-                  />
-                </span>
-              </label>
-            </div>
-
-            {/* Postgraduate checkbox (1 line = 52px) */}
-            <label className="flex h-[52px] cursor-pointer items-end gap-2.5 pb-2 text-lg font-bold text-[#322118]">
-              <input
-                type="checkbox"
-                checked={preferences.postgraduateInterest}
-                onChange={(event) => setPreferences((current) => ({ ...current, postgraduateInterest: event.target.checked }))}
-                className="mb-1 h-4 w-4"
-              />
-              I am considering postgraduate study
+          {/* Row 1 of fields (2 lines = 104px) */}
+          <div className="grid gap-x-8 sm:grid-cols-2">
+            <label className="flex flex-col">
+              <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
+                Favourite fields <span className="ml-1.5 text-base font-normal text-[#7c513b]">(comma-separated)</span>
+              </span>
+              <span className="flex h-[52px] items-center">
+                <input
+                  value={preferences.industries}
+                  onChange={(event) => setPreferences((current) => ({ ...current, industries: event.target.value }))}
+                  className="gf-readable-font h-[42px] w-full px-3 text-[15px] font-normal text-[#322118]"
+                  placeholder="e.g. FinTech, AI"
+                />
+              </span>
             </label>
 
-            {/* Save button aligned cleanly on next line (1 line = 52px) */}
-            <div className="flex h-[52px] items-center">
-              <button className="h-[42px] border-2 border-[#3f523a] bg-[#5d7357] px-6 text-base font-bold text-[#fffaf0] shadow-[3px_3px_0_#3f523a] transition hover:bg-[#4e6349]">
-                Save my order
-              </button>
-            </div>
+            <label className="flex flex-col">
+              <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
+                Places to explore <span className="ml-1.5 text-base font-normal text-[#7c513b]">(comma-separated)</span>
+              </span>
+              <span className="flex h-[52px] items-center">
+                <input
+                  value={preferences.locations}
+                  onChange={(event) => setPreferences((current) => ({ ...current, locations: event.target.value }))}
+                  className="gf-readable-font h-[42px] w-full px-3 text-[15px] font-normal text-[#322118]"
+                  placeholder="e.g. Egypt, Germany"
+                />
+              </span>
+            </label>
           </div>
-        </form>
-      </div>
+
+          {/* Row 2 of fields (2 lines = 104px) */}
+          <div className="grid gap-x-8 sm:grid-cols-2">
+            <label className="flex flex-col">
+              <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
+                Preferred work mode
+              </span>
+              <span className="flex h-[52px] items-center">
+                <select
+                  value={preferences.workMode}
+                  onChange={(event) => setPreferences((current) => ({ ...current, workMode: event.target.value }))}
+                  className="gf-readable-font h-[42px] w-full px-3 text-[15px] font-normal text-[#322118]"
+                >
+                  <option value="">No preference</option>
+                  <option value="ON_SITE">On site</option>
+                  <option value="HYBRID">Hybrid</option>
+                  <option value="REMOTE">Remote</option>
+                  <option value="FLEXIBLE">Flexible</option>
+                </select>
+              </span>
+            </label>
+
+            <label className="flex flex-col">
+              <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
+                Sustainable hours / week
+              </span>
+              <span className="flex h-[52px] items-center">
+                <input
+                  type="number"
+                  min="0"
+                  max="80"
+                  value={preferences.sustainableWeeklyHours}
+                  onChange={(event) => setPreferences((current) => ({ ...current, sustainableWeeklyHours: event.target.value }))}
+                  className="gf-readable-font h-[42px] w-full px-3 text-[15px] font-normal text-[#322118]"
+                />
+              </span>
+            </label>
+          </div>
+
+          {/* Postgraduate checkbox (1 line = 52px) */}
+          <label className="flex h-[52px] cursor-pointer items-end gap-2.5 pb-2 text-lg font-bold text-[#322118]">
+            <input
+              type="checkbox"
+              checked={preferences.postgraduateInterest}
+              onChange={(event) => setPreferences((current) => ({ ...current, postgraduateInterest: event.target.checked }))}
+              className="mb-1 h-4 w-4"
+            />
+            I am considering postgraduate study
+          </label>
+
+          {/* Save button aligned cleanly on next line (1 line = 52px) */}
+          <div className="flex h-[52px] items-center gap-3">
+            <button
+              type="submit"
+              className={`inline-flex h-[42px] items-center gap-2 border-2 px-6 text-base font-bold transition-all duration-150 ${
+                savedOrder
+                  ? 'gf-shelf-btn-pop border-[#334a2e] bg-[#f2ca7e] text-[#2c1c12] shadow-[2px_2px_0_#334a2e]'
+                  : 'border-[#3f523a] bg-[#5d7357] text-[#fffaf0] shadow-[3px_3px_0_#3f523a] hover:-translate-y-0.5 hover:bg-[#4e6349] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none'
+              }`}
+            >
+              {savedOrder ? (
+                <>
+                  <Check size={16} /> Order saved!
+                </>
+              ) : (
+                'Save my order'
+              )}
+            </button>
+          </div>
+        </div>
+      </form>
     </section>
   );
 }
@@ -1868,6 +2306,10 @@ export default function GucFuturesPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const accountId = user?.id ?? user?._id ?? user?.gucEmail ?? user?.email;
+  const [mugProfile, setMugProfile] = useState(null);
+  const [savingMug, setSavingMug] = useState(false);
+  const [mugNotice, setMugNotice] = useState('');
   const [pathways, setPathways] = useState([]);
   const [pathwayGuidance, setPathwayGuidance] = useState([]);
   const [opportunities, setOpportunities] = useState([]);
@@ -1884,12 +2326,13 @@ export default function GucFuturesPage() {
   const [showEvidenceForm, setShowEvidenceForm] = useState(false);
   const [editingEvidenceId, setEditingEvidenceId] = useState(null);
   const [evidenceSubmitting, setEvidenceSubmitting] = useState(false);
+  const [evidenceJustSaved, setEvidenceJustSaved] = useState(false);
+  const [justPlacedId, setJustPlacedId] = useState(null);
+  const [shelfNotice, setShelfNotice] = useState('');
   const [evidenceForm, setEvidenceForm] = useState(emptyEvidenceForm);
   const [error, setError] = useState('');
   const [showSimulator, setShowSimulator] = useState(false);
   const [showPreparationTicket, setShowPreparationTicket] = useState(false);
-  const onboardingKey = `guc-futures-hot-chocolate-v1:${user?.id ?? user?._id ?? user?.gucEmail ?? user?.email ?? 'student'}`;
-  const [showOnboarding, setShowOnboarding] = useState(() => window.localStorage.getItem(onboardingKey) !== 'complete');
 
   function applyProfile(profileData) {
     setSavedPathwayIds(new Set(profileData?.savedPathwayIds ?? []));
@@ -1919,7 +2362,23 @@ export default function GucFuturesPage() {
       .then(([pathwaysRes, profileRes, oppRes, evidenceRes, evidenceMapRes, guidanceRes, postgradRes, scadRes]) => {
         if (!mounted) return;
         setPathways(pathwaysRes.data?.data ?? []);
-        applyProfile(profileRes.data?.data ?? {});
+        const profile = profileRes.data?.data ?? {};
+        applyProfile(profile);
+        let previouslyCompleted = false;
+        if (accountId && !profile.onboardingCompleted) {
+          try {
+            previouslyCompleted = window.localStorage.getItem(`guc-futures-hot-chocolate-v1:${accountId}`) === 'complete';
+          } catch {
+            // The account-level setting is still available when browser storage is blocked.
+          }
+          if (previouslyCompleted) {
+            void api.patch('/guc-futures/me/mug', { onboardingCompleted: true }).catch(() => {});
+          }
+        }
+        setMugProfile({
+          mug: profile.mug,
+          onboardingCompleted: profile.onboardingCompleted || previouslyCompleted,
+        });
         setOpportunities(oppRes.data?.data ?? []);
         setEvidence(evidenceRes.data?.data ?? []);
         setAcademicEvidence(evidenceMapRes.data?.data ?? []);
@@ -1930,7 +2389,7 @@ export default function GucFuturesPage() {
       .catch(() => mounted && setError('GUC Futures is unavailable right now. Please try again.'))
       .finally(() => mounted && setLoading(false));
     return () => { mounted = false; };
-  }, []);
+  }, [accountId]);
 
   async function refreshDerivedViews() {
     try {
@@ -1980,7 +2439,7 @@ export default function GucFuturesPage() {
     setTrackingId(opportunity.id);
     setError('');
     try {
-      const nextStatus = selectedStatus ?? (opportunity.trackingStatus ? 'PREPARING' : 'INTERESTED');
+      const nextStatus = selectedStatus === undefined ? 'INTERESTED' : selectedStatus;
       await api.put('/guc-futures/me/opportunity-tracking', { opportunityId: opportunity.id, status: nextStatus });
       setOpportunities((items) => items.map((item) => item.id === opportunity.id ? { ...item, trackingStatus: nextStatus } : item));
     } catch {
@@ -2001,18 +2460,21 @@ export default function GucFuturesPage() {
         sourceUrl: payload.sourceUrl || null,
         competencyKeys: (payload.competencyKeys ?? '').split(',').map((key) => key.trim()).filter(Boolean),
       };
+      let savedItem = null;
       if (editId) {
         const response = await api.patch(`/guc-futures/me/evidence/${editId}`, body);
-        setEvidence((items) => items.map((item) => (item.id === editId ? response.data.data : item)));
+        savedItem = response.data.data;
+        setEvidence((items) => items.map((item) => (item.id === editId ? savedItem : item)));
       } else {
         const response = await api.post('/guc-futures/me/evidence', body);
-        setEvidence((items) => [response.data.data, ...items]);
+        savedItem = response.data.data;
+        setEvidence((items) => [savedItem, ...items]);
       }
       await refreshDerivedViews();
-      return true;
+      return savedItem ?? true;
     } catch {
       setError('Your evidence could not be saved. Check the details and try again.');
-      return false;
+      return null;
     } finally {
       setEvidenceSubmitting(false);
     }
@@ -2020,11 +2482,29 @@ export default function GucFuturesPage() {
 
   async function submitEvidence(event) {
     event.preventDefault();
+    const wasEditing = Boolean(editingEvidenceId);
+    const savedTitle = evidenceForm.title.trim();
     const saved = await saveEvidencePayload(evidenceForm, editingEvidenceId);
     if (saved) {
+      setEvidenceJustSaved(true);
+      await new Promise((resolve) => window.setTimeout(resolve, 550));
+      setEvidenceJustSaved(false);
       setEvidenceForm(emptyEvidenceForm);
       setEditingEvidenceId(null);
       setShowEvidenceForm(false);
+      if (saved?.id) {
+        setJustPlacedId(saved.id);
+        window.setTimeout(() => {
+          setJustPlacedId((current) => (current === saved.id ? null : current));
+        }, 2200);
+      }
+      const notice = wasEditing
+        ? `Updated "${savedTitle}" on your shelf`
+        : `Placed "${savedTitle}" on your shelf`;
+      setShelfNotice(notice);
+      window.setTimeout(() => {
+        setShelfNotice((current) => (current === notice ? '' : current));
+      }, 3200);
     }
   }
 
@@ -2073,36 +2553,77 @@ export default function GucFuturesPage() {
     }
   }
 
-  function finishOnboarding() {
-    window.localStorage.setItem(onboardingKey, 'complete');
-    setShowOnboarding(false);
+  async function saveMug(mug, completeOnboarding = false) {
+    setSavingMug(true);
+    setMugNotice('');
+    setError('');
+    try {
+      const { data } = await api.patch('/guc-futures/me/mug', {
+        ...(mug ? { mug } : {}),
+        ...(completeOnboarding ? { onboardingCompleted: true } : {}),
+      });
+      setMugProfile({
+        mug: data.data.mug,
+        onboardingCompleted: data.data.onboardingCompleted,
+      });
+      if (completeOnboarding) navigate('/student/guc-futures/menu', { replace: true });
+      else setMugNotice('Your mug was saved.');
+    } catch {
+      setError('Your mug settings could not be saved. Please try again.');
+    } finally {
+      setSavingMug(false);
+    }
   }
 
   const savedPathways = useMemo(() => pathways.filter((p) => savedPathwayIds.has(p.id)), [pathways, savedPathwayIds]);
   const caféView = location.pathname.split('/').filter(Boolean).at(-1);
-  const hub = location.pathname === '/student/guc-futures';
+  const errorBanner = error ? <p role="alert" className="mx-auto mt-3 max-w-5xl border-2 border-rose-700 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-800">{error}</p> : null;
 
-  if (showOnboarding) {
+  if (['guc-futures', 'hot-chocolate', 'mug'].includes(caféView) && !mugProfile) {
+    return loading ? <p role="status" className="p-6 text-sm">Opening GUC Futures…</p> : errorBanner;
+  }
+
+  if (caféView === 'hot-chocolate' && mugProfile.onboardingCompleted) {
+    return <Navigate to="/student/guc-futures/mug" replace />;
+  }
+
+  if ((caféView === 'guc-futures' || caféView === 'hot-chocolate') && !mugProfile.onboardingCompleted) {
     return (
-      <FutureHotChocolateOnboarding
-        onComplete={finishOnboarding}
-        preferences={preferences}
-        setPreferences={setPreferences}
-        onSavePreferences={savePreferences}
-        onAddEvidence={(payload) => saveEvidencePayload(payload, null)}
-        evidenceSubmitting={evidenceSubmitting}
-        academicEvidence={academicEvidence}
-        pathways={pathways}
-        savedPathwayIds={savedPathwayIds}
-        savingPathwayId={savingId}
-        onTogglePathway={toggleSaved}
-      />
+      <>
+        {errorBanner}
+        <FutureHotChocolateOnboarding
+          onComplete={(mug) => saveMug(mug, true)}
+          mug={mugProfile.mug}
+          savingMug={savingMug}
+          preferences={preferences}
+          setPreferences={setPreferences}
+          onSavePreferences={savePreferences}
+          onAddEvidence={(payload) => saveEvidencePayload(payload, null)}
+          evidenceSubmitting={evidenceSubmitting}
+          academicEvidence={academicEvidence}
+          pathways={pathways}
+          savedPathwayIds={savedPathwayIds}
+          savingPathwayId={savingId}
+          onTogglePathway={toggleSaved}
+        />
+      </>
     );
   }
 
-  const errorBanner = error ? <p role="alert" className="mx-auto mt-3 max-w-5xl border-2 border-rose-700 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-800">{error}</p> : null;
+  if (caféView === 'mug') {
+    return (
+      <section data-guc-futures-pixel className="mx-auto max-w-4xl px-4 py-6">
+        <Link to="/student/guc-futures/menu" className="font-bold text-[#503625] underline">← Café Menu</Link>
+        <h1 className="mt-4 text-center">Edit My Mug</h1>
+        <p className="gf-readable-font text-center text-[#503625]">Give your hot chocolate mug a name and pick a design.</p>
+        {errorBanner}
+        {mugNotice && <p role="status" className="gf-readable-font mt-3 text-center font-bold text-[#506047]">{mugNotice}</p>}
+        <FutureMugForm mug={mugProfile.mug} busy={savingMug} onSave={saveMug} />
+      </section>
+    );
+  }
 
-  if (caféView === 'menu') {
+  if (caféView === 'guc-futures' || caféView === 'menu') {
     return (
       <>
         {errorBanner}
@@ -2111,13 +2632,14 @@ export default function GucFuturesPage() {
           pathways={pathways}
           academicEvidence={academicEvidence}
           evidence={evidence}
+          onboardingCompleted={mugProfile?.onboardingCompleted}
           onNavigate={(to) => navigate(to)}
         />
       </>
     );
   }
 
-  if (hub || !['pathways', 'opportunities', 'scad', 'postgrad', 'shelf', 'counter', 'order'].includes(caféView)) {
+  if (!['pathways', 'opportunities', 'scad', 'postgrad', 'shelf', 'counter', 'order'].includes(caféView)) {
     return (
       <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] w-full">
         {errorBanner}
@@ -2247,17 +2769,20 @@ export default function GucFuturesPage() {
         <EvidenceShelf
           evidence={evidence}
           loading={loading}
-          onOpenAdd={() => { setEditingEvidenceId(null); setEvidenceForm(emptyEvidenceForm); setShowEvidenceForm(true); }}
+          onOpenAdd={() => { setEditingEvidenceId(null); setEvidenceForm(emptyEvidenceForm); setEvidenceJustSaved(false); setShowEvidenceForm(true); }}
           onOpenEdit={openEditEvidence}
           onRetire={retireEvidence}
           onBack={() => navigate('/student/guc-futures/menu')}
           busy={evidenceSubmitting}
+          justSaved={evidenceJustSaved}
+          justPlacedId={justPlacedId}
+          shelfNotice={shelfNotice}
           showForm={showEvidenceForm}
           editingId={editingEvidenceId}
           form={evidenceForm}
           setForm={setEvidenceForm}
           onSubmit={submitEvidence}
-          onCloseForm={() => { setShowEvidenceForm(false); setEditingEvidenceId(null); }}
+          onCloseForm={() => { setShowEvidenceForm(false); setEditingEvidenceId(null); setEvidenceJustSaved(false); }}
         />
       </>
     );

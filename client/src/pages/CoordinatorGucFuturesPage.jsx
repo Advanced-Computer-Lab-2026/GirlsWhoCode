@@ -1,50 +1,36 @@
+import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
+import { Button } from "@/components/ui/button.jsx";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
-  Award,
   BookOpenCheck,
   CheckCircle2,
   Compass,
   LayoutGrid,
+  ListChecks,
   Link2,
   LoaderCircle,
-  Lock,
   Plus,
   RefreshCw,
   Search,
-  Coffee,
   Trash2,
   X,
 } from 'lucide-react';
 import api from '../lib/api.js';
+import { PathwayCoverage } from '../features/guc-futures/PathwayCoverage.jsx';
 import { StaffConfirmModal } from '../features/guc-futures/StaffConfirmModal.jsx';
 import { StaffSlideOver } from '../features/guc-futures/StaffSlideOver.jsx';
-
-const MILESTONE_TYPES = [
-  ['BACHELOR_PROJECT', 'Assigned Bachelor Project'],
-  ['ACCEPTED_GRADUATION_PLAN', 'Accepted Graduation Plan'],
-  ['EXIT_EXAM_APPROVED', 'Approved Exit Exam'],
-  ['SEMESTER_STANDING', 'Good Academic Standing'],
-];
-
-const MILESTONE_META = {
-  BACHELOR_PROJECT: { label: 'Assigned Bachelor Project', accent: 'border-l-[#c96436]', badge: 'bg-[#c96436] text-[#fffaf0]' },
-  ACCEPTED_GRADUATION_PLAN: { label: 'Accepted Graduation Plan', accent: 'border-l-[#5d7357]', badge: 'bg-[#5d7357] text-[#fffaf0]' },
-  EXIT_EXAM_APPROVED: { label: 'Approved Exit Exam', accent: 'border-l-[#4e7a74]', badge: 'bg-[#4e7a74] text-[#fffaf0]' },
-  SEMESTER_STANDING: { label: 'Good Academic Standing', accent: 'border-l-[#dfa644]', badge: 'bg-[#dfa644] text-[#2c1c10]' },
-};
 
 const readableKey = (key) => String(key ?? '').replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 export default function CoordinatorGucFuturesPage() {
-  const [section, setSection] = useState('overview'); // overview | courses | milestones | electives
+  const [section, setSection] = useState('overview');
   const [data, setData] = useState({
     courses: [],
     competencies: [],
     allCompetencies: [],
     mappings: [],
-    milestoneMappings: [],
     publishedPathwayCount: 0,
   });
   const [electiveContext, setElectiveContext] = useState({ students: [], pathways: [], upcomingTerms: [] });
@@ -54,7 +40,6 @@ export default function CoordinatorGucFuturesPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  // Slide-over drawer ('course' | 'milestone' | null)
   const [drawer, setDrawer] = useState(null);
 
   // Course Mapping list filters & pagination
@@ -62,23 +47,14 @@ export default function CoordinatorGucFuturesPage() {
   const [listFacultyFilter, setListFacultyFilter] = useState('ALL');
   const [listSearch, setListSearch] = useState('');
   const [coursePage, setCoursePage] = useState(1);
+  const [coverageFaculty, setCoverageFaculty] = useState('ALL');
+  const [coveragePathwayId, setCoveragePathwayId] = useState('');
 
   // Course Mapping modal state
   const [drawerFacultyFilter, setDrawerFacultyFilter] = useState('ALL');
   const [drawerCourseSearch, setDrawerCourseSearch] = useState('');
   const [selectedCourseId, setSelectedCourseId] = useState('');
   const [selectedCompetencyKey, setSelectedCompetencyKey] = useState('');
-
-  // Milestone Mapping state & pagination
-  const MILESTONE_PAGE_SIZE = 4;
-  const [milestoneFacultyFilter, setMilestoneFacultyFilter] = useState('ALL');
-  const [milestonePage, setMilestonePage] = useState(1);
-  const [milestoneForm, setMilestoneForm] = useState({
-    milestoneType: 'BACHELOR_PROJECT',
-    label: 'Assigned Bachelor Project',
-    faculty: 'ALL',
-    competencyKey: '',
-  });
 
   // Elective Relevance Inspector state (Req 219)
   const [studentSearch, setStudentSearch] = useState('');
@@ -95,7 +71,6 @@ export default function CoordinatorGucFuturesPage() {
       competencies: [],
       allCompetencies: [],
       mappings: [],
-      milestoneMappings: [],
       publishedPathwayCount: 0,
     };
     const ctx = contextRes.data?.data ?? { students: [], pathways: [], upcomingTerms: [] };
@@ -104,10 +79,6 @@ export default function CoordinatorGucFuturesPage() {
     setSelectedCourseId((current) => current || result.courses[0]?.id || '');
     const activeCompetency = (key) => result.competencies.some((item) => item.key === key) ? key : (result.competencies[0]?.key ?? '');
     setSelectedCompetencyKey(activeCompetency);
-    setMilestoneForm((current) => ({
-      ...current,
-      competencyKey: activeCompetency(current.competencyKey),
-    }));
     setGuidanceQuery((current) => ({
       studentId: current.studentId || ctx.students[0]?.id || '',
       pathwayId: ctx.pathways.some((pathway) => pathway.id === current.pathwayId) ? current.pathwayId : (ctx.pathways[0]?.id ?? ''),
@@ -148,11 +119,8 @@ export default function CoordinatorGucFuturesPage() {
     for (const course of data.courses ?? []) {
       for (const fac of course.faculties ?? []) set.add(fac);
     }
-    for (const m of data.milestoneMappings ?? []) {
-      if (m.faculty && m.faculty !== 'ALL') set.add(m.faculty);
-    }
     return ['ALL', ...[...set].sort()];
-  }, [data.courses, data.milestoneMappings]);
+  }, [data.courses]);
 
   const competencyLabelByKey = useMemo(() => {
     const map = new Map();
@@ -193,18 +161,6 @@ export default function CoordinatorGucFuturesPage() {
     return filteredCourseMappings.slice(start, start + COURSE_PAGE_SIZE);
   }, [filteredCourseMappings, safeCoursePage]);
 
-  const filteredMilestones = useMemo(() => {
-    if (milestoneFacultyFilter === 'ALL') return data.milestoneMappings ?? [];
-    return (data.milestoneMappings ?? []).filter((m) => m.faculty === milestoneFacultyFilter);
-  }, [data.milestoneMappings, milestoneFacultyFilter]);
-
-  const totalMilestonePages = Math.max(1, Math.ceil(filteredMilestones.length / MILESTONE_PAGE_SIZE));
-  const safeMilestonePage = Math.min(milestonePage, totalMilestonePages);
-  const pagedMilestones = useMemo(() => {
-    const start = (safeMilestonePage - 1) * MILESTONE_PAGE_SIZE;
-    return filteredMilestones.slice(start, start + MILESTONE_PAGE_SIZE);
-  }, [filteredMilestones, safeMilestonePage]);
-
   const filteredStudents = useMemo(() => {
     const q = studentSearch.trim().toLowerCase();
     const list = electiveContext.students ?? [];
@@ -213,8 +169,8 @@ export default function CoordinatorGucFuturesPage() {
   }, [electiveContext.students, studentSearch]);
 
   const selectedCourse = useMemo(
-    () => (data.courses ?? []).find((c) => c.id === selectedCourseId) ?? null,
-    [data.courses, selectedCourseId],
+    () => drawerCourses.find((c) => c.id === selectedCourseId) ?? null,
+    [drawerCourses, selectedCourseId],
   );
 
   const selectedCourseExistingSkills = useMemo(() => {
@@ -229,11 +185,6 @@ export default function CoordinatorGucFuturesPage() {
     [data.competencies, selectedCompetencyKey],
   );
 
-  const selectedMilestoneComp = useMemo(
-    () => (data.competencies ?? []).find((c) => c.key === milestoneForm.competencyKey) ?? null,
-    [data.competencies, milestoneForm.competencyKey],
-  );
-
   const selectedStudent = useMemo(
     () => (electiveContext.students ?? []).find((s) => s.id === guidanceQuery.studentId) ?? null,
     [electiveContext.students, guidanceQuery.studentId],
@@ -245,32 +196,22 @@ export default function CoordinatorGucFuturesPage() {
   );
 
   const retiredMappingCount = useMemo(
-    () => (data.mappings ?? []).filter((m) => m.competencyRetired).length
-      + (data.milestoneMappings ?? []).filter((m) => m.competencyRetired).length,
-    [data.mappings, data.milestoneMappings],
+    () => (data.mappings ?? []).filter((m) => m.competencyRetired).length,
+    [data.mappings],
   );
 
-  function openCourseDrawer() {
+  function openCourseDrawer(competencyKey, faculty = 'ALL') {
     setError('');
     setDrawerCourseSearch('');
-    setDrawerFacultyFilter('ALL');
-    if (!selectedCourseId && data.courses[0]) setSelectedCourseId(data.courses[0].id);
-    if (!selectedCompetencyKey && data.competencies[0]) setSelectedCompetencyKey(data.competencies[0].key);
+    setDrawerFacultyFilter(faculty);
+    setSelectedCourseId(competencyKey ? '' : selectedCourseId || data.courses[0]?.id || '');
+    setSelectedCompetencyKey(competencyKey || selectedCompetencyKey || data.competencies[0]?.key || '');
     setDrawer('course');
-  }
-
-  function openMilestoneDrawer() {
-    setError('');
-    setMilestoneForm((current) => ({
-      ...current,
-      competencyKey: current.competencyKey || data.competencies[0]?.key || '',
-    }));
-    setDrawer('milestone');
   }
 
   async function submitCourseMapping(event) {
     event.preventDefault();
-    if (!selectedCourseId || !selectedCompetencyKey) return;
+    if (!selectedCourse || !selectedActiveComp) return;
     setSaving(true);
     setError('');
     setNotice('');
@@ -325,57 +266,6 @@ export default function CoordinatorGucFuturesPage() {
     });
   }
 
-  async function submitMilestoneMapping(event) {
-    event.preventDefault();
-    setSaving(true);
-    setError('');
-    setNotice('');
-    try {
-      const response = await api.post('/guc-futures/coordinator/milestone-mappings', milestoneForm);
-      const outcome = response.data?.data?.outcome;
-      if (outcome === 'alreadyActive') {
-        setNotice(`${milestoneForm.label} (${milestoneForm.faculty}) is already mapped to ${milestoneForm.competencyKey}.`);
-      } else if (outcome === 'reactivated') {
-        setNotice(`Reactivated milestone mapping: ${milestoneForm.label} → ${milestoneForm.competencyKey}.`);
-      } else {
-        setNotice(`Mapped ${milestoneForm.label} (${milestoneForm.faculty}) → ${milestoneForm.competencyKey}.`);
-      }
-      setDrawer(null);
-      await load();
-    } catch (requestError) {
-      setError(requestError.response?.data?.error?.message ?? 'Could not save this milestone mapping.');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function requestRetireMilestoneMapping(map) {
-    setConfirmState({
-      title: `Retire ${map.label} → ${map.competencyKey}?`,
-      description: `Removes this milestone mapping for ${map.faculty === 'ALL' ? 'all faculties' : map.faculty} from GUC Futures evidence calculations.`,
-      consequences: [
-        'Student graduation plans, bachelor projects, and exit exam records are never altered.',
-        'You can reactivate this mapping later if needed.',
-      ],
-      confirmLabel: 'Retire milestone map',
-      tone: 'warning',
-      action: async () => {
-        setBusyId(map.id);
-        setError('');
-        setNotice('');
-        try {
-          await api.patch(`/guc-futures/coordinator/milestone-mappings/${map.id}/retire`, {});
-          setNotice(`Retired milestone mapping ${map.label} → ${map.competencyKey}.`);
-          await load();
-        } catch {
-          setError('Could not retire this milestone mapping.');
-        } finally {
-          setBusyId('');
-        }
-      },
-    });
-  }
-
   async function inspectElectiveRelevance(event) {
     event.preventDefault();
     if (!guidanceQuery.studentId || !guidanceQuery.pathwayId || !guidanceQuery.termId) return;
@@ -402,7 +292,7 @@ export default function CoordinatorGucFuturesPage() {
   const navItems = [
     { id: 'overview', label: 'Overview', icon: LayoutGrid },
     { id: 'courses', label: 'Course Mappings', icon: Link2, count: data.mappings.length },
-    { id: 'milestones', label: 'Academic Milestones', icon: Award, count: data.milestoneMappings.length },
+    { id: 'coverage', label: 'Pathway Coverage', icon: ListChecks },
     { id: 'electives', label: 'Elective Relevance', icon: Compass },
   ];
 
@@ -412,39 +302,17 @@ export default function CoordinatorGucFuturesPage() {
 
   return (
     <main data-guc-futures-staff>
-      {/* Card 1: Warm Sage Header & Metadata Boundary */}
-      <section className="gfs-frame overflow-hidden">
-        <header className="gfs-desk-header flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#5b3d2e] px-5 py-4 sm:px-6">
-          <div>
-            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#f6deb0]">
-              <Coffee size={13} aria-hidden="true" /> GUC Futures · Coordinator
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#fffaf0]">
-              Curriculum &amp; Elective Desk
-            </h1>
-            <p className="mt-0.5 text-xs text-[#f2e2d2] sm:text-sm">
-              Map faculty courses and academic milestones to pathway skills, and inspect eligible elective alignment.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={load}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 border-2 border-[#76513d] bg-[#fffaf0] px-3.5 py-1.5 text-xs font-bold text-[#322118] shadow-[2px_2px_0_#322118] transition hover:bg-[#f2ca7e] disabled:opacity-60"
-          >
+      <AdvisorPageHeader
+        eyebrow="GUC Futures · Coordinator"
+        title="Curriculum &amp; Elective Desk"
+        description="Map skills taught or assessed in faculty courses and see how eligible electives support pathways."
+        action={
+          <Button type="button" variant="outline" onClick={load} disabled={loading}>
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
-          </button>
-        </header>
+          </Button>
+        }
+      />
 
-        <div className="gfs-desk-note flex items-start gap-2.5 px-5 py-3 text-xs font-semibold sm:px-6">
-          <Lock size={14} className="mt-0.5 shrink-0" />
-          <p>
-            <strong>Metadata &amp; read-only guidance only:</strong> GUC Futures never changes official course catalogue records, prerequisites, course eligibility rules, or student schedules.
-          </p>
-        </div>
-      </section>
-
-      {/* Card 2: Warm Wood Navigation & Workspace */}
       <section className="gfs-workspace gfs-frame overflow-hidden">
         {/* Warm Wood Tab Bar */}
         <nav
@@ -496,7 +364,7 @@ export default function CoordinatorGucFuturesPage() {
           )}
 
           {/* ===============================================================
-              OVERVIEW HUB (3 Calm Color-Coded Station Cards)
+              OVERVIEW
              =============================================================== */}
           {section === 'overview' && (
             <div className="space-y-4">
@@ -514,7 +382,7 @@ export default function CoordinatorGucFuturesPage() {
                 </div>
               )}
 
-              <div className="gfs-station-grid grid gap-4 md:grid-cols-3">
+              <div className="gfs-station-grid grid gap-4 lg:grid-cols-3">
                 {/* Station 1: Course Mappings */}
                 <article className="gfs-station-card flex flex-col justify-between border-l-[5px] border-l-[#5d7357] p-4 sm:p-5">
                   <div>
@@ -535,39 +403,30 @@ export default function CoordinatorGucFuturesPage() {
                     <button type="button" onClick={() => setSection('courses')} className="gfs-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
                       Open Mappings <ArrowRight size={13} />
                     </button>
-                    <button type="button" onClick={openCourseDrawer} className="gfs-btn-secondary inline-flex items-center gap-1 px-2.5 py-1.5 text-xs">
+                    <button type="button" onClick={() => openCourseDrawer()} className="gfs-btn-secondary inline-flex items-center gap-1 px-2.5 py-1.5 text-xs">
                       <Plus size={13} /> Map Course
                     </button>
                   </div>
                 </article>
 
-                {/* Station 2: Academic Milestones */}
                 <article className="gfs-station-card flex flex-col justify-between border-l-[5px] border-l-[#c96436] p-4 sm:p-5">
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#b5552b]">
-                        <Award size={14} /> Institutional Milestones
-                      </span>
-                      <span className="bg-[#c96436] px-2 py-0.5 text-[11px] font-bold text-[#fffaf0]">
-                        {data.milestoneMappings.length} active
-                      </span>
-                    </div>
-                    <h2 className="mt-2 text-lg font-bold text-[#322118]">Academic Milestones</h2>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8d472a]">
+                      <ListChecks size={14} aria-hidden="true" /> Curriculum Review
+                    </span>
+                    <h2 className="mt-2 text-lg font-bold text-[#322118]">Pathway Coverage</h2>
                     <p className="mt-1 text-xs leading-5 text-[#543b2e]">
-                      Connect Bachelor Projects, accepted graduation plans, approved exit exams, and good standing to pathway skills.
+                      See which pathway skills have mapped courses in your faculty and where a mapping may be missing.
                     </p>
                   </div>
-                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-dashed border-[#c9b496] pt-3">
-                    <button type="button" onClick={() => setSection('milestones')} className="gfs-btn-terracotta inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
-                      Open Milestones <ArrowRight size={13} />
-                    </button>
-                    <button type="button" onClick={openMilestoneDrawer} className="gfs-btn-secondary inline-flex items-center gap-1 px-2.5 py-1.5 text-xs">
-                      <Plus size={13} /> Map Milestone
+                  <div className="mt-4 border-t border-dashed border-[#c9b496] pt-3">
+                    <button type="button" onClick={() => setSection('coverage')} className="gfs-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
+                      Review Coverage <ArrowRight size={13} />
                     </button>
                   </div>
                 </article>
 
-                {/* Station 3: Elective Relevance */}
+                {/* Elective Relevance */}
                 <article className="gfs-station-card flex flex-col justify-between border-l-[5px] border-l-[#4e7a74] p-4 sm:p-5">
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -626,7 +485,7 @@ export default function CoordinatorGucFuturesPage() {
                       className="w-full py-1.5 pl-8 pr-3 text-xs"
                     />
                   </div>
-                  <button type="button" onClick={openCourseDrawer} className="gfs-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
+                  <button type="button" onClick={() => openCourseDrawer()} className="gfs-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
                     <Plus size={14} /> Map Course
                   </button>
                 </div>
@@ -642,7 +501,7 @@ export default function CoordinatorGucFuturesPage() {
                   <p className="text-sm font-bold text-[#322118]">
                     {data.mappings.length === 0 ? 'No course-to-competency mappings exist yet.' : 'No active mappings match your filter.'}
                   </p>
-                  <button type="button" onClick={openCourseDrawer} className="gfs-btn-primary mt-3 inline-flex items-center gap-1.5 px-4 py-1.5 text-xs">
+                  <button type="button" onClick={() => openCourseDrawer()} className="gfs-btn-primary mt-3 inline-flex items-center gap-1.5 px-4 py-1.5 text-xs">
                     <Plus size={14} /> Map your first course
                   </button>
                 </div>
@@ -742,126 +601,23 @@ export default function CoordinatorGucFuturesPage() {
             </div>
           )}
 
-          {/* ===============================================================
-              SECTION 2: ACADEMIC MILESTONE MAPPINGS (Req 201)
-             =============================================================== */}
-          {section === 'milestones' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#d6c2a5] pb-3.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {faculties.map((fac) => (
-                    <button
-                      key={fac}
-                      type="button"
-                      onClick={() => { setMilestoneFacultyFilter(fac); setMilestonePage(1); }}
-                      className={`border-2 px-2.5 py-1 text-xs font-bold transition ${
-                        milestoneFacultyFilter === fac
-                          ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
-                          : 'border-[#c9b496] bg-[#fffdf7] text-[#543b2e] hover:border-[#8b5e43]'
-                      }`}
-                    >
-                      {fac === 'ALL' ? 'All Faculties' : fac}
-                    </button>
-                  ))}
-                </div>
-                <button type="button" onClick={openMilestoneDrawer} className="gfs-btn-terracotta inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
-                  <Plus size={14} /> Map Milestone
-                </button>
-              </div>
-
-              {loading ? (
-                <div className="h-24 animate-pulse border-2 border-[#d6c2a5] bg-[#fffdf7]" />
-              ) : filteredMilestones.length === 0 ? (
-                <div className="border-2 border-dashed border-[#c9b496] bg-[#fffdf7] px-6 py-10 text-center">
-                  <p className="text-sm font-bold text-[#322118]">No academic milestone mappings exist for this scope yet.</p>
-                  <button type="button" onClick={openMilestoneDrawer} className="gfs-btn-terracotta mt-3 inline-flex items-center gap-1.5 px-4 py-1.5 text-xs">
-                    <Plus size={14} /> Map an academic milestone
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {pagedMilestones.map((map) => {
-                      const meta = MILESTONE_META[map.milestoneType] ?? MILESTONE_META.BACHELOR_PROJECT;
-                      const isBusy = busyId === map.id;
-                      return (
-                        <article key={map.id} className={`gfs-inner-card flex flex-col justify-between border-l-[5px] ${meta.accent} p-4`}>
-                          <div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${meta.badge}`}>
-                                {meta.label}
-                              </span>
-                              <span className="text-xs font-bold text-[#6d5446]">
-                                {map.faculty === 'ALL' ? 'All Faculties' : map.faculty}
-                              </span>
-                            </div>
-                            <h3 className="mt-2 text-base font-bold text-[#322118]">{map.label}</h3>
-                            <p title={map.competencyKey} className="mt-1.5 text-xs text-[#3b605b]">
-                              <span className="font-bold uppercase tracking-wider text-[#7c513b]">Skill: </span>
-                              <span className="font-bold">{map.competencyLabel || readableKey(map.competencyKey)}</span>
-                              {map.competencyRetired && (
-                                <span className="ml-1.5 bg-[#dfa644] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#2c1c10]">
-                                  Retired
-                                </span>
-                              )}
-                            </p>
-                            {map.pathways?.length > 0 && (
-                              <p className="mt-1.5 text-xs text-[#6d5446]">
-                                Feeds: <span className="font-semibold text-[#4a3226]">{map.pathways.slice(0, 3).map((p) => p.title).join(', ')}</span>
-                              </p>
-                            )}
-                          </div>
-                          <div className="mt-3 flex items-center justify-end border-t border-dashed border-[#c9b496] pt-2.5">
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => requestRetireMilestoneMapping(map)}
-                              className="inline-flex items-center gap-1 text-xs font-bold text-[#b35450] hover:underline disabled:opacity-50"
-                            >
-                              <Trash2 size={12} /> Retire mapping
-                            </button>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-
-                  {totalMilestonePages > 1 && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#d6c2a5] pt-3">
-                      <p className="text-xs font-semibold text-[#6d5446]">
-                        Showing {(safeMilestonePage - 1) * MILESTONE_PAGE_SIZE + 1}–{Math.min(safeMilestonePage * MILESTONE_PAGE_SIZE, filteredMilestones.length)} of {filteredMilestones.length} milestones
-                      </p>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={safeMilestonePage <= 1}
-                          onClick={() => setMilestonePage(safeMilestonePage - 1)}
-                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
-                        >
-                          Previous
-                        </button>
-                        <span className="px-2 text-xs font-bold text-[#322118]">
-                          Page {safeMilestonePage} of {totalMilestonePages}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={safeMilestonePage >= totalMilestonePages}
-                          onClick={() => setMilestonePage(safeMilestonePage + 1)}
-                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
-                        >
-                          Next
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+          {section === 'coverage' && (
+            <PathwayCoverage
+              faculties={faculties}
+              faculty={faculties.includes(coverageFaculty) ? coverageFaculty : 'ALL'}
+              onFacultyChange={setCoverageFaculty}
+              pathways={electiveContext.pathways}
+              pathwayId={coveragePathwayId}
+              onPathwayChange={setCoveragePathwayId}
+              competencies={data.competencies}
+              allCompetencies={data.allCompetencies}
+              mappings={data.mappings}
+              loading={loading}
+              onMapSkill={openCourseDrawer}
+            />
           )}
 
-          {/* ===============================================================
-              SECTION 3: ELIGIBLE ELECTIVE RELEVANCE INSPECTOR (Req 219)
-             =============================================================== */}
+          {/* Elective relevance inspector (Req 219) */}
           {section === 'electives' && (
             <div className="space-y-4">
               <form onSubmit={inspectElectiveRelevance} className="border-2 border-[#8b5e43]/60 bg-[#fffdf7] p-4 shadow-[3px_3px_0_rgba(109,68,50,0.14)]">
@@ -1021,7 +777,7 @@ export default function CoordinatorGucFuturesPage() {
                             : `None of the student’s ${guidanceResult.totalEligibleElectives} eligible elective(s) are currently mapped to “${guidanceResult.pathway.title}”.`}
                         </p>
                         {(guidanceResult.totalEligibleElectives ?? 0) > 0 && (
-                          <button type="button" onClick={openCourseDrawer} className="gfs-btn-primary mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
+                          <button type="button" onClick={() => openCourseDrawer()} className="gfs-btn-primary mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
                             <Plus size={13} /> Map a faculty elective to this pathway’s skills
                           </button>
                         )}
@@ -1055,7 +811,7 @@ export default function CoordinatorGucFuturesPage() {
         error={error}
         mode="modal"
         title="Map Course to Competency"
-        subtitle="Adds GUC Futures metadata only — never changes catalogue, prerequisites, or official eligibility."
+        subtitle="Choose a skill assessed in this course or its project. Students see the course as evidence after completing it."
         onClose={() => setDrawer(null)}
       >
         <form onSubmit={submitCourseMapping} className="space-y-4">
@@ -1106,18 +862,21 @@ export default function CoordinatorGucFuturesPage() {
             <select
               required
               aria-label="Select catalogue course"
-              value={selectedCourseId}
+              value={selectedCourse?.id ?? ''}
               onChange={(e) => setSelectedCourseId(e.target.value)}
               className="w-full px-3 py-2 text-sm font-normal"
             >
               {drawerCourses.length === 0 ? (
                 <option value="" disabled>No courses match “{drawerCourseSearch}”</option>
               ) : (
-                drawerCourses.map((course) => (
-                  <option key={course.id} value={course.id}>
-                    {course.courseCode} — {course.name}{course.courseType ? ` (${course.courseType.toLowerCase()})` : ''}
-                  </option>
-                ))
+                <>
+                  <option value="" disabled>Select a course</option>
+                  {drawerCourses.map((course) => (
+                    <option key={course.id} value={course.id}>
+                      {course.courseCode} — {course.name}{course.courseType ? ` (${course.courseType.toLowerCase()})` : ''}
+                    </option>
+                  ))}
+                </>
               )}
             </select>
 
@@ -1158,97 +917,9 @@ export default function CoordinatorGucFuturesPage() {
 
           <div className="flex justify-end gap-2 border-t-2 border-[#d6c2a5] pt-4">
             <button type="button" onClick={() => setDrawer(null)} className="gfs-btn-secondary px-4 py-1.5 text-xs">Cancel</button>
-            <button type="submit" disabled={saving || !selectedCourseId || !selectedCompetencyKey} className="gfs-btn-primary inline-flex items-center gap-1.5 px-5 py-1.5 text-xs disabled:opacity-50">
+            <button type="submit" disabled={saving || !selectedCourse || !selectedActiveComp} className="gfs-btn-primary inline-flex items-center gap-1.5 px-5 py-1.5 text-xs disabled:opacity-50">
               {saving ? <LoaderCircle size={14} className="animate-spin" /> : null}
               Save Course Mapping
-            </button>
-          </div>
-        </form>
-      </StaffSlideOver>
-
-      {/* ===================================================================
-          MODAL 2: MAP ACADEMIC MILESTONE (Req 201)
-         =================================================================== */}
-      <StaffSlideOver
-        open={drawer === 'milestone'}
-        error={error}
-        mode="modal"
-        title="Map Academic Milestone"
-        subtitle="Connect approved institutional milestones to controlled GUC Futures pathway skills."
-        onClose={() => setDrawer(null)}
-      >
-        <form onSubmit={submitMilestoneMapping} className="space-y-4">
-          <label className="gfs-field-label">
-            1. Approved Milestone *
-            <select
-              value={milestoneForm.milestoneType}
-              onChange={(event) => {
-                const match = MILESTONE_TYPES.find(([code]) => code === event.target.value);
-                setMilestoneForm((current) => ({ ...current, milestoneType: event.target.value, label: match?.[1] ?? current.label }));
-              }}
-              className="mt-1 w-full px-3 py-2 text-sm font-normal"
-            >
-              {MILESTONE_TYPES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
-            </select>
-          </label>
-
-          <label className="gfs-field-label">
-            2. Display Label *
-            <input
-              type="text"
-              required
-              minLength={3}
-              maxLength={120}
-              value={milestoneForm.label}
-              onChange={(e) => setMilestoneForm((c) => ({ ...c, label: e.target.value }))}
-              className="mt-1 w-full px-3 py-2 text-sm font-normal"
-            />
-          </label>
-
-          <label className="gfs-field-label">
-            3. Faculty Scope *
-            <select
-              required
-              value={milestoneForm.faculty}
-              onChange={(e) => setMilestoneForm((c) => ({ ...c, faculty: e.target.value }))}
-              className="mt-1 w-full px-3 py-2 text-sm font-normal"
-            >
-              {faculties.map((fac) => (
-                <option key={fac} value={fac}>{fac === 'ALL' ? 'ALL (All GUC Faculties)' : fac}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className="gfs-field-label">
-            4. Controlled Pathway Skill *
-            <select
-              required
-              value={milestoneForm.competencyKey}
-              onChange={(e) => setMilestoneForm((c) => ({ ...c, competencyKey: e.target.value }))}
-              className="mt-1 w-full px-3 py-2 text-xs font-normal"
-            >
-              {data.competencies.map((comp) => (
-                <option key={comp.key} value={comp.key}>
-                  {comp.label} ({comp.pathways?.length ?? 0} pathway{(comp.pathways?.length ?? 0) === 1 ? '' : 's'})
-                </option>
-              ))}
-            </select>
-          </label>
-
-          {selectedMilestoneComp && (
-            <p className="border-l-[3px] border-l-[#c96436] bg-[#f8efe0] px-3 py-2 text-xs text-[#4a3226]">
-              <strong>{selectedMilestoneComp.label}</strong>
-              {selectedMilestoneComp.pathways?.length
-                ? ` — used by: ${selectedMilestoneComp.pathways.slice(0, 3).map((p) => p.title).join(', ')}${selectedMilestoneComp.pathways.length > 3 ? ` +${selectedMilestoneComp.pathways.length - 3} more` : ''}`
-                : ' — no published pathways currently require this skill yet.'}
-            </p>
-          )}
-
-          <div className="flex justify-end gap-2 border-t-2 border-[#d6c2a5] pt-4">
-            <button type="button" onClick={() => setDrawer(null)} className="gfs-btn-secondary px-4 py-1.5 text-xs">Cancel</button>
-            <button type="submit" disabled={saving || !milestoneForm.competencyKey} className="gfs-btn-terracotta inline-flex items-center gap-1.5 px-5 py-1.5 text-xs disabled:opacity-50">
-              {saving ? <LoaderCircle size={14} className="animate-spin" /> : null}
-              Save Milestone Mapping
             </button>
           </div>
         </form>

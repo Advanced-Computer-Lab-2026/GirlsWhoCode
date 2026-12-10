@@ -14,15 +14,16 @@ For a database named `guc_futures_demo` that already has synthetic SIS accounts 
 node --env-file=.env src/scripts/seedGucFuturesDemoProfiles.js NORMAL_NUMBER ADVISING_NUMBER
 ```
 
-The profile seed adds personal evidence, saved pathways, matching preferences and tracking examples. It leaves academic records, existing tracking statuses and existing sharing decisions intact. To show accepted-plan or assigned Bachelor Project evidence, select a synthetic advising account with those records and map the corresponding course or milestone from the coordinator workspace. To show deadline notices, use a test listing whose deadline is within three days, or archive a saved test listing as administrator. Verify the notification with its owner and check a different account receives no copy.
+The profile seed adds personal evidence, saved pathways, matching preferences and tracking examples. It leaves academic records, existing tracking statuses and existing sharing decisions intact. To show transcript-backed skills evidence, select a demo student with a completed course or capstone recorded on their transcript and map that specific course to a skill it assesses. To show deadline notices, use a test listing whose deadline is within three days, or archive a saved test listing as administrator. Verify the notification with its owner and check a different account receives no copy.
 
 | Story | Demo action and expected result |
 | --- | --- |
 | 199, 200 | Administrator edits a published pathway or opportunity. Refresh the student's guide or shortlist and confirm accepted edits display there. |
-| 201 | Coordinator maps a course or approved academic milestone to a competency. Refresh the student's skills and verify its source. |
+| 201 | As a coordinator, I can map a specific course or an assessed project recorded as a course to a competency so students can see which completed coursework supports their pathway skills. Map a course, refresh the student's skills, and verify the course name and code. |
+| Pathway Coverage | As a coordinator, I can review the courses mapped to each skill in a published pathway for a selected faculty. Open Pathway Coverage, choose a pathway and faculty, and confirm that a core course mapping, an elective-only mapping, and a skill with no mapping display distinct labels. Map a suitable course from a skill with no mapping and verify that the review updates after saving. |
 | 202, 206 | As each student type, save three pathways, compare them in the simulator, then remove one. Private saves stay private. |
 | 203 | Change the fields in Your Usual Order, reload, and verify ranking and workload use the saved preferences. |
-| 204 | Open Skills & Prep. Show completed and current course evidence, personal evidence, and accepted plan and Bachelor Project evidence where applicable. |
+| 204 | Open Skills & Prep. Show completed, mapped courses as academic evidence and personal evidence as self-reported. |
 | 205, 220 | Open a pathway guide and the preparation ticket. Show why an action was suggested and the preparation milestones across terms. |
 | 207, 218 | Use the opportunity filters. Open an eligible listing, one needing confirmation, and a hidden ineligible listing to show the reasons. |
 | 208 | Open the official source, change the personal tracking state, reload, then choose Not tracking. |

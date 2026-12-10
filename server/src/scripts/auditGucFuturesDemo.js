@@ -79,7 +79,6 @@ async function run() {
     publishedPathways: publishedIds.size,
     publishedOpportunities: catalog.opportunities.filter((item) => item.status === 'PUBLISHED').length,
     courseMappings: mappings.mappings.length,
-    milestoneMappings: mappings.milestoneMappings.length,
     upcomingTerms: context.upcomingTerms.length,
     privacySafeGroups: Array.isArray(insights) ? insights.length : Object.fromEntries(Object.entries(insights).map(([key, value]) => [key, value.length])),
     advisorsWithShares: shared.filter((items) => items.length).length,

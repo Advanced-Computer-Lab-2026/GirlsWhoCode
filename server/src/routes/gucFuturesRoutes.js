@@ -9,7 +9,6 @@ import {
   deleteFutureOpportunitySchema,
   createPersonalEvidenceSchema,
   createCourseCompetencyMapSchema,
-  createMilestoneCompetencyMapSchema,
   retireMappingSchema,
   createFutureCompetencySchema,
   updateFutureCompetencySchema,
@@ -37,8 +36,6 @@ import {
   createEvidence,
   createCourseMapping,
   retireCourseMapping,
-  createMilestoneMapping,
-  retireMilestoneMapping,
   createCompetency,
   updateCompetency,
   getMyFutureProfile,
@@ -94,8 +91,6 @@ router.patch('/me/evidence/:evidenceId', requireFeatureActors('normal_student', 
 router.get('/coordinator/course-mappings', requireFeatureActors('coordinator'), validateRequest(listFuturePathwaysSchema), listCourseMappings);
 router.post('/coordinator/course-mappings', requireFeatureActors('coordinator'), validateRequest(createCourseCompetencyMapSchema), createCourseMapping);
 router.patch('/coordinator/course-mappings/:mappingId/retire', requireFeatureActors('coordinator'), validateRequest(retireMappingSchema), retireCourseMapping);
-router.post('/coordinator/milestone-mappings', requireFeatureActors('coordinator'), validateRequest(createMilestoneCompetencyMapSchema), createMilestoneMapping);
-router.patch('/coordinator/milestone-mappings/:mappingId/retire', requireFeatureActors('coordinator'), validateRequest(retireMappingSchema), retireMilestoneMapping);
 router.get('/coordinator/elective-guidance-context', requireFeatureActors('coordinator'), validateRequest(listFuturePathwaysSchema), getCoordinatorElectiveContext);
 router.get('/coordinator/course-relevance', requireFeatureActors('coordinator'), validateRequest(advisorCourseRelevanceSchema), getCoordinatorCourseRelevance);
 

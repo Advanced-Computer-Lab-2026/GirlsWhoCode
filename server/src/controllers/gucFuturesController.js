@@ -7,8 +7,6 @@ import {
   createPersonalEvidence,
   createCourseCompetencyMap,
   retireCourseCompetencyMap,
-  createMilestoneCompetencyMap,
-  retireMilestoneCompetencyMap,
   createFutureCompetency,
   updateFutureCompetency,
   updateStudentOpportunityTracker,
@@ -212,22 +210,6 @@ export async function createCourseMapping(req, res, next) {
 
 export async function retireCourseMapping(req, res, next) {
   try { return res.json({ data: await retireCourseCompetencyMap({ mappingId: req.validated.params.mappingId }) }); }
-  catch (error) {
-    if (error.code === 'MAPPING_NOT_FOUND') return res.status(404).json({ error: { code: error.code, message: error.message } });
-    return next(error);
-  }
-}
-
-export async function createMilestoneMapping(req, res, next) {
-  try { return res.status(201).json({ data: await createMilestoneCompetencyMap({ ...req.validated.body, userId: req.user.id }) }); }
-  catch (error) {
-    if (error.code === 'FUTURE_COMPETENCY_NOT_FOUND') return res.status(400).json({ error: { code: error.code, message: error.message } });
-    return next(error);
-  }
-}
-
-export async function retireMilestoneMapping(req, res, next) {
-  try { return res.json({ data: await retireMilestoneCompetencyMap({ mappingId: req.validated.params.mappingId }) }); }
   catch (error) {
     if (error.code === 'MAPPING_NOT_FOUND') return res.status(404).json({ error: { code: error.code, message: error.message } });
     return next(error);

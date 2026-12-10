@@ -3,20 +3,14 @@ import assert from 'node:assert/strict';
 import {
   listCoordinatorCourseMappings,
   createCourseCompetencyMap,
-  createMilestoneCompetencyMap,
-  getAcademicEvidenceMap,
   getCoordinatorPathwayCourseRelevance,
 } from '../src/services/gucFuturesService.js';
 import { Course } from '../src/models/Course.js';
 import { CourseCompetencyMap } from '../src/models/CourseCompetencyMap.js';
-import { AcademicMilestoneCompetencyMap } from '../src/models/AcademicMilestoneCompetencyMap.js';
 import { FutureCompetency } from '../src/models/FutureCompetency.js';
 import { FuturePathway } from '../src/models/FuturePathway.js';
 import { Student } from '../src/models/Student.js';
 import { Schedule } from '../src/models/Schedule.js';
-import { GraduationPlan } from '../src/models/graduationPlan.js';
-import { ExitExamRequest } from '../src/models/ExitExamRequest.js';
-import { StudentPersonalEvidence } from '../src/models/StudentPersonalEvidence.js';
 import { AcademicTerm } from '../src/models/AcademicTerm.js';
 import { CourseOffering } from '../src/models/CourseOffering.js';
 import { MandatoryCourseRemovalRequest } from '../src/models/MandatoryCourseRemovalRequest.js';
@@ -53,9 +47,6 @@ test('Req 201: listCoordinatorCourseMappings attaches pathway usage and flags re
       }),
     }),
   }));
-  mock.method(AcademicMilestoneCompetencyMap, 'find', () => ({
-    sort: () => ({ lean: async () => [] }),
-  }));
   mock.method(FutureCompetency, 'find', () => ({
     select: () => ({
       sort: () => ({
@@ -85,7 +76,7 @@ test('Req 201: listCoordinatorCourseMappings attaches pathway usage and flags re
   assert.equal(data.publishedPathwayCount, 1);
 });
 
-test('Req 201: createCourseCompetencyMap and createMilestoneCompetencyMap report created, reactivated, and alreadyActive outcomes', async (t) => {
+test('Req 201: createCourseCompetencyMap reports created, reactivated, and alreadyActive outcomes', async (t) => {
   t.after(() => mock.restoreAll());
   const courseId = id(1), userId = id(9), mapId = id(5);
 
@@ -106,41 +97,8 @@ test('Req 201: createCourseCompetencyMap and createMilestoneCompetencyMap report
   existingCourseMap = { _id: mapId, retiredAt: null };
   const third = await createCourseCompetencyMap({ courseId, competencyKey: 'DATA_ANALYSIS', userId });
   assert.equal(third.outcome, 'alreadyActive');
-
-  mock.method(AcademicMilestoneCompetencyMap, 'findOne', () => ({ select: () => ({ lean: async () => null }) }));
-  mock.method(AcademicMilestoneCompetencyMap, 'findOneAndUpdate', () => ({
-    lean: async () => ({ _id: id(6), milestoneType: 'BACHELOR_PROJECT', label: 'Senior Thesis', faculty: 'MET', competencyKey: 'DATA_ANALYSIS' }),
-  }));
-  const milestone = await createMilestoneCompetencyMap({
-    milestoneType: 'BACHELOR_PROJECT', label: 'Senior Thesis', faculty: 'MET', competencyKey: 'DATA_ANALYSIS', userId,
-  });
-  assert.equal(milestone.outcome, 'created');
-  assert.equal(milestone.faculty, 'MET');
 });
 
-test('Req 201: faculty-specific milestone does not leak to a student with missing faculty while ALL-faculty milestone still applies', async (t) => {
-  t.after(() => mock.restoreAll());
-
-  mock.method(Student, 'findById', () => ({
-    select: () => ({ lean: async () => ({ faculty: null, currentSemester: 8, academicStanding: 'good_academic_standing', courseRecords: [] }) }),
-  }));
-  mock.method(Schedule, 'find', () => ({ populate: () => ({ lean: async () => [] }) }));
-  mock.method(GraduationPlan, 'findOne', () => ({ select: () => ({ lean: async () => null }) }));
-  mock.method(ExitExamRequest, 'findOne', () => ({ select: () => ({ lean: async () => ({ _id: id(8) }) }) }));
-  mock.method(Course, 'find', () => ({ select: () => ({ lean: async () => [] }) }));
-  mock.method(CourseCompetencyMap, 'find', () => ({ lean: async () => [] }));
-  mock.method(StudentPersonalEvidence, 'find', () => ({ select: () => ({ lean: async () => [] }) }));
-  mock.method(AcademicMilestoneCompetencyMap, 'find', () => ({
-    lean: async () => [
-      { milestoneType: 'EXIT_EXAM_APPROVED', faculty: 'MET', label: 'MET Exit Exam', competencyKey: 'MET_ONLY_SKILL' },
-      { milestoneType: 'EXIT_EXAM_APPROVED', faculty: 'ALL', label: 'University Exit Exam', competencyKey: 'UNIVERSAL_SKILL' },
-    ],
-  }));
-
-  const evidence = await getAcademicEvidenceMap(id(7));
-  const keys = evidence.map((e) => e.competencyKey);
-  assert.deepEqual(keys, ['UNIVERSAL_SKILL']);
-});
 
 test('Req 219: getCoordinatorPathwayCourseRelevance reports totalEligibleElectives and covered vs uncovered skills', async (t) => {
   t.after(() => mock.restoreAll());

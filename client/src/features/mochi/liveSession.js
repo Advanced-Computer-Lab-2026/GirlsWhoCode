@@ -5,13 +5,14 @@ import { createChatState } from './chatState.js';
 import { createActionState } from './actions/actionState.js';
 import { boundActionUpdate, previewForRole } from './actions/actionPreviewData.js';
 
-export function createLiveSession(role) {
+export function createLiveSession(role, accountId) {
     const actions = createActionState({ mutate: mutateMochiAction, role, chatScope: () => chat.getSnapshot() });
     const chat = createChatState(sendMochiMessage, {
         create: createMochiConversation,
         list: listMochiConversations,
         get: getMochiConversation,
     }, {
+        pinStorageKey: accountId ? `mochi:pins:${accountId}` : undefined,
         onAssistantReply({ conversationId, message }) {
             const proposal = previewForRole(message.pendingAction, role);
             if (proposal?.status !== 'PENDING') return;

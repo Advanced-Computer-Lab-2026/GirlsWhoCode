@@ -35,15 +35,20 @@ export const DEFAULT_CATALOGUE = {
     // Personal-room furniture. Same unlock rules and points ledger as accessories.
     // footprint is in room tiles (before rotation); layer "floor" items (rugs)
     // may sit under "object" items but never overlap another floor item.
+    // `interaction` names what clicking the item in Live mode offers (see the
+    // client companion engine). It is presentation metadata only.
     furniture: [
-        { id: 'desk-study', name: 'Study desk', footprint: { w: 2, h: 1 }, layer: 'object', unlock: { type: 'STARTER' } },
+        { id: 'desk-study', name: 'Study desk', footprint: { w: 2, h: 1 }, layer: 'object', interaction: 'focus', unlock: { type: 'STARTER' } },
+        { id: 'feeding-station', name: 'Feeding station', footprint: { w: 1, h: 1 }, layer: 'object', interaction: 'feed', unlock: { type: 'STARTER' } },
+        { id: 'wardrobe', name: 'Wardrobe', footprint: { w: 1, h: 1 }, layer: 'object', interaction: 'wardrobe', unlock: { type: 'STARTER' } },
+        { id: 'toy-basket', name: 'Toy basket', footprint: { w: 1, h: 1 }, layer: 'object', interaction: 'play', unlock: { type: 'STARTER' } },
         { id: 'chair-cushion', name: 'Cushion chair', footprint: { w: 1, h: 1 }, layer: 'object', unlock: { type: 'STARTER' } },
         { id: 'plant-potted', name: 'Potted plant', footprint: { w: 1, h: 1 }, layer: 'object', unlock: { type: 'POINTS', points: 80 } },
-        { id: 'bookshelf-tall', name: 'Tall bookshelf', footprint: { w: 1, h: 1 }, layer: 'object', unlock: { type: 'POINTS', points: 120 } },
+        { id: 'bookshelf-tall', name: 'Tall bookshelf', footprint: { w: 1, h: 1 }, layer: 'object', interaction: 'library', unlock: { type: 'POINTS', points: 120 } },
         { id: 'lamp-reading', name: 'Reading lamp', footprint: { w: 1, h: 1 }, layer: 'object', unlock: { type: 'POINTS', points: 250 } },
         { id: 'rug-round', name: 'Round rug', footprint: { w: 2, h: 2 }, layer: 'floor', unlock: { type: 'POINTS', points: 400 } },
-        { id: 'bed-cozy', name: 'Cozy bed', footprint: { w: 2, h: 2 }, layer: 'object', unlock: { type: 'POINTS', points: 700 } },
-        { id: 'cat-tree', name: 'Cat tree', footprint: { w: 1, h: 2 }, layer: 'object', unlock: { type: 'POINTS', points: 1000 } },
+        { id: 'bed-cozy', name: 'Cozy bed', footprint: { w: 2, h: 2 }, layer: 'object', interaction: 'sleep', unlock: { type: 'POINTS', points: 700 } },
+        { id: 'cat-tree', name: 'Cat tree', footprint: { w: 1, h: 2 }, layer: 'object', interaction: 'play', unlock: { type: 'POINTS', points: 1000 } },
     ],
 };
 
@@ -69,12 +74,39 @@ const catalogueSchema = z.object({
         id: key, name: z.string().min(1).max(60),
         footprint: z.object({ w: z.number().int().min(1).max(4), h: z.number().int().min(1).max(4) }),
         layer: z.enum(['floor', 'object']),
+        interaction: z.enum(['feed', 'sleep', 'wardrobe', 'library', 'focus', 'play']).optional(),
         unlock: z.discriminatedUnion('type', [
             z.object({ type: z.literal('STARTER') }),
             z.object({ type: z.literal('POINTS'), points: z.number().int().positive() }),
         ]),
     })).max(200).default([]),
 });
+
+// PROPOSAL, off by default: extra companion species unlocked by study points.
+// Thresholds (duck 180, puppy 350) are proposed, not approved business rules,
+// and there is no duck or puppy artwork yet, so this stays behind the
+// MOCHI_WORLD_EXTRA_COMPANIONS=true flag. It reuses the appearance-unlock
+// ledger: nothing is purchased, revoked or lost through inactivity, and
+// species never affects study points.
+export const COMPANION_SPECIES = Object.freeze({
+    values: ['cat', 'duck', 'puppy'],
+    unlocks: { duck: { type: 'POINTS', points: 180 }, puppy: { type: 'POINTS', points: 350 } },
+});
+
+export function withCompanionSpecies(raw = DEFAULT_CATALOGUE) {
+    return {
+        ...raw,
+        defaults: { ...raw.defaults, appearance: { ...raw.defaults.appearance, species: 'cat' } },
+        appearance: { species: [...COMPANION_SPECIES.values], ...raw.appearance },
+        appearanceUnlocks: { ...raw.appearanceUnlocks, species: { ...COMPANION_SPECIES.unlocks } },
+    };
+}
+
+export const extraCompanionsEnabled = (env = process.env) => env.MOCHI_WORLD_EXTRA_COMPANIONS === 'true';
+
+// The catalogue the app runs with: the default, plus species only when the flag is on.
+export const runtimeCatalogue = (env = process.env) =>
+    loadCatalogue(extraCompanionsEnabled(env) ? withCompanionSpecies(DEFAULT_CATALOGUE) : DEFAULT_CATALOGUE);
 
 // Validate a catalogue once at startup; fail closed on inconsistencies.
 export function loadCatalogue(raw = DEFAULT_CATALOGUE) {

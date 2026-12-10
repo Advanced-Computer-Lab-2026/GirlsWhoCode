@@ -31,14 +31,14 @@ function createPreviewSession(role) {
     return { chat, actions };
 }
 
-function CopilotSession({ preview, role }) {
+function CopilotSession({ preview, role, accountId }) {
     const { pathname } = useLocation();
     const navigate = useNavigate();
     const [open, setOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [{ chat, actions }] = useState(() => preview
         ? createPreviewSession(role)
-        : createLiveSession(role));
+        : createLiveSession(role, accountId));
     const state = useSyncExternalStore(chat.subscribe, chat.getSnapshot);
     const actionState = useSyncExternalStore(actions.subscribe, actions.getSnapshot);
     const { draft, messages, pending, error, full, conversationLoading, conversationError } = state;
@@ -164,6 +164,7 @@ function CopilotSession({ preview, role }) {
                                 onSelect={id => void openConversation(id)}
                                 onLoad={() => void chat.loadHistory()}
                                 onMore={() => void chat.loadHistory({ more: true })}
+                                onTogglePin={chat.togglePin}
                             />
                         </aside>
                     )}
@@ -330,5 +331,5 @@ export default function MochiCopilot({ preview = false }) {
     const accountId = user?.id ?? user?._id ?? user?.gucEmail;
     if (loading || !accountId) return null;
     const previewEnabled = Boolean(import.meta.env.DEV && import.meta.hot && preview === true && new URLSearchParams(search).get('mochiPreview') === '1');
-    return <CopilotSession key={`${accountId}:${user.role}:${previewEnabled}`} preview={previewEnabled} role={user.role} />;
+    return <CopilotSession key={`${accountId}:${user.role}:${previewEnabled}`} preview={previewEnabled} role={user.role} accountId={accountId} />;
 }

@@ -267,8 +267,6 @@
 .mochi-copilot-controls { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; }
 .mochi-copilot-controls > span { color: #375468; font-size: .75rem; }
 .mochi-copilot-composer-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }
-.mochi-copilot-controls button[type="submit"] { background: var(--mochi-navy); color: white; }
-.mochi-copilot-controls button[type="submit"]:hover { background: #304d69; }
 
 .mochi-copilot-microphone[data-slot="button"],
 .mochi-copilot-playback[data-slot="button"] {
@@ -410,6 +408,38 @@
   font-size: .72rem;
   font-weight: 650;
 }
+.mochi-history-pinned {
+  display: grid;
+  gap: .5rem;
+  padding-bottom: .65rem;
+  border-bottom: 1px solid var(--mochi-line);
+}
+.mochi-history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .2rem;
+}
+.mochi-history-sidebar .mochi-history-pin {
+  color: var(--muted-foreground);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+.mochi-history-row:hover .mochi-history-pin,
+.mochi-history-row:focus-visible .mochi-history-pin,
+.mochi-history-row:has(:focus-visible) .mochi-history-pin {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mochi-history-sidebar .mochi-history-pin { transition: none; }
+}
+.mochi-history-sidebar .mochi-history-pin:hover,
+.mochi-history-sidebar .mochi-history-pin:focus-visible {
+  background: var(--mochi-mint);
+  color: var(--foreground);
+}
 .mochi-history-sidebar .mochi-copilot-history-entry {
   display: grid;
   justify-items: start;
@@ -470,7 +500,31 @@
 .mochi-input-shell .mochi-copilot-controls { padding: 0 .25rem .15rem .55rem; border: 0; background: transparent; }
 .mochi-input-shell .mochi-copilot-controls > span { color: var(--muted-foreground); font-size: .68rem; }
 .mochi-input-shell .mochi-copilot-controls button { width: 2.25rem; height: 2.25rem; min-height: 2.25rem; padding: 0; border-radius: .75rem; }
-.mochi-input-shell .mochi-copilot-controls button[type="submit"] { background: var(--primary); color: var(--primary-foreground); }
+.mochi-input-shell .mochi-copilot-controls button[type="submit"] {
+  --mochi-send-ink: #665344;
+  background: #B9DCCB;
+  color: var(--mochi-send-ink);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: none;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.mochi-input-shell .mochi-copilot-controls button[type="submit"]:not(:disabled):hover {
+  background: #A5CDB6;
+}
+.mochi-input-shell .mochi-copilot-controls button[type="submit"]:focus-visible {
+  outline: 2px solid var(--mochi-send-ink);
+  outline-offset: 2px;
+}
+.mochi-input-shell .mochi-copilot-controls button[type="submit"]:disabled {
+  --mochi-send-disabled-mint: #DCE9E1;
+  background: color-mix(in srgb, var(--mochi-send-disabled-mint) 48%, white);
+  color: color-mix(in srgb, var(--mochi-send-ink) 68%, var(--mochi-send-disabled-mint));
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mochi-input-shell .mochi-copilot-controls button[type="submit"] { transition: none; }
+}
 .mochi-input-shell .mochi-copilot-microphone[data-slot="button"] { background: transparent; border-color: transparent; color: var(--foreground); }
 .mochi-chat-pane .mochi-copilot-voice-info { text-align: center; font-size: .65rem; color: var(--muted-foreground); }
 .mochi-chat-pane .mochi-copilot-voice-info p:empty { display: none; }

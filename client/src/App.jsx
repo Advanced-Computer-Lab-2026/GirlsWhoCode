@@ -23,6 +23,7 @@ import { CoordinatorTablePageSkeleton } from './components/shared/CoordinatorTab
 
 const TeamUpWorkspace = lazyRoute(() => import('./features/teamup/TeamUpWorkspace.jsx'), ['/student/teamup']);
 const MochiWorldPage = lazyRoute(() => import('./features/mochi-world/MochiWorldPage.jsx'), ['/student/mochi-world']);
+const CommunityModerationPage = lazyRoute(() => import('./features/mochi-world/moderation/CommunityModerationPage.jsx'), ['/coordinator/community-library']);
 
 const ProfilePage = lazyRoute(() => import('./pages/ProfilePage.jsx'), ['/profile'], { idle: false });
 
@@ -594,6 +595,11 @@ export default function App() {
                                 <Route
                                     path="/coordinator/home"
                                     element={<CoordinatorHomePage />}
+                                />
+
+                                <Route
+                                    path="/coordinator/community-library"
+                                    element={<CommunityModerationPage />}
                                 />
 
                                 <Route

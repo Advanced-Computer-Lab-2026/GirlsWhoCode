@@ -71448,9 +71448,16 @@ button[aria-current="page"],
   image-rendering: pixelated;
 }
 /* Full café scenes occupy the signed-in viewport rather than behaving like content cards. */
+.guc-app-layout .guc-shell-page:has(> [data-guc-futures-pixel][data-gf-fullbleed]) {
+  padding: 0;
+}
 [data-guc-futures-pixel]:has(img[alt="GUC Futures Café storefront"]) > div,
 [data-guc-futures-pixel]:has(img[alt="Inside GUC Futures Café"]) > div {
   height: calc(100vh - 5rem);
+}
+[data-guc-futures-pixel][data-gf-fullbleed="scene"] > form {
+  height: calc(100vh - 70px);
+  min-height: 560px;
 }
 [data-guc-futures-pixel] button.gf-slide-dot {
   border-radius: 9999px !important;

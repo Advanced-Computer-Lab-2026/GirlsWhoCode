@@ -1502,7 +1502,11 @@ function EvidenceShelf({
   );
 
   return (
-    <section data-guc-futures-pixel className="flex flex-col overflow-x-hidden px-3 py-2 sm:px-6 sm:py-2.5 md:h-[calc(100vh-4.5rem)] md:overflow-hidden">
+    <section
+      data-guc-futures-pixel
+      data-gf-fullbleed="viewport"
+      className="flex flex-col overflow-x-hidden px-3 py-2 sm:px-6 sm:py-2.5 md:h-[calc(100vh-70px)] md:overflow-hidden"
+    >
       <div className="mx-auto flex w-full max-w-[1560px] flex-1 flex-col">
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
           <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
@@ -1565,10 +1569,10 @@ function EvidenceShelf({
 
         {/* Full-Viewport Transparent Wooden Pantry Shelf (Fits Cleanly Without Scrolling) */}
         <div className="relative mt-2 flex flex-1 items-center justify-center">
-          {/* Desktop / Tablet: True 2:1 Shelf Cabinet Scaled to Viewport Height */}
+          {/* Desktop / Tablet: True 2:1 Shelf Cabinet Scaled to Full Viewport Height */}
           <div
-            style={{ width: 'min(100%, calc((100vh - 9.25rem) * 2))' }}
-            className="relative mx-auto hidden max-w-[1540px] aspect-[2/1] md:block"
+            style={{ width: 'min(100%, calc((100vh - 8.25rem) * 2))' }}
+            className="relative mx-auto hidden max-w-[1620px] aspect-[2/1] md:block"
           >
             <img
               aria-hidden="true"
@@ -1945,11 +1949,11 @@ function UsualOrder({ preferences, setPreferences, onSave, onBack }) {
   }
 
   return (
-    <section data-guc-futures-pixel className="relative flex min-h-[calc(100vh-4.5rem)] w-full flex-col overflow-hidden">
+    <section data-guc-futures-pixel data-gf-fullbleed="scene" className="min-h-[calc(100vh-70px)] w-full">
       <form
         id="guc-futures-preferences"
         onSubmit={handleSubmit}
-        className="relative flex min-h-[calc(100vh-4.5rem)] w-full flex-1 items-center justify-center overflow-hidden px-4 py-14 sm:px-10 sm:py-16"
+        className="relative isolate flex w-full items-center justify-center overflow-hidden border-y-[3px] border-[#2c201b] px-4 py-10 shadow-[0_7px_0_#6d4432] sm:px-10 sm:py-12"
       >
         <img aria-hidden="true" src={serviceTicket} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
 

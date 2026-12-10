@@ -13,12 +13,21 @@ export function useMaterialList(refreshKey) {
     return state;
 }
 
+// A failed generation, explained in plain language by the server.
+export function generationFailure(error, kind) {
+    const details = error?.response?.data?.error?.details;
+    return { kind, message: errorMessage(error, 'The AI service is unavailable right now.'),
+        explanation: details?.explanation ?? 'Your material is saved. Please try again later.', retryable: details?.retryable ?? true };
+}
+
 // One opened material plus optional AI generation for it.
 export function useOpenMaterial(onChanged) {
     const [material, setMaterial] = useState(null);
     const [generating, setGenerating] = useState(null);
+    const [failure, setFailure] = useState(null);
 
     const open = useCallback(async id => {
+        setFailure(null);
         if (!id) { setMaterial(null); return; }
         try {
             setMaterial(await mochiWorldApi.material(id));
@@ -30,15 +39,16 @@ export function useOpenMaterial(onChanged) {
     const generate = useCallback(async kind => {
         if (!material) return;
         setGenerating(kind);
+        setFailure(null);
         try {
             setMaterial(await mochiWorldApi.generateMaterial(material.id, kind));
             onChanged?.();
         } catch (error) {
-            toast.error(errorMessage(error, 'The AI service is unavailable right now. Your material is saved; try again later.'));
+            setFailure(generationFailure(error, kind));
         } finally {
             setGenerating(null);
         }
     }, [material, onChanged]);
 
-    return { material, setMaterial, open, generate, generating };
+    return { material, setMaterial, open, generate, generating, failure };
 }

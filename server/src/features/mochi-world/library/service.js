@@ -14,7 +14,33 @@ export const LIBRARY_LIMITS = Object.freeze({
     FILE_EXTENSIONS: ['.txt', '.md', '.markdown'],
     MIME_TYPES: ['text/plain', 'text/markdown', 'text/x-markdown', ''],
 });
-const problem = (status, code, message) => { throw new MochiWorldError(status, code, message); };
+const problem = (status, code, message, details) => { throw new MochiWorldError(status, code, message, details); };
+
+// Plain-language explanations for every way generation can fail. The short
+// message is shown as a notice; the explanation tells the student what happened
+// and what to do next. Provider error text is never shown.
+export const FAILURE_EXPLANATIONS = Object.freeze({
+    INVALID_OUTPUT: { status: 502, retryable: true, message: 'The AI answer could not be used.',
+        explanation: 'The AI replied in a form we could not check against your material, even after one automatic retry. Nothing was saved and your material is unchanged. Trying again usually works; if it keeps happening, split very long notes into smaller materials.' },
+    PROVIDER_FAILED: { status: 502, retryable: true, message: 'The AI answer could not be used.',
+        explanation: 'The AI service returned an incomplete answer. Nothing was saved and your material is unchanged. Please try again in a moment.' },
+    NOT_GROUNDED: { status: 422, retryable: false, message: 'There was not enough clear study content.',
+        explanation: 'Every item must quote your material, and the AI could not find enough clear content to quote. Add fuller notes with definitions, explanations or worked examples, then try again.' },
+    AI_BUSY: { status: 503, retryable: true, message: 'The AI service is busy.',
+        explanation: 'The AI service is handling too many requests right now. Wait a few minutes and try again. Your material is saved.' },
+    AI_UNAVAILABLE: { status: 503, retryable: true, message: 'The AI service could not be reached.',
+        explanation: 'We could not reach the AI service. Your material and anything already generated still work. Try again later.' },
+    AI_NOT_CONFIGURED: { status: 503, retryable: false, message: 'AI study tools are switched off.',
+        explanation: 'AI study tools are not configured on this server. Your saved materials still work; ask the system administrator to enable them.' },
+    RATE_LIMITED: { status: 429, retryable: true, message: 'You have reached the generation limit.',
+        explanation: 'To keep the service fair, each student can generate up to 12 study aids per hour and 40 per day. Try again later; everything you generated so far is saved.' },
+    GENERATION_IN_PROGRESS: { status: 409, retryable: true, message: 'Another generation is still running.',
+        explanation: 'Only one study aid is generated at a time. Wait for the current one to finish, then try again.' },
+});
+const generationFailure = reason => {
+    const f = FAILURE_EXPLANATIONS[reason];
+    return problem(f.status, `MOCHI_WORLD_${reason}`, f.message, { reason, retryable: f.retryable, explanation: f.explanation });
+};
 const oid = value => new mongoose.Types.ObjectId(String(value));
 
 export function createLibraryStore() {
@@ -35,7 +61,7 @@ export function createLibraryStore() {
         countGenerationsSince: (studentId, since) =>
             StudyGeneration.countDocuments({ studentId: oid(studentId), createdAt: { $gte: since } }),
         async logGeneration(doc) { return (await StudyGeneration.create(doc)).toObject(); },
-        setGenerationStatus: (id, status) => StudyGeneration.updateOne({ _id: id }, { $set: { status } }),
+        setGenerationStatus: (id, status, failureCode = null) => StudyGeneration.updateOne({ _id: id }, { $set: { status, failureCode } }),
     };
 }
 
@@ -78,14 +104,42 @@ export function createLibraryService({
     academic,
     providerFactory = () => createLLMProvider(),
     clock = () => new Date(),
+    // Called after a material is deleted (the community library withdraws its contribution).
+    onMaterialDeleted = async () => {},
 } = {}) {
     const inFlight = new Set();
+
+    async function runGeneration(identity, { kind, text, subject, materialId, source, signal }) {
+        if (!KINDS.includes(kind)) problem(400, 'MOCHI_WORLD_INVALID', 'Choose summary, flashcards or questions.');
+        const llm = provider();
+        if (inFlight.has(identity.studentId)) generationFailure('GENERATION_IN_PROGRESS');
+        const now = clock().getTime();
+        const [hour, day] = await Promise.all([
+            store.countGenerationsSince(identity.studentId, new Date(now - 3_600_000)),
+            store.countGenerationsSince(identity.studentId, new Date(now - 86_400_000)),
+        ]);
+        if (hour >= LIBRARY_LIMITS.GENERATIONS_PER_HOUR || day >= LIBRARY_LIMITS.GENERATIONS_PER_DAY) generationFailure('RATE_LIMITED');
+        inFlight.add(identity.studentId);
+        const log = await store.logGeneration({ studentId: identity.studentId, materialId, kind, status: 'STARTED', source });
+        try {
+            const output = await generate(llm, kind, { text, subject, signal });
+            await store.setGenerationStatus(log._id, 'SUCCEEDED');
+            return output;
+        } catch (error) {
+            const reason = error instanceof GenerationError ? error.code
+                : (error?.code === 'RATE_LIMITED' || error?.status === 429) ? 'AI_BUSY' : 'AI_UNAVAILABLE';
+            await store.setGenerationStatus(log._id, reason === 'NOT_GROUNDED' ? 'NOT_GROUNDED' : 'FAILED', reason).catch(() => {});
+            return generationFailure(FAILURE_EXPLANATIONS[reason] ? reason : 'AI_UNAVAILABLE');
+        } finally {
+            inFlight.delete(identity.studentId);
+        }
+    }
 
     function provider() {
         try {
             return providerFactory();
         } catch {
-            return problem(503, 'MOCHI_WORLD_AI_NOT_CONFIGURED', 'AI study tools are not available right now. Your saved materials still work.');
+            return generationFailure('AI_NOT_CONFIGURED');
         }
     }
 
@@ -129,47 +183,23 @@ export function createLibraryService({
 
         async remove(identity, id) {
             if (!await store.remove(identity.studentId, id)) problem(404, 'MOCHI_WORLD_NOT_FOUND', 'That study material was not found.');
+            await onMaterialDeleted(identity.studentId, id);
             return { deleted: true };
         },
+
+        // Shared by the private and community libraries: validation, rate limits,
+        // one-at-a-time lock, grounded generation and failure recording.
+        runGeneration,
 
         async generate(identity, id, kind, { signal } = {}) {
             if (!KINDS.includes(kind)) problem(400, 'MOCHI_WORLD_INVALID', 'Choose summary, flashcards or questions.');
             const row = await store.get(identity.studentId, id);
             if (!row) problem(404, 'MOCHI_WORLD_NOT_FOUND', 'That study material was not found.');
-            const llm = provider();
-            if (inFlight.has(identity.studentId)) {
-                problem(409, 'MOCHI_WORLD_GENERATION_IN_PROGRESS', 'Another generation is still running. Please wait for it to finish.');
-            }
-            const now = clock().getTime();
-            const [hour, day] = await Promise.all([
-                store.countGenerationsSince(identity.studentId, new Date(now - 3_600_000)),
-                store.countGenerationsSince(identity.studentId, new Date(now - 86_400_000)),
-            ]);
-            if (hour >= LIBRARY_LIMITS.GENERATIONS_PER_HOUR || day >= LIBRARY_LIMITS.GENERATIONS_PER_DAY) {
-                problem(429, 'MOCHI_WORLD_RATE_LIMITED', 'You have generated a lot recently. Please try again later.');
-            }
-            inFlight.add(identity.studentId);
-            const log = await store.logGeneration({ studentId: identity.studentId, materialId: row._id, kind, status: 'STARTED' });
-            try {
-                const subject = row.courseCode ? `${row.courseCode}` : null;
-                const output = await generate(llm, kind, { text: row.sourceText, subject, signal });
-                const saved = await store.update(identity.studentId, id, { [`outputs.${OUTPUT_FIELD[kind]}`]: output });
-                await store.setGenerationStatus(log._id, 'SUCCEEDED');
-                if (!saved) problem(404, 'MOCHI_WORLD_NOT_FOUND', 'That study material was deleted.');
-                return presentFull(saved);
-            } catch (error) {
-                await store.setGenerationStatus(log._id, error?.code === 'NOT_GROUNDED' ? 'NOT_GROUNDED' : 'FAILED').catch(() => {});
-                if (error instanceof MochiWorldError) throw error;
-                if (error instanceof GenerationError) {
-                    problem(error.code === 'NOT_GROUNDED' ? 422 : 502, `MOCHI_WORLD_${error.code}`, error.message);
-                }
-                if (error?.code === 'RATE_LIMITED' || error?.status === 429) {
-                    problem(503, 'MOCHI_WORLD_AI_BUSY', 'The AI service is busy. Please try again in a few minutes.');
-                }
-                return problem(503, 'MOCHI_WORLD_AI_UNAVAILABLE', 'The AI service is unavailable right now. Your material is saved; try again later.');
-            } finally {
-                inFlight.delete(identity.studentId);
-            }
+            const output = await runGeneration(identity, { kind, text: row.sourceText, subject: row.courseCode ?? null,
+                materialId: row._id, source: 'PRIVATE', signal });
+            const saved = await store.update(identity.studentId, id, { [`outputs.${OUTPUT_FIELD[kind]}`]: output });
+            if (!saved) problem(404, 'MOCHI_WORLD_NOT_FOUND', 'That study material was deleted.');
+            return presentFull(saved);
         },
     };
 }

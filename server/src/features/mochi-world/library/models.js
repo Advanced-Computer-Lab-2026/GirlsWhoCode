@@ -32,6 +32,10 @@ const generationSchema = new Schema({
     materialId: { type: Schema.Types.ObjectId, required: true },
     kind: { type: String, enum: ['SUMMARY', 'FLASHCARDS', 'QUESTIONS'], required: true },
     status: { type: String, enum: ['STARTED', 'SUCCEEDED', 'FAILED', 'NOT_GROUNDED'], required: true },
+    // Why a failed attempt failed (stable reason code, never provider text).
+    failureCode: { type: String, default: null, maxlength: 60 },
+    // PRIVATE: the student's own material; COMMUNITY: a shared community resource.
+    source: { type: String, enum: ['PRIVATE', 'COMMUNITY'], default: 'PRIVATE' },
 }, options);
 generationSchema.index({ studentId: 1, createdAt: -1 });
 

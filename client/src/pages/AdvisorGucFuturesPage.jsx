@@ -1,3 +1,5 @@
+import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
+import { Button } from "@/components/ui/button.jsx";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpenCheck,
@@ -7,7 +9,6 @@ import {
   LockKeyhole,
   RefreshCw,
   Search,
-  Coffee,
   X,
 } from 'lucide-react';
 import api from '../lib/api.js';
@@ -249,40 +250,24 @@ export default function AdvisorGucFuturesPage() {
 
   return (
     <main data-guc-futures-staff>
-      {/* Card 1: Warm Sage Header & Privacy Boundary */}
-      <section className="gfs-frame overflow-hidden">
-        <header className="gfs-desk-header flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#5b3d2e] px-5 py-4 sm:px-6">
-          <div>
-            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#f6deb0]">
-              <Coffee size={13} aria-hidden="true" /> GUC Futures · Advisor
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#fffaf0]">
-              Student-Shared Futures
-            </h1>
-            <p className="mt-0.5 text-xs text-[#f2e2d2] sm:text-sm">
-              Read-only pathways and preparation goals explicitly shared by your assigned advising students.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={load}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 border-2 border-[#76513d] bg-[#fffaf0] px-3.5 py-1.5 text-xs font-bold text-[#322118] shadow-[2px_2px_0_#322118] transition hover:bg-[#f2ca7e] disabled:opacity-60"
-          >
+      <AdvisorPageHeader
+        eyebrow="GUC Futures · Advisor"
+        title="Student-Shared Futures"
+        description="Read-only pathways and preparation goals explicitly shared by your assigned advising students."
+        action={
+          <Button type="button" variant="outline" onClick={load} disabled={loading}>
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
-          </button>
-        </header>
+          </Button>
+        }
+      />
 
-        {/* Strict Privacy Boundary Strip (Req 212) */}
-        <div className="gfs-desk-note flex items-start gap-2.5 px-5 py-3 text-xs font-semibold sm:px-6">
-          <LockKeyhole size={15} className="mt-0.5 shrink-0" />
-          <p>
-            <strong>Student-controlled privacy boundary:</strong> You see only pathways and goals a student explicitly chose to share. Advisors cannot message, create tasks, edit preferences, or modify schedules, graduation plans, or applications through GUC Futures.
-          </p>
-        </div>
-      </section>
+      <div className="gfs-desk-note flex items-start gap-2.5 px-5 py-3 text-xs font-semibold sm:px-6">
+        <LockKeyhole size={15} className="mt-0.5 shrink-0" />
+        <p>
+          <strong>Student-controlled privacy boundary:</strong> You see only pathways and goals a student explicitly chose to share. Advisors cannot message, create tasks, edit preferences, or modify schedules, graduation plans, or applications through GUC Futures.
+        </p>
+      </div>
 
-      {/* Card 2: Shared Student Briefs Workspace */}
       <section className="gfs-workspace gfs-frame overflow-hidden">
         {/* Warm Wood Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#5b3d2e] bg-[#7c513b] px-4 py-2.5 sm:px-5">

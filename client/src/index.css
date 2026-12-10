@@ -71541,9 +71541,7 @@ button[aria-current="page"],
   letter-spacing: 0;
 }
 
-/* GUC Futures Staff Workspace: matches the student GUC Futures card, tab, badge,
-   and button component language (ScadGuideView / FutureStudentModals) while keeping
-   crisp institutional sans-serif typography for staff readability and clarity. */
+/* GUC Futures staff workspaces */
 [data-guc-futures-staff] {
   display: flex;
   flex-direction: column;
@@ -71568,7 +71566,6 @@ button[aria-current="page"],
   --gfs-surface: #fffdf7;
   --gfs-surface-warm: #f8efe0;
   --gfs-surface-band: #f5ebd9;
-  --gfs-surface-deep: #efe1ca;
   --gfs-sage: #5d7357;
   --gfs-sage-deep: #3f523a;
   --gfs-sage-soft: #ebf3e8;
@@ -71589,30 +71586,25 @@ button[aria-current="page"],
 [data-guc-futures-staff] :is(.gfs-workspace, .gfs-workspace-body) {
   min-width: 0;
 }
-[data-guc-futures-staff] .gfs-desk-header {
-  background: #503625;
-}
 [data-guc-futures-staff] .gfs-desk-note {
-  background: var(--gfs-surface-deep);
-  color: var(--gfs-ink-soft);
-}
-[data-guc-futures-staff] .gfs-desk-header h1 {
-  font-size: clamp(1.5rem, 1.75vw, 2rem);
-  line-height: 1.2;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--muted-foreground);
 }
 
 @media (min-width: 64rem) {
   [data-guc-futures-staff] {
     --gfs-pad: clamp(1.125rem, 1.45vw, 1.5rem);
   }
-  [data-guc-futures-staff] :is(.gfs-desk-header, .gfs-workspace-body, .gfs-station-card) {
+  [data-guc-futures-staff] :is(.gfs-workspace-body, .gfs-station-card) {
     padding: var(--gfs-pad);
   }
   [data-guc-futures-staff] .gfs-desk-note,
   [data-guc-futures-staff] .gfs-workspace > :first-child {
     padding: .75rem var(--gfs-pad);
   }
-  [data-guc-futures-staff] :is(.gfs-desk-header, .gfs-station-card) .text-sm {
+  [data-guc-futures-staff] .gfs-station-card .text-sm {
     font-size: .9375rem;
   }
   [data-guc-futures-staff] :is(.gfs-station-grid, .gfs-student-layout) {

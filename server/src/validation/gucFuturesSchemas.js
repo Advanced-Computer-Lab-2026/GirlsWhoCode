@@ -237,17 +237,6 @@ export const retireMappingSchema = z.object({
   body: z.object({}).strict(),
 }).strict();
 
-export const createMilestoneCompetencyMapSchema = z.object({
-  params: emptyParams,
-  query: emptyQuery,
-  body: z.object({
-    milestoneType: z.enum(['BACHELOR_PROJECT', 'ACCEPTED_GRADUATION_PLAN', 'EXIT_EXAM_APPROVED', 'SEMESTER_STANDING']),
-    label: z.string().trim().min(3).max(120),
-    faculty: z.string().trim().min(2).max(80).default('ALL'),
-    competencyKey: z.string().trim().min(2).max(80),
-  }).strict(),
-}).strict();
-
 export const createFutureCompetencySchema = z.object({
   params: emptyParams,
   query: emptyQuery,

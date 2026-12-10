@@ -17,11 +17,8 @@ import {
 import { sendGucFuturesOpportunityReminders } from '../src/services/gucFuturesReminderService.js';
 import { Student } from '../src/models/Student.js';
 import { Schedule } from '../src/models/Schedule.js';
-import { GraduationPlan } from '../src/models/graduationPlan.js';
-import { ExitExamRequest } from '../src/models/ExitExamRequest.js';
 import { Course } from '../src/models/Course.js';
 import { CourseCompetencyMap } from '../src/models/CourseCompetencyMap.js';
-import { AcademicMilestoneCompetencyMap } from '../src/models/AcademicMilestoneCompetencyMap.js';
 import { StudentPersonalEvidence } from '../src/models/StudentPersonalEvidence.js';
 import { StudentFutureProfile } from '../src/models/StudentFutureProfile.js';
 import { FuturePathway } from '../src/models/FuturePathway.js';
@@ -225,65 +222,33 @@ test('Req 210: buildPostgraduateRouteComparison compares postgrad routes without
   assert.match(comparison.disclaimer, /never predicts/i);
 });
 
-test('Reqs 201 & 204: getAcademicEvidenceMap distinguishes completed, current, bachelor project, accepted plan, milestone, and self-reported evidence', async (t) => {
+test('Reqs 201 & 204: only completed mapped courses count as academic skill evidence', async (t) => {
   t.after(() => mock.restoreAll());
-  const cCompleted = id(1), cCurrent = id(2), cThesis = id(3), cPlanned = id(4);
-
-  mock.method(Student, 'findById', () => ({
-    select: () => ({ lean: async () => ({ faculty: 'MET', currentSemester: 8, academicStanding: 'good_academic_standing', courseRecords: [{ courseId: cCompleted, status: 'completed' }] }) }),
-  }));
-  mock.method(Schedule, 'find', () => ({
-    populate: () => ({
-      lean: async () => [{
-        courseAssignments: [
-          { selectionType: 'NON_MANDATORY', courseOfferingId: { courseId: { _id: cCurrent, courseCode: 'CSEN701', name: 'Embedded Systems' } } },
-          { selectionType: 'BACHELOR_PROJECT', courseOfferingId: { courseId: { _id: cThesis, courseCode: 'CSEN899', name: 'Senior Capstone' } } },
-        ],
-      }],
-    }),
-  }));
-  mock.method(GraduationPlan, 'findOne', () => ({
-    select: () => ({ lean: async () => ({ courseAssignments: [{ fulfillmentType: 'COURSE', courseId: cPlanned }] }) }),
-  }));
-  mock.method(ExitExamRequest, 'findOne', () => ({
-    select: () => ({ lean: async () => ({ _id: id(8) }) }),
-  }));
-  mock.method(Course, 'find', () => ({
-    select: () => ({
-      lean: async () => [
-        { _id: cCompleted, courseCode: 'CSEN301', name: 'Data Structures' },
-        { _id: cCurrent, courseCode: 'CSEN701', name: 'Embedded Systems' },
-        { _id: cThesis, courseCode: 'CSEN899', name: 'Senior Capstone' },
-        { _id: cPlanned, courseCode: 'CSEN901', name: 'Machine Learning' },
-      ],
-    }),
-  }));
-  mock.method(CourseCompetencyMap, 'find', () => ({
-    lean: async () => [
-      { courseId: cCompleted, competencyKey: 'ALGORITHMS' },
-      { courseId: cCurrent, competencyKey: 'SYSTEMS' },
-      { courseId: cThesis, competencyKey: 'RESEARCH' },
-      { courseId: cPlanned, competencyKey: 'AI_FOUNDATIONS' },
-    ],
-  }));
-  mock.method(AcademicMilestoneCompetencyMap, 'find', () => ({
-    lean: async () => [
-      { milestoneType: 'EXIT_EXAM_APPROVED', faculty: 'MET', label: 'Approved Exit Exam', competencyKey: 'ACADEMIC_MASTERY' },
-    ],
-  }));
-  mock.method(StudentPersonalEvidence, 'find', () => ({
-    select: () => ({ lean: async () => [{ title: 'AWS Certificate', competencyKeys: ['CLOUD'] }] }),
-  }));
-
-  const map = await getAcademicEvidenceMap(id(9));
-  const byKey = Object.fromEntries(map.map((entry) => [entry.competencyKey, entry.sources]));
-
-  assert.equal(byKey.ALGORITHMS[0].kind, 'COMPLETED_COURSE');
-  assert.equal(byKey.SYSTEMS[0].kind, 'CURRENT_COURSE');
-  assert.equal(byKey.RESEARCH[0].kind, 'ASSIGNED_BACHELOR_PROJECT');
-  assert.equal(byKey.AI_FOUNDATIONS[0].kind, 'ACCEPTED_ACADEMIC_PLAN');
-  assert.equal(byKey.ACADEMIC_MASTERY[0].kind, 'ACADEMIC_MILESTONE');
-  assert.equal(byKey.CLOUD[0].kind, 'SELF_REPORTED_EVIDENCE');
+  const thesis = id(1), failed = id(2), unattended = id(3), planned = id(4);
+  mock.method(Student, 'findById', () => ({ select: () => ({ lean: async () => ({ courseRecords: [
+    { courseId: thesis, status: 'completed' },
+    { courseId: failed, status: 'failed' },
+    { courseId: unattended, status: 'unattended' },
+  ] }) }) }));
+  mock.method(Course, 'find', () => ({ select: () => ({ lean: async () => [
+    { _id: thesis, courseCode: 'CSEN899', name: 'Senior Capstone' },
+  ] }) }));
+  mock.method(CourseCompetencyMap, 'find', (filter) => {
+    assert.deepEqual(filter, { courseId: { $in: [thesis] }, retiredAt: null });
+    return { lean: async () => [
+      { courseId: thesis, competencyKey: 'RESEARCH' },
+      { courseId: failed, competencyKey: 'SYSTEMS' },
+      { courseId: unattended, competencyKey: 'ALGORITHMS' },
+      { courseId: planned, competencyKey: 'AI_FOUNDATIONS' },
+    ] };
+  });
+  mock.method(StudentPersonalEvidence, 'find', () => ({ select: () => ({ lean: async () => [
+    { title: 'AWS Certificate', competencyKeys: ['CLOUD'] },
+  ] }) }));
+  assert.deepEqual(await getAcademicEvidenceMap(id(9)), [
+    { competencyKey: 'CLOUD', sources: [{ kind: 'SELF_REPORTED_EVIDENCE', label: 'AWS Certificate' }] },
+    { competencyKey: 'RESEARCH', sources: [{ kind: 'COMPLETED_COURSE', label: 'CSEN899 — Senior Capstone' }] },
+  ]);
 });
 
 test('Req 219: Advisor and Coordinator elective relevance returns only eligible ELECTIVE courses mapped to the pathway', async (t) => {

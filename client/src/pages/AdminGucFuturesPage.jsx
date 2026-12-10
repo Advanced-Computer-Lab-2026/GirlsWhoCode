@@ -1,3 +1,5 @@
+import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
+import { Button } from "@/components/ui/button.jsx";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Archive,
@@ -22,7 +24,6 @@ import {
   RotateCcw,
   Search,
   ShieldAlert,
-  Coffee,
   Trash2,
   X,
 } from 'lucide-react';
@@ -669,12 +670,12 @@ export default function AdminGucFuturesPage() {
   }
 
   function requestRetireCompetency(item) {
-    const u = item.usage ?? { pathwayCount: 0, opportunityCount: 0, courseMappingCount: 0, milestoneMappingCount: 0 };
+    const u = item.usage ?? { pathwayCount: 0, opportunityCount: 0, courseMappingCount: 0 };
     setConfirmState({
       title: `Retire ${item.key}?`,
       description: `“${item.label}” won't appear for new links, while all historical mappings and student evidence stay intact.`,
       consequences: [
-        `Preserved: ${u.pathwayCount} pathway(s), ${u.opportunityCount} opportunity rule(s), ${u.courseMappingCount} course map(s), ${u.milestoneMappingCount} milestone map(s).`,
+        `Preserved: ${u.pathwayCount} pathway(s), ${u.opportunityCount} opportunity rule(s), ${u.courseMappingCount} course map(s).`,
         'You can reactivate this stable key anytime.',
       ],
       confirmLabel: 'Retire competency',
@@ -738,32 +739,17 @@ export default function AdminGucFuturesPage() {
 
   return (
     <main data-guc-futures-staff>
-      {/* Card 1: Warm Sage Header */}
-      <section className="gfs-frame overflow-hidden">
-        <header className="gfs-desk-header flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
-          <div>
-            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#f6deb0]">
-              <Coffee size={13} aria-hidden="true" /> GUC Futures · Administrator
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#fffaf0]">
-              GUC Futures Desk
-            </h1>
-            <p className="mt-0.5 text-xs text-[#f2e2d2] sm:text-sm">
-              Curate pathways, verify student opportunities, manage shared skills, and review anonymized demand.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={load}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 border-2 border-[#76513d] bg-[#fffaf0] px-3.5 py-1.5 text-xs font-bold text-[#322118] shadow-[2px_2px_0_#322118] transition hover:bg-[#f2ca7e] disabled:opacity-60"
-          >
+      <AdvisorPageHeader
+        eyebrow="GUC Futures · Administrator"
+        title="GUC Futures Desk"
+        description="Curate pathways, verify student opportunities, manage shared skills, and review anonymized demand."
+        action={
+          <Button type="button" variant="outline" onClick={load} disabled={loading}>
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
-          </button>
-        </header>
-      </section>
+          </Button>
+        }
+      />
 
-      {/* Card 2: Warm Wood Navigation & Workspace */}
       <section className="gfs-workspace gfs-frame overflow-hidden">
         {/* Warm Wood Tab Bar */}
         <nav
@@ -1391,7 +1377,7 @@ export default function AdminGucFuturesPage() {
                 <div className="space-y-4">
                   <div className="grid gap-3 md:grid-cols-2">
                     {pagedCompetencies.map((item) => {
-                      const u = item.usage ?? { pathwayCount: 0, opportunityCount: 0, courseMappingCount: 0, milestoneMappingCount: 0 };
+                      const u = item.usage ?? { pathwayCount: 0, opportunityCount: 0, courseMappingCount: 0 };
                       const isBusy = busyId === item.key;
                       return (
                         <article key={item.key} className="gfs-inner-card flex flex-col justify-between border-l-[4px] border-l-[#4e7a74] p-4">

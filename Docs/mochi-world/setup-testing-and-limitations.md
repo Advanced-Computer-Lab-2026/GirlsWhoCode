@@ -9,7 +9,7 @@
 | `MOCHI_WORLD_VOICE_ENABLED` | Table voice | Must be `true` to turn voice on |
 | `LIVEKIT_URL` | Table voice | `wss://<project>.livekit.cloud` (LiveKit Cloud) or your self-hosted server's `wss://` URL |
 | `LIVEKIT_API_KEY` | Table voice | LiveKit API key |
-| `LIVEKIT_API_SECRET` | Table voice | LiveKit API secret (at least 32 characters). It stays on the server and is used only to sign 60-second tokens and to remove participants |
+| `LIVEKIT_API_SECRET` | Table voice | LiveKit API secret (at least 32 characters). It stays on the server and is used only to sign 30-second tokens and to remove participants |
 
 If any voice value is missing or malformed, voice is reported as not configured, and the cafe
 and everything else keep working.
@@ -79,7 +79,7 @@ changes.
 - **Voice authorisation:**
   - only current table members get tokens;
   - tokens are microphone-only, carry no recording or data grants, use the opaque participant
-    identity, last at most 60 seconds, and never contain the secret;
+    identity, last 30 seconds, and never contain the secret;
   - unconfigured voice returns `VOICE_NOT_CONFIGURED` while the cafe still works.
 - **Room transitions:** leaving a table removes the leaver from LiveKit and rotates the room.
   Former members are refused, and joining another table gives a different room.
@@ -136,19 +136,42 @@ used). Two seeded students were signed in, in two separate Playwright browser co
 | Academic (Study tab) | A goal was created; the weekly goal already counted the 25 credited minutes. Statistics, suggestions (correctly reporting no verified timetable) and courses (correctly reporting no single active term in the seed data) all responded |
 | Renderer V2 | Drawn with synthetic test sheets that were not shipped: all four directions, walk frame advance, sit frames, accessory layer hidden behind the body when facing up, and anchor on the tile's bottom centre |
 
-### Voice: not verified end to end
+### Voice: verified end to end with real audio
 
-Real audio between two users has **not** been tested.
+The earlier "not verified" note is out of date. Voice was tested with a local
+`livekit-server` (v1.13.11, official Windows binary, checksum verified), a disposable
+database, and three students in separate headless Chrome contexts. Each fake microphone
+played a distinct tone (440, 660 and 880 Hz), and reception was measured with an FFT of the
+received track and RTP statistics, not the UI alone. The final run, with the 30-second token
+lifetime, passed **29 of 29** checks, including:
 
-The official `livekit-server` v1.13.11 Windows binary was downloaded and its SHA-256 matched
-the release checksums. Starting it locally (`--dev --bind 127.0.0.1`) was blocked by this
-environment's permission policy, so no LiveKit server ran and no audio was exchanged.
+- muted by default; A and B at one table hear each other; C at another table hears neither;
+- mute stops RTP packets at the listener; deafen; leave and rejoin; speaking indicators;
+- leaving the table, blocking and logout remove the participant from LiveKit; the room rotates;
+- a LiveKit outage is reported while the cafe keeps working, and audio returns after a restart;
+- denied microphone: clear message, stays muted, can still listen;
+- the token's lifetime is 30 seconds. LiveKit itself still accepted an expired token for about
+  60 seconds past `exp` (its clock-skew leeway), then rejected it. Revocation does not depend
+  on expiry: removal and room rotation take effect immediately.
 
 To test it yourself:
 1. Run `livekit-server --dev --bind 127.0.0.1 --keys "<key>: <secret of at least 32 characters>"`.
 2. Set `MOCHI_WORLD_VOICE_ENABLED=true`, `LIVEKIT_URL=ws://127.0.0.1:7880`, and the key and
    secret in `server/.env`.
 3. Open two browsers at one table on `localhost` and join voice from both.
+
+## Results recorded on 2026-12-09 (community library and final verification)
+
+All runs used a disposable loopback replica set; the shared evaluation database was not used.
+
+| Suite | Result |
+| --- | --- |
+| Mochi's World server suites (`server/test/mochiWorld*.test.js`, with `MOCHI_WORLD_TEST_MONGO_URI`) | 61 tests, 61 passed. New: community integration (4), community HTTP access control, voice token (3) |
+| Client sprite and relaxation-game tests | 8 passed |
+| Client lint (Mochi's World, its API module, navigation) | Clean |
+| Client production build | Passes |
+| Community library in the browser (two students and a coordinator) | 19 of 19 checks |
+| Live voice with synthetic audio (30-second tokens) | 29 of 29 checks |
 
 ## Results recorded on 2026-12-09 (structural completion audit)
 
@@ -191,9 +214,8 @@ Browser journeys A–H and the requirement matrix are in [requirements-audit.md]
 - **The library rate limit counts all attempts.** The hourly and daily limits count every
   generation attempt, including failed ones, to bound provider cost. The in-flight lock is per
   process.
-- **The UI is provisional and functional.** It uses existing shared components and tokens. Final
-  visual design and artwork are out of scope.
+- **Home and Study cafe have their game layout and artwork.** The planner, learning library,
+  relaxation and progress sections keep their functional layout for now.
 - **No moderation workflow yet.** Reports are stored but there is no staff UI to review them.
-- **The personal room is single-room and visual only.** It has no visitors or avatar
-  movement inside it. Furniture art is provisional token-coloured blocks until room artwork is
-  supplied (see [asset-contract.md](asset-contract.md)).
+- **The personal room is single-room and visual only.** It has no visitors, and the
+  cat does not walk inside it. Art sources and licences are in [asset-contract.md](asset-contract.md).

@@ -41,7 +41,8 @@ styling will be redesigned separately.
 | — | General and course-specific tables | COMPLETE | COMPLETE | Table A set to "CSEN503 only"; B (registered) joined |
 | — | Private invitation-only tables | UNVERIFIED | COMPLETE | Uninvited join refused; host invite → B's invitation alert → joined (journey C) |
 | — | Shared focus sessions | COMPLETE | COMPLETE | "Focusing together (2)". The join button is hidden for participants |
-| — | Optional real voice chat | UNVERIFIED | **BLOCKED** | No LiveKit server could run here (see below) |
+| — | Optional real voice chat | UNVERIFIED | COMPLETE | Verified with a local LiveKit server, three Chrome students and synthetic audio: 29 of 29 checks (see setup-testing-and-limitations.md) |
+| — | Community library (voluntary sharing, course/year/term/type, search, preview, bookmarks, one vote, private AI aids, edit/withdraw, reports, coordinator moderation) | — | COMPLETE | 19 of 19 browser checks on a disposable database, plus integration and HTTP access-control tests |
 | — | AI lecture summaries | COMPLETE | COMPLETE | Real Groq calls; key points quote the notes (journey D) |
 | — | Flashcards | COMPLETE | COMPLETE | 8 cards, none discarded |
 | — | Practice questions and explanations | COMPLETE | COMPLETE | 5 questions with explanations. The first attempt failed on provider output and the UI allowed a retry |
@@ -96,16 +97,17 @@ Rechecked from the previous round: shared-focus button visibility (correct), blo
 
 ## Remaining defects and limitations
 
-- **Voice is BLOCKED.** It has not been tested end to end with real audio. See the voice
-  section in [setup-testing-and-limitations.md](setup-testing-and-limitations.md).
-- **Food tier under simultaneous claims.** If the same student claims from two devices at the
-  same instant, the claim granting a milestone may not yet see the other device's grant, so a
-  higher food tier can be skipped for that one milestone. Quantities are never duplicated, and
-  points and unlocks are unaffected.
-- **Failed AI generations do not record a reason** in `mochi_world_study_generations`; only
-  the status `FAILED` is stored. The student sees the error at the time.
-- **Accepted plan items are not linked to starting a session.** The student starts focus and
-  picks the goal or course manually.
+Three defects listed here earlier are now fixed and verified (2026-12-09):
+
+- **Food tier under simultaneous claims:** eight concurrent claims of three milestones now grant
+  exactly 3 kibble and 1 fish (MongoDB integration test "concurrent reward claims grant once").
+- **AI failures:** failed generations record a stable reason, and the student sees a
+  plain-language explanation (library unit test, and in the browser: "AI study tools are switched
+  off … Your saved materials still work").
+- **Plan to focus:** "Start focus" on an accepted plan item prefills the focus form and the
+  session is linked by `planItemId` (service test, and in the browser).
+
+Remaining:
 - **Evaluation data has no active term today.** Course goals, course tables and timetable
   suggestions need an active term in the real data.
 - **Cafe state is in memory and single-process** (unchanged; see limitations).

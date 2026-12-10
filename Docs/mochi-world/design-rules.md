@@ -69,7 +69,7 @@
 - **Provider:** LiveKit (Apache-2.0, maintained), using `livekit-server-sdk` on the server and
   `livekit-client` in the browser. The client SDK is loaded only when a student joins voice.
 - **Channels:** one LiveKit room per table per occupancy generation (`voiceRoomVersion`).
-  Tokens are issued only to current table members, last 60 seconds and are audio-only.
+  Tokens are issued only to current table members, last 30 seconds and are audio-only.
   Recording grants are never given, and the server never starts LiveKit egress.
 - **Consent:** joining requires a click and a consent dialog. Students always join muted and
   rejoin muted after any reconnect. The browser asks for microphone permission only when the
@@ -117,6 +117,39 @@
 - **Focus sessions:** the Study tab has a "Study with your materials" panel under the focus timer
   for reviewing summaries, flashcards and questions during a session.
 
+## Community library
+
+- **Private by default:** nothing in a student's library is visible to anyone else until the
+  student shares that one material. Sharing references the private material; the text is not
+  duplicated, and votes, bookmarks, reports and generated aids live in their own bounded
+  collections with unique indexes.
+- **Consent and rights:** sharing requires choosing "I wrote this myself" or "the author gave me
+  permission" and ticking two confirmations: the right to share with GUC students, and that it is
+  not an exam paper, instructor material or other confidential or copyrighted content shared
+  without permission. The server rejects the request unless both are `true`.
+- **Clearly unofficial:** every resource is labelled a student contribution, not reviewed or
+  endorsed by the university. Contributors are never named or identified.
+- **Organisation:** by catalogue course (`Course`), so students find material from previous
+  generations even for courses they are not registered in, with academic year, term and
+  material type. Title search is literal and case-insensitive.
+- **One vote per student:** a unique `(resource, student)` index. Repeated or concurrent votes
+  count once, and contributors cannot vote for their own resources.
+- **Private AI aids:** generation from a shared resource uses the same grounded pipeline, limits
+  and data minimisation as the private library. The result is stored for that student only and
+  never changes the shared resource.
+- **Contributor control:** only the contributor edits details or withdraws. Withdrawing (or
+  deleting the private material) removes it for everyone, with its votes, bookmarks and other
+  students' aids; the private copy stays.
+- **Reports and moderation:** students report with a reason (inappropriate, misleading,
+  copyright, confidential, other). Coordinators review a queue at
+  `/coordinator/community-library` and can hide, restore, remove or dismiss. Reporters are not
+  shown to coordinators or contributors. A hidden resource is visible only to its contributor,
+  with the moderator's note. A removed resource cannot be shared again.
+- **Untrusted content:** shared text is rendered as plain text (never HTML), and is sent to the
+  AI inside the same random boundary as private materials.
+- **No file hosting:** only text (`.txt`/`.md` or pasted, up to 40,000 characters) can be
+  shared, so there is no public file storage or download.
+
 ## Personal room
 
 - **One room per student.** It is created on first visit and stored in `mochi_world_student_rooms`
@@ -135,10 +168,13 @@
 - **Art is configuration only.** Rendering never affects validation (see
   [asset-contract.md](asset-contract.md)).
 
-## Renderer (Art Pack V2)
+## Renderer
 
-- Directional, animated sheets are optional and listed in `SHEETS`. Missing sheets fall back to the
-  V1 static images, then to token placeholders.
+- One logical grid: 32 px per tile, with every art pixel drawn as 2×2 logical px. The canvas backing
+  store is a whole multiple of 32 px per tile, so art always scales by an integer factor.
+- Directional, animated cat sheets are listed in `SHEETS`. A missing image falls back to a
+  token-coloured placeholder.
+- The same sheets and layer order draw the cafe, the room and the wardrobe previews.
 - Pose comes from server state: seated avatars sit facing their table, and recently moved
   avatars walk for 320 ms; everyone else idles.
 - Decorations are visual only. Collision comes solely from the server map.

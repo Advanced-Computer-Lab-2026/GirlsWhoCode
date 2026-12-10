@@ -10,6 +10,9 @@
   Unknown body fields are rejected (`400 MOCHI_WORLD_INVALID`).
 - **CSRF:** writes need the CSRF token (global `requireCsrfToken`). The shared Axios client sends it.
 - **Ownership:** another student's resources return `404`.
+- **Exception:** the community moderation routes (`/community-moderation`) are for the
+  `coordinator` actor only. Students, advisors and administrators get `403` there, and
+  coordinators get `403` on every student route.
 
 ## REST: Phase 1 (study)
 
@@ -104,6 +107,53 @@ Outputs also include `generatedAt`, `model` and `discarded` (the number of ungro
 - **`FLASHCARDS`:** `{ cards: [{ front, back, sourceQuote }] }`
 - **`QUESTIONS`:** `{ questions: [{ question, options: [4] | null, answer, explanation, sourceQuote }] }`
 
+## REST: Community library
+
+Private materials stay private. A student shares one only by an explicit contribution, which
+points at the private material (the text is not copied). Responses never include the
+contributor's id or name; `origin` is always `STUDENT_CONTRIBUTION`.
+
+| Method | Path | Body or query | Result |
+| --- | --- | --- | --- |
+| GET | `/community/courses` | | Catalogue courses `[{ id, code, name }]` (all generations, not only the student's own) |
+| GET | `/community` | `?courseId&q&materialType&academicYear&season&sort=helpful\|recent&page` | `{ items, total, page, pageSize }`; 20 per page; `q` is a title search (at most 80 characters, matched literally) |
+| GET | `/community/mine` | | Your contributions, including `status`, `materialId` and any moderator note |
+| GET | `/community/bookmarks` | | Your bookmarked resources that are still visible |
+| POST | `/community` | `{ materialId, courseId, title, description?, materialType, academicYear, season, permissionBasis: OWN_WORK\|PERMISSION, confirmRights: true, confirmNoRestricted: true }` | `201`. Only your own material; both confirmations must be `true` |
+| GET | `/community/:resourceId` | | Resource, its text, `voted`, `bookmarked`, `mine`, and your own private study aids from it |
+| PATCH | `/community/:resourceId` | Any of `{ courseId, title, description, materialType, academicYear, season }` | Contributor only; the text cannot change here |
+| DELETE | `/community/:resourceId` | | Contributor withdraws it. Votes, bookmarks and other students' aids from it are deleted; open reports are resolved. Deleting the private material also withdraws it |
+| PUT | `/community/:resourceId/vote` | `{ helpful }` | One helpful vote per student (unique index); not on your own resource |
+| PUT | `/community/:resourceId/bookmark` | `{ bookmarked }` | Idempotent |
+| POST | `/community/:resourceId/reports` | `{ reason: INAPPROPRIATE\|MISLEADING\|COPYRIGHT\|CONFIDENTIAL\|OTHER, note? }` | `201`. One open report per student per resource; 20 per day |
+| POST | `/community/:resourceId/generate` | `{ kind }` | Generates a private summary, flashcards or questions for the caller only. Same limits and errors as library generation |
+
+Values: `materialType` is `LECTURE_NOTES`, `SUMMARY`, `REVISION_SHEET`, `WORKED_EXAMPLES`,
+`PRACTICE_QUESTIONS` or `OTHER`. `academicYear` is `YYYY/YYYY+1` from 2000 to the current year.
+`season` is `WINTER`, `SPRING` or `SUMMER`. `description` is at most 600 characters and a
+report `note` at most 500.
+
+**Community errors:**
+- `404 MOCHI_WORLD_RESOURCE_NOT_FOUND`: not visible to you (withdrawn, removed, hidden, or not yours to edit).
+- `404 MOCHI_WORLD_NOT_FOUND`: the private material to share is not yours.
+- `409 MOCHI_WORLD_ALREADY_SHARED`: this material is already shared.
+- `409 MOCHI_WORLD_REMOVED_BY_MODERATORS`: moderators removed this material; it cannot be shared again.
+- `409 MOCHI_WORLD_CONTRIBUTION_LIMIT`: 50 active contributions per student.
+- `409 MOCHI_WORLD_OWN_RESOURCE`: you cannot vote for or report your own resource.
+- `409 MOCHI_WORLD_RESOURCE_HIDDEN`: the action needs a visible resource.
+- `409 MOCHI_WORLD_ALREADY_REPORTED`: you already have an open report on it.
+- `429 MOCHI_WORLD_REPORT_LIMIT`: 20 reports per day.
+- `422 MOCHI_WORLD_COURSE_NOT_FOUND`: not a catalogue course.
+- `400 MOCHI_WORLD_INVALID_ACADEMIC_YEAR`: outside 2000 to the current year, or not consecutive years.
+
+### Community moderation (coordinator only)
+
+| Method | Path | Body or query | Result |
+| --- | --- | --- | --- |
+| GET | `/community-moderation` | `?view=REPORTED\|HIDDEN\|REMOVED` | Queue rows with `openReports` |
+| GET | `/community-moderation/:resourceId` | | Resource, text (`null` once removed), the contributor's stated permission basis, and reports (reason, note, date, status; never the reporter) |
+| POST | `/community-moderation/:resourceId/actions` | `{ action: HIDE\|RESTORE\|REMOVE\|DISMISS, note? }` | `HIDE`: visible → hidden. `RESTORE`: hidden → visible. `REMOVE`: permanent, deletes votes, bookmarks and study aids. `DISMISS`: resolves open reports. Each action resolves open reports. An action that does not fit the current state returns `409 MOCHI_WORLD_MODERATION_CONFLICT` |
+
 ## Socket.IO: study cafe
 
 ### Connection
@@ -182,7 +232,8 @@ The token is issued only to a current member of `tableId`. It returns
 `{ url, token, room, identity, expiresAt }`.
 
 **Token properties:**
-- It is a LiveKit JWT valid for 60 seconds.
+- It is a LiveKit JWT valid for 30 seconds (`exp - nbf = 30`). It is used only to connect;
+  LiveKit keeps an established connection alive on its own.
 - `identity` is the opaque `participantId`.
 - It grants exactly one room and allows publishing `MICROPHONE` only: no camera, screen or data,
   and no recording or admin grants.

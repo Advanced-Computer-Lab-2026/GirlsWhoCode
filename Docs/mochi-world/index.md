@@ -10,16 +10,19 @@ LLM provider.
 | --- | --- | --- |
 | 1: Academic foundation | Study goals, server-authoritative focus sessions, timetable-aware suggestions, statistics, reward milestone contract | Implemented |
 | 2: Companion and cafe | Companion customisation, exactly-once rewards, realtime study cafe (Socket.IO), tables, shared focus, block/report, voice-prep interfaces | Implemented |
-| 3: Voice and learning library | Optional LiveKit table voice, AI learning library (summaries, flashcards, practice questions), logout socket revocation, shared-focus count fix, report/block dialogs | Implemented. Voice needs external LiveKit credentials (see setup) |
+| 3: Voice and learning library | Optional LiveKit table voice, AI learning library (summaries, flashcards, practice questions), logout socket revocation, shared-focus count fix, report/block dialogs | Implemented. Voice needs LiveKit credentials (see setup); verified with real audio |
+| Community library | Voluntary sharing of private materials by catalogue course across generations, search and filters, preview, bookmarks, one helpful vote, private AI aids, contributor edit/withdraw, reports, coordinator moderation at `/coordinator/community-library` | Implemented |
 
 Tokyo/Frankfurt database migration work is deferred and not part of any phase.
 
 ## Documents
 
 - [API and socket contracts](api-and-socket-contracts.md): every REST route and socket event, all phases.
-- [Design rules](design-rules.md): focus-session, calendar, suggestion, reward, cafe, voice and AI rules.
+- [Design rules](design-rules.md): focus-session, calendar, suggestion, reward, cafe, voice, AI and community library rules.
 - [Requirements audit and functional verification](requirements-audit.md): completion matrix, browser journeys, defects and screenshots.
-- [Artwork asset contract](asset-contract.md): sprite sizes, naming, frame order, layers, anchors, decorations and room art.
+- [Artwork asset contract](asset-contract.md): logical grid, sprite sheets, layers, anchors, scenes, decorations, room art, how to regenerate the art, and credits.
+- [Visual reuse research](visual-reuse-report.md): verified licenses and fit of candidate open-source art and reference projects. LPC Cats and Corner Cafe were adopted.
+- Screenshots of the redesigned Home and Study cafe (desktop and mobile) are in [screenshots/](screenshots/) (`home-*.png`, `cafe-*.png`), and of the community library and its moderation page (`community-*.png`).
 - [Setup, testing and limitations](setup-testing-and-limitations.md): environment variables, LiveKit and AI setup, test commands and results, known limitations.
 
 `server/src/features/mochi-world/README.md` is the original Phase 1 module note. It is kept

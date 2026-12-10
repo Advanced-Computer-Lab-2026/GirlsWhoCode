@@ -71819,3 +71819,62 @@ button[aria-current="page"],
     outline: 2px solid var(--directory-espresso-header);
     outline-offset: -2px;
 }
+
+/* Mochi's World: seasonal "Winter Study Club" palette. Declared centrally; the
+   feature stylesheet (features/mochi-world/mochi-world.css) and the canvas
+   renderer read only these tokens. Values follow the winter workspace above. */
+:root, .guc-app-layout {
+  --mochi-pine: #2e5e45;
+  --mochi-pine-deep: #1d4231;
+  --mochi-pine-soft: color-mix(in srgb, var(--mochi-pine) 12%, var(--card));
+  --mochi-pine-line: color-mix(in srgb, var(--mochi-pine) 38%, var(--card));
+  --mochi-on-pine: #fbf1de;
+  --mochi-on-pine-muted: color-mix(in srgb, var(--mochi-on-pine) 74%, var(--mochi-pine));
+  --mochi-holly: #b23a30;
+  --mochi-holly-soft: color-mix(in srgb, var(--mochi-holly) 10%, var(--card));
+  --mochi-gold: #c9922f;
+  --mochi-gold-soft: color-mix(in srgb, var(--mochi-gold) 16%, var(--card));
+  --mochi-ember: #e08a2e;
+  --mochi-surface: color-mix(in srgb, var(--card) 94%, transparent);
+  --mochi-surface-sunken: color-mix(in srgb, var(--foreground) 5%, var(--card));
+  --mochi-line: color-mix(in srgb, var(--foreground) 14%, var(--card));
+  --mochi-world-frame: #4a2c1b;
+  --mochi-world-backdrop: color-mix(in srgb, var(--mochi-world-frame) 88%, var(--foreground));
+  --mochi-locked: color-mix(in srgb, var(--foreground) 45%, var(--card));
+  --mochi-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 8%, transparent), 0 8px 22px color-mix(in srgb, var(--foreground) 7%, transparent);
+  --mochi-radius: var(--radius-lg, 0.75rem);
+  /* Canvas colours (read by cafe/assets.js readTheme). */
+  --mochi-canvas-occupied: #3f9c63;
+  --mochi-canvas-inspect: #f2c14e;
+}
+.dark {
+  --mochi-pine: #5f9f7b;
+  --mochi-pine-deep: #24402f;
+  --mochi-on-pine: #f4f1ea;
+  --mochi-holly: #e0675c;
+  --mochi-gold: #e3b341;
+  --mochi-world-frame: #2a1a10;
+}
+
+/* Mochi: inherit the active portal theme. No independent parchment palette. */
+.mochi-world {
+  --mochi-paper: var(--card);
+  --mochi-paper-ink: var(--foreground);
+  --mochi-paper-muted: var(--muted-foreground);
+  --mochi-paper-line: var(--border);
+  --mochi-paper-pine: var(--mochi-pine);
+  --mochi-paper-gold: var(--mochi-gold);
+  --mochi-paper-red: var(--mochi-holly);
+  --mochi-workspace-surface: var(--card);
+}
+.guc-app-layout[data-workspace-variant="beige"] .mochi-world {
+  --mochi-pine: var(--credit-mint-full);
+  --mochi-pine-deep: var(--credit-mint-full);
+  --mochi-on-pine: var(--winter-beige-paper);
+  --mochi-pine-soft: var(--winter-beige-mint);
+  --mochi-pine-line: var(--winter-beige-line);
+  --mochi-line: var(--winter-beige-line);
+  --mochi-surface: var(--winter-beige-paper);
+  --mochi-surface-sunken: var(--winter-beige-paper-muted);
+  --mochi-world-frame: var(--directory-espresso-header);
+}

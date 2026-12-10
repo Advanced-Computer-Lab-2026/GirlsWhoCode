@@ -18,6 +18,8 @@ export default defineConfig(({ mode }) => {
   server: {
     ...(mode === 'req92-demo' ? { host: '127.0.0.1', strictPort: true } : {}),
     proxy: {
+      // Mochi's World cafe socket (WebSocket upgrade); must precede '/api'.
+      '/api/mochi-world/socket': { target: `http://127.0.0.1:${localApiPort}`, ws: true },
       '/api': `http://127.0.0.1:${localApiPort}`,
       // Forward hosted mock paths even when Vite is started with ordinary npm
       // dev. The backend independently gates these routes to isolated tests;

@@ -1,0 +1,77 @@
+/* Mochi's World: section transitions and loading skeletons.
+   Motion is short (≤ 280 ms), uses only opacity/transform, and is removed
+   entirely for people who ask for reduced motion. */
+
+/* ---------- Section change: the new section settles in ---------- */
+@keyframes mochi-section-in {
+  from { opacity: 0; transform: translateY(6px) scale(.995); }
+  to { opacity: 1; transform: none; }
+}
+.mochi-world #mochi-section { animation: mochi-section-in 260ms cubic-bezier(.2, .7, .2, 1) both; }
+
+/* ---------- Skeleton shapes ---------- */
+@keyframes mochi-skel-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -20% 0; }
+}
+.mochi-skeleton { display: block; width: 100%; animation: mochi-section-in 200ms ease-out both; }
+.mochi-skel {
+  display: block;
+  border-radius: .5rem;
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--muted, #efe6d8) 100%, transparent) 30%,
+    color-mix(in srgb, var(--muted, #efe6d8) 55%, #fff) 50%,
+    color-mix(in srgb, var(--muted, #efe6d8) 100%, transparent) 70%);
+  background-size: 300% 100%;
+  animation: mochi-skel-shimmer 1.4s ease-in-out infinite;
+}
+.mochi-skel--line { height: .7rem; }
+.mochi-skel--title { height: 1.05rem; width: 45%; margin-bottom: .35rem; }
+.mochi-skel-lines { display: grid; gap: .55rem; }
+.mochi-skel-panel {
+  display: grid;
+  gap: .6rem;
+  padding: 1rem;
+  border: 1px solid var(--mochi-line, var(--border));
+  border-radius: var(--mochi-radius, .75rem);
+  background: var(--card);
+}
+.mochi-skel-panel--tall { min-height: 14rem; }
+
+/* Scene (room / café): painting-sized block plus a side rail. */
+.mochi-skel-scene { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); gap: .75rem; align-items: start; }
+.mochi-skel--art { aspect-ratio: 16 / 9; border-radius: .9rem; max-height: calc(100dvh - 15rem); }
+.mochi-skel-rail { display: grid; gap: .6rem; }
+
+/* Library shelf: a row of spines on a plank. */
+.mochi-skel-shelf {
+  display: flex; align-items: flex-end; gap: .45rem;
+  height: 12rem; padding: 0 1rem .6rem;
+  border-bottom: .55rem solid color-mix(in srgb, var(--muted, #efe6d8) 70%, #8a6a4f);
+  border-radius: 0 0 .4rem .4rem;
+}
+.mochi-skel--spine { width: 2.1rem; border-radius: .3rem .3rem .15rem .15rem; }
+
+/* Game cards, lists and statistics. */
+.mochi-skel-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; }
+.mochi-skel-card { display: grid; gap: .7rem; padding: 1rem; border: 1px solid var(--mochi-line, var(--border)); border-radius: var(--mochi-radius, .75rem); background: var(--card); }
+.mochi-skel--thumb { height: 6.5rem; border-radius: .6rem; }
+.mochi-skel-list { display: grid; gap: .8rem; }
+.mochi-skel-row { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: .75rem; align-items: center; }
+.mochi-skel--avatar { width: 2.25rem; height: 2.25rem; border-radius: 50%; }
+.mochi-skel-stats { display: grid; gap: 1rem; }
+.mochi-skel-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
+.mochi-skel--tile { height: 3.6rem; }
+.mochi-skel-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; gap: .6rem; height: 8rem; }
+.mochi-skel--bar { border-radius: .35rem .35rem .15rem .15rem; }
+
+@media (max-width: 999px) {
+  .mochi-skel-scene { grid-template-columns: minmax(0, 1fr); }
+  .mochi-skel-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mochi-world #mochi-section,
+  .mochi-skeleton,
+  .mochi-skel { animation: none; }
+}

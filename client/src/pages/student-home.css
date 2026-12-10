@@ -1,0 +1,130 @@
+/* Advising student Home: one screen on desktop, no page scroll.
+   Reading order: header facts → Mochi's World → what needs action → calendar.
+   Lists scroll inside their own panels instead of growing the page. */
+.student-home {
+  --student-home-chrome: 134px; /* app top bar (70) + shell page padding (32 + 32) */
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.student-home-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+.student-home-header h1 { font-size: 1.75rem; font-weight: 650; line-height: 1.1; }
+.student-home-header time { display: block; margin-top: 2px; font-size: .875rem; color: var(--muted-foreground); }
+
+.student-home-facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.student-home-facts > div {
+  display: flex; align-items: baseline; gap: 6px;
+  padding: 6px 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: .8rem;
+}
+.student-home-facts dt { color: var(--muted-foreground); }
+.student-home-facts dd { font-weight: 600; }
+
+.student-home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 330px;
+  gap: 16px;
+  min-height: 0;
+}
+.student-home-column { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 16px; min-height: 0; }
+/* Attention sizes to its items (capped); the notebook takes the remaining height. */
+.student-home-attention { max-height: 56vh; }
+.student-home .staff-notebook { display: flex; flex-direction: column; min-height: 0; }
+.student-home .staff-notebook > div:not(.staff-desk-heading) { min-height: 0; }
+
+.student-home-attention { display: flex; flex-direction: column; min-height: 0; }
+.student-home-scroll { flex: 1; min-height: 0; overflow: auto; margin-top: 4px; scrollbar-width: thin; }
+.student-home-empty { padding: 12px 0; }
+.student-home .staff-notebook .staff-task-list { max-height: none; flex: 1; min-height: 44px; overflow: auto; background: repeating-linear-gradient(to bottom, transparent 0 43px, var(--staff-notebook-rule) 43px 44px); }
+
+/* Mochi's World: the one visual card, with a single primary action. */
+.student-home-mochi {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #2a1a12;
+  color: #fff8ee;
+  box-shadow: 0 4px 0 var(--border);
+}
+.student-home-mochi-art {
+  flex: 1 1 140px;
+  min-height: 110px;
+  background: url('/mochi-world/illustrated/painted-cafe.webp') 50% 62% / cover no-repeat;
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.student-home-mochi-body { display: grid; gap: 10px; padding: 0 22px 20px; margin-top: -36px; position: relative; }
+.student-home-mochi-eyebrow { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
+.student-home-mochi h2 { font-size: 1.75rem; font-weight: 700; line-height: 1.05; }
+.student-home-mochi p { font-size: .875rem; color: inherit; opacity: .9; }
+
+.student-home-week {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 16px;
+  padding: 12px 14px;
+  background: rgba(255, 248, 238, .08);
+  border: 1px solid rgba(255, 248, 238, .16);
+  border-radius: var(--radius);
+}
+.student-home-week-total strong { display: block; font-size: 1.5rem; font-weight: 700; line-height: 1; }
+.student-home-week-total small { font-size: .75rem; opacity: .8; }
+.student-home-week-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; height: 64px; list-style: none; margin: 0; padding: 0; }
+.student-home-week-bars li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-height: 0; }
+.student-home-week-bars span { width: 100%; max-width: 18px; border-radius: 3px 3px 1px 1px; background: rgba(255, 248, 238, .45); }
+.student-home-week-bars li[data-today] span { background: #f3c77b; }
+.student-home-week-bars small { font-size: .65rem; opacity: .75; line-height: 1; }
+
+.student-home-mochi-cta {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 11px 16px;
+  border-radius: var(--radius);
+  background: #2f5d46;
+  color: #fff;
+  font-weight: 650;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
+}
+.student-home-mochi-cta:hover { background: #3b7357; }
+.student-home-mochi-places { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.student-home-mochi-places a {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 9px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(255, 248, 238, .22);
+  color: #fff8ee;
+  font-size: .78rem; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.student-home-mochi-places a:hover { background: rgba(255, 248, 238, .12); }
+.student-home-mochi-places svg { flex: none; }
+.student-home-mochi a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Desktop: lock the page to the viewport; panels absorb the space. */
+@media (min-width: 1100px) and (min-height: 640px) {
+  .student-home { height: calc(100dvh - var(--student-home-chrome)); overflow: hidden; }
+  .student-home-grid { flex: 1; }
+  .student-home-grid > * { min-height: 0; }
+  .student-home .staff-calendar { height: auto; min-height: 0; overflow: hidden; }
+}
+
+/* Narrower screens: stack in priority order; normal page scroll is expected here. */
+@media (max-width: 1099px) {
+  .student-home-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .student-home .staff-calendar { grid-column: 1 / -1; }
+  .student-home-scroll { max-height: 280px; }
+}
+@media (max-width: 700px) {
+  .student-home-grid { grid-template-columns: minmax(0, 1fr); }
+  .student-home-mochi { order: -1; }
+  .student-home-mochi-places { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

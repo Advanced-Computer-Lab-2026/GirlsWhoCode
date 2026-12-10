@@ -4,8 +4,10 @@ import {
     BookOpen,
     CalendarDays,
     ClipboardList,
+    Clock3,
     FileText,
     FileCheck2,
+    Flag,
     GraduationCap,
     Coffee,
     House,
@@ -33,9 +35,11 @@ export const navigationByRole = {
         icon: Coffee,
     },
     { to: '/student/teamup', label: 'TeamUp', icon: Users },
+    { to: '/student/mochi-world', label: "Mochi's World", icon: Clock3 },
 ],
 
 ADVISING_STUDENT: [
+    { to: '/student/home', label: 'Home', icon: House },
     {
         to: '/student/academic-records',
         label: 'Academic Records',
@@ -98,6 +102,7 @@ ADVISING_STUDENT: [
         { to: '/coordinator/slot-change-requests', label: 'Slot Change', icon: ArrowRightLeft, group: 'Requests' },
         { to: '/coordinator/mandatory-course-removals', label: 'Course Removal', icon: BookOpen, group: 'Requests' },
         { to: '/coordinator/extra-hours', label: 'Extra Hours', icon: ClipboardList, group: 'Requests' },
+        { to: '/coordinator/community-library', label: 'Community Library', icon: Flag, group: 'Requests' },
 
         { to: '/coordinator/student-group-assignment', label: 'Group Assignment', icon: LayoutList, group: 'Scheduling' },
         { to: '/coordinator/standard-schedule-templates', label: 'Schedule Templates', icon: CalendarDays, group: 'Scheduling' },

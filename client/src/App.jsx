@@ -22,6 +22,8 @@ import { AdvisingPageSkeleton } from './features/advising-directory/DirectorySke
 import { CoordinatorTablePageSkeleton } from './components/shared/CoordinatorTablePageSkeleton.jsx';
 
 const TeamUpWorkspace = lazyRoute(() => import('./features/teamup/TeamUpWorkspace.jsx'), ['/student/teamup']);
+const MochiWorldPage = lazyRoute(() => import('./features/mochi-world/MochiWorldPage.jsx'), ['/student/mochi-world']);
+const CommunityModerationPage = lazyRoute(() => import('./features/mochi-world/moderation/CommunityModerationPage.jsx'), ['/coordinator/community-library']);
 
 const ProfilePage = lazyRoute(() => import('./pages/ProfilePage.jsx'), ['/profile'], { idle: false });
 
@@ -168,6 +170,7 @@ const CoordinatorGraduationPlansPage = lazyRoute(() =>
 const CoordinatorHomePage = lazyRoute(() => import('./pages/CoordinatorHomePage.jsx'), ['/coordinator/home']);
 const CoordinatorGucFuturesPage = lazyRoute(() => import('./pages/CoordinatorGucFuturesPage.jsx'), ['/coordinator/guc-futures']);
 const AdvisorHomePage = lazyRoute(() => import('./pages/AdvisorHomePage.jsx'), ['/advisor/home']);
+const StudentHomePage = lazyRoute(() => import('./pages/StudentHomePage.jsx'), ['/student/home']);
 const AdvisorGucFuturesPage = lazyRoute(() => import('./pages/AdvisorGucFuturesPage.jsx'), ['/advisor/guc-futures']);
 
 function LegacyPendingWorkRedirect() {
@@ -334,6 +337,7 @@ export default function App() {
                                 }
                             >
                                 <Route path="/student/teamup/*" element={<TeamUpWorkspace />} />
+                                <Route path="/student/mochi-world" element={<MochiWorldPage />} />
                                 <Route
                                     path="/student/registered-courses"
                                     element={
@@ -369,6 +373,7 @@ export default function App() {
                                     />
                                 }
                             >
+                                <Route path="/student/home" element={<StudentHomePage />} />
                                 <Route
                                     path="/student/scheduling-preferences"
                                     element={<StudentPreferencesPage />}
@@ -602,6 +607,11 @@ export default function App() {
                                 <Route
                                     path="/coordinator/home"
                                     element={<CoordinatorHomePage />}
+                                />
+
+                                <Route
+                                    path="/coordinator/community-library"
+                                    element={<CommunityModerationPage />}
                                 />
 
                                 <Route

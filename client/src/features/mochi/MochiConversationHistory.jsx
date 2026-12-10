@@ -8,7 +8,7 @@ export default function MochiConversationHistory({ state, onSelect, onLoad, onMo
     const { conversations, conversationId, historyLoading, historyError, nextCursor } = state;
     return (
         <section className="mochi-copilot-history" aria-label="Conversation history">
-            <h2>Conversations</h2>
+            <h2>Recent chats</h2>
             {historyLoading && <p role="status">Loading conversations…</p>}
             {historyError && (
                 <div>
@@ -22,12 +22,12 @@ export default function MochiConversationHistory({ state, onSelect, onLoad, onMo
                     <li key={conversation.id}>
                         <Button
                             type="button"
-                            variant="outline"
+                            variant="ghost"
                             className="mochi-copilot-history-entry"
                             aria-current={conversation.id === conversationId ? 'true' : undefined}
                             onClick={() => onSelect(conversation.id)}
                         >
-                            {conversation.title}
+                            <span className="mochi-history-title">{conversation.title}</span>
                             <time dateTime={conversation.updatedAt}>{cairoTime.format(new Date(conversation.updatedAt))}</time>
                         </Button>
                     </li>

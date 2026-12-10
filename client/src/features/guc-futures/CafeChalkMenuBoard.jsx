@@ -1,4 +1,13 @@
 import cafeMenuInterior from '../../assets/guc-futures/cafe-menu-interior.png';
+import classicMug from '../../assets/guc-futures/finished-mug-v2.png';
+import snowmanMug from '../../assets/guc-futures/drinks/hot-chocolate-1.png';
+import bearMug from '../../assets/guc-futures/drinks/hot-chocolate-3.png';
+
+const MUG_IMAGES = {
+  CLASSIC: classicMug,
+  SNOWMAN: snowmanMug,
+  BEAR: bearMug,
+};
 
 function ChalkFlourish() {
   return (
@@ -37,9 +46,12 @@ export function CafeChalkMenuBoard({
   academicEvidence = [],
   evidence = [],
   onboardingCompleted = false,
+  mug = null,
   onNavigate,
 }) {
   const eligibleCount = opportunities.filter((item) => item.eligibility?.state !== 'NOT_ELIGIBLE').length;
+  const mugImage = MUG_IMAGES[mug?.design] ?? classicMug;
+  const mugName = mug?.name?.trim() || null;
 
   const exploreItems = [
     ['Pathways & Simulator', pathways.length, '/student/guc-futures/pathways'],
@@ -51,10 +63,8 @@ export function CafeChalkMenuBoard({
   const studioItems = [
     ['Skills & Milestones', academicEvidence.length, '/student/guc-futures/counter'],
     ['Evidence Shelf', evidence.length, '/student/guc-futures/shelf'],
-    ['Your Usual Order', null, '/student/guc-futures/order'],
-    onboardingCompleted
-      ? ['Edit My Mug', null, '/student/guc-futures/mug']
-      : ['Make a Hot Chocolate', null, '/student/guc-futures/hot-chocolate'],
+    ['My Order & Mug', null, '/student/guc-futures/order'],
+    ...(!onboardingCompleted ? [['Make a Hot Chocolate', null, '/student/guc-futures/hot-chocolate']] : []),
   ];
 
   return (
@@ -66,7 +76,7 @@ export function CafeChalkMenuBoard({
           className="gf-pixel-art absolute inset-0 h-full w-full object-cover"
         />
 
-        {/* Outside-the-board navigation button */}
+        {/* Back to Street button */}
         <button
           type="button"
           onClick={() => onNavigate('/student/guc-futures/street')}
@@ -74,6 +84,27 @@ export function CafeChalkMenuBoard({
         >
           ← Back to Street
         </button>
+
+        {/* Mug preview — shown when onboarding is complete */}
+        {onboardingCompleted && (
+          <button
+            type="button"
+            onClick={() => onNavigate('/student/guc-futures/order')}
+            aria-label={`Edit your mug${mugName ? `: ${mugName}` : ''}`}
+            className="absolute bottom-[8%] right-[4%] z-20 flex flex-col items-center gap-1 opacity-90 transition hover:opacity-100 hover:scale-105 focus:outline-none sm:bottom-[10%] sm:right-[6%]"
+          >
+            <img
+              src={mugImage}
+              alt={mug?.design ?? 'Your mug'}
+              className="h-14 w-14 object-contain drop-shadow-lg sm:h-20 sm:w-20"
+            />
+            {mugName && (
+              <span className="gf-chalk-text max-w-[80px] truncate text-center text-[10px] font-bold tracking-wide text-[#f4f1e6] sm:text-xs">
+                {mugName}
+              </span>
+            )}
+          </button>
+        )}
 
         {/* Safe inner chalkboard canvas — clear of wooden frame and all 4 corner leaves */}
         <div className="absolute inset-x-[25%] top-[18%] bottom-[35%] flex flex-col justify-between px-3 py-1 sm:px-6 sm:py-2">
@@ -83,7 +114,7 @@ export function CafeChalkMenuBoard({
               GUC Futures Café
             </p>
             <div className="mt-0.5 flex items-center justify-center gap-2">
-              <h1 className="gf-chalk-heading text-3xl leading-none sm:text-5xl">TODAY’S MENU</h1>
+              <h1 className="gf-chalk-heading text-3xl leading-none sm:text-5xl">TODAY'S MENU</h1>
               <ChalkFlourish />
             </div>
           </div>

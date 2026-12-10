@@ -53,13 +53,20 @@ async function run() {
       sustainableWeeklyHours: previous.sustainableWeeklyHours ?? preferences.sustainableWeeklyHours,
     });
     for (const pathway of selected) await setSavedFuturePathway({ studentId, pathwayId: pathway.id, saved: true });
-    for (const [type, title, competencyKey] of [
-      ['PROJECT', 'Demo: Campus café demand dashboard', 'AI_DATA'],
-      ['CERTIFICATION', 'Demo: Portfolio workshop', 'CV_PORTFOLIO'],
-      ['EXTERNAL_EXPERIENCE', 'Demo: Student research showcase', 'SOFTWARE_ENGINEERING'],
+    for (const [type, title, completedOn, competencyKeys, sourceUrl] of [
+      // Projects
+      ['PROJECT', 'GUC Campus Navigation App', new Date('2025-05-20'), ['SOFTWARE_ENGINEERING', 'UI_UX'], null],
+      ['PROJECT', 'Inventory Management System for Local Bakery', new Date('2024-12-10'), ['SOFTWARE_ENGINEERING', 'DATA_ANALYSIS'], null],
+      ['PROJECT', 'Air Quality Monitoring Dashboard', new Date('2025-11-01'), ['DATA_ANALYSIS', 'AI_DATA'], null],
+      // Certifications
+      ['CERTIFICATION', 'Google Data Analytics Professional Certificate', new Date('2025-08-15'), ['DATA_ANALYSIS'], 'https://www.coursera.org/professional-certificates/google-data-analytics'],
+      ['CERTIFICATION', 'AWS Cloud Practitioner Essentials', new Date('2025-03-22'), ['CLOUD', 'CYBERSECURITY'], 'https://aws.amazon.com/training/learn-about/cloud-practitioner/'],
+      // External experience
+      ['EXTERNAL_EXPERIENCE', 'Software Intern — Mentor Digital, Cairo', new Date('2025-09-30'), ['SOFTWARE_ENGINEERING', 'TEAMWORK', 'CAREER_READINESS'], null],
+      ['EXTERNAL_EXPERIENCE', 'Teaching Assistant — CSEN102 Introduction to Computer Science', new Date('2026-05-01'), ['COMMUNICATION', 'TEAMWORK'], null],
     ]) {
       await StudentPersonalEvidence.updateOne({ studentId, title }, {
-        $setOnInsert: { type, completedOn: new Date(), competencyKeys: [competencyKey], sourceUrl: 'https://example.org/' },
+        $setOnInsert: { type, completedOn, competencyKeys, sourceUrl: sourceUrl ?? null },
       }, { upsert: true, setDefaultsOnInsert: true, runValidators: true });
     }
     const listings = await listStudentOpportunities(studentId);

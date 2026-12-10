@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpFromLine, Bookmark, Briefcase, Check, ChevronLeft, ChevronRight, Coffee, Copy, ExternalLink, FlaskConical, Globe2, GraduationCap, Landmark, LoaderCircle, Mail, Pencil, Scale, Search, ShieldCheck, Wrench } from 'lucide-react';
 import api from '../lib/api.js';
 import { useAuth } from '../context/useAuth.js';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import FutureHotChocolateOnboarding from '../features/guc-futures/FutureHotChocolateOnboarding.jsx';
 import FutureMugForm from '../features/guc-futures/FutureMugForm.jsx';
 import { FutureRecipeCard } from '../features/guc-futures/FutureRecipeCard.jsx';
 import { FutureSimulatorModal, PostgraduateRoutesView } from '../features/guc-futures/FutureStudentModals.jsx';
 import { ScadGuideView } from '../features/guc-futures/ScadGuideView.jsx';
 import { CafeChalkMenuBoard } from '../features/guc-futures/CafeChalkMenuBoard.jsx';
+import { GfCheckbox } from '../features/guc-futures/GfCheckbox.jsx';
 import { PathwayCafeTable, PathwayCafeTableSkeleton } from '../features/guc-futures/PathwayCafeTable.jsx';
 import { PATHWAY_TABLE_CATEGORIES } from '../features/guc-futures/pathwayCategories.js';
 import { evidenceSourceBadge } from '../features/guc-futures/evidenceBadges.js';
@@ -18,6 +19,9 @@ import serviceTicket from '../assets/guc-futures/service-ticket.png';
 import pathwayCounter from '../assets/guc-futures/pathway-counter.png';
 import pantryShelfPixel from '../assets/guc-futures/pantry-shelf-pixel.png';
 import cafeStorefront from '../assets/guc-futures/cafe-storefront.jpg';
+import classicMugImg from '../assets/guc-futures/finished-mug-v2.png';
+import snowmanMugImg from '../assets/guc-futures/drinks/hot-chocolate-1.png';
+import bearMugImg from '../assets/guc-futures/drinks/hot-chocolate-3.png';
 
 const readableKey = (key) => key.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 
@@ -1984,14 +1988,7 @@ function PrepCounter({ loading, academicEvidence, onBack, onOpenTicket }) {
           ← Café menu
         </button>
         <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="inline-flex items-center border border-[#55704e]/50 bg-[#e6efe3] px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.16em] text-[#3a5235]">
-              My Counter · Academic Evidence Map
-            </p>
-            <h1 className="mt-1.5 text-[#322118]">Skills & Milestones</h1>
-            <p className="mt-1.5 max-w-3xl text-base leading-6 text-[#4a3226]">
-              See every skill you’ve built so far — combining verified GUC courses and plans with your own projects and experiences (grades are never shown). Open your Milestones & Gaps ticket to see what to work on next.
-            </p>
+          <div><h1 className="text-[#322118]">Skills & Milestones</h1><p className="mt-0.5 text-base leading-6 text-[#4a3226] whitespace-nowrap overflow-hidden text-ellipsis">Combining verified GUC courses with your projects and experiences — grades are never shown.</p>
           </div>
           <button
             type="button"
@@ -2137,7 +2134,13 @@ function PrepCounter({ loading, academicEvidence, onBack, onOpenTicket }) {
   );
 }
 
-const USUAL_ORDER_RULED_PAPER = {
+const MUG_IMAGES_MAP = {
+  CLASSIC: classicMugImg,
+  SNOWMAN: snowmanMugImg,
+  BEAR: bearMugImg,
+};
+
+const RULED_PAPER_STYLE = {
   backgroundColor: '#fae8c8',
   backgroundImage:
     'repeating-linear-gradient(to bottom, transparent 0px, transparent 50px, rgba(168, 128, 78, 0.42) 50px, rgba(168, 128, 78, 0.42) 52px)',
@@ -2145,14 +2148,39 @@ const USUAL_ORDER_RULED_PAPER = {
   backgroundPosition: '0 26px',
 };
 
-function UsualOrder({ preferences, setPreferences, onSave, onBack }) {
-  const [savedOrder, setSavedOrder] = useState(false);
+function MyOrderAndMug({ mug, savingMug, mugNotice, onSaveMug, preferences, setPreferences, onSavePreferences, onBack }) {
+  const [savedPrefs, setSavedPrefs] = useState(false);
+  const [editingMug, setEditingMug] = useState(false);
+  const [draftName, setDraftName] = useState(mug?.name ?? '');
+  const [draftDesign, setDraftDesign] = useState(mug?.design ?? 'CLASSIC');
 
-  async function handleSubmit(event) {
-    const ok = await onSave(event);
+  const prevMugRef = useRef(mug);
+  if (mug !== prevMugRef.current) {
+    prevMugRef.current = mug;
+    if (!editingMug) {
+      setDraftName(mug?.name ?? '');
+      setDraftDesign(mug?.design ?? 'CLASSIC');
+    }
+  }
+
+  const displayImage = MUG_IMAGES_MAP[mug?.design] ?? classicMugImg;
+  const displayName  = mug?.name?.trim() || 'My future mug';
+  const designs = [
+    { id: 'CLASSIC', label: 'Classic cocoa' },
+    { id: 'SNOWMAN', label: 'Snowman' },
+    { id: 'BEAR',    label: 'Winter bear' },
+  ];
+
+  async function handleMugSave() {
+    await onSaveMug({ name: draftName.trim(), design: draftDesign });
+    setEditingMug(false);
+  }
+
+  async function handlePreferencesSubmit(event) {
+    const ok = await onSavePreferences(event);
     if (ok) {
-      setSavedOrder(true);
-      window.setTimeout(() => setSavedOrder(false), 2000);
+      setSavedPrefs(true);
+      window.setTimeout(() => setSavedPrefs(false), 2000);
     }
   }
 
@@ -2160,7 +2188,7 @@ function UsualOrder({ preferences, setPreferences, onSave, onBack }) {
     <section data-guc-futures-pixel data-gf-fullbleed="scene" className="min-h-[calc(100vh-70px)] w-full">
       <form
         id="guc-futures-preferences"
-        onSubmit={handleSubmit}
+        onSubmit={handlePreferencesSubmit}
         className="relative isolate flex w-full items-center justify-center overflow-hidden border-y-[3px] border-[#2c201b] px-4 py-10 shadow-[0_7px_0_#6d4432] sm:px-10 sm:py-12"
       >
         <img aria-hidden="true" src={serviceTicket} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
@@ -2173,132 +2201,209 @@ function UsualOrder({ preferences, setPreferences, onSave, onBack }) {
           ← Café menu
         </button>
 
-        {/* Exact 52px ruled notepad sheet seated inside the desk clipboard paper so every heading, label & input aligns cleanly on a line */}
-        <div
-          style={USUAL_ORDER_RULED_PAPER}
-          className="relative z-10 w-[94%] max-w-[1060px] border-2 border-[#c9b08a] px-6 py-[26px] text-[#322118] shadow-[0_8px_24px_rgba(68,42,26,0.22)] sm:w-[76%] sm:px-12"
-        >
-          {/* Line 1: Eyebrow */}
-          <p className="flex h-[52px] items-end pb-1.5 text-sm font-bold uppercase tracking-[0.18em] text-[#b5552b]">
-            Private career preferences
-          </p>
+        {/* Two-column layout directly on the background — no inner card */}
+        <div className="relative z-10 flex w-full max-w-[1100px] flex-col items-start sm:flex-row">
 
-          {/* Line 2: Title */}
-          <div className="flex h-[52px] items-end pb-1">
-            <h1 className="m-0 flex items-center gap-2.5 leading-none text-[#322118]">
-              <Coffee size={28} className="shrink-0 text-[#c96436]" /> Your usual order
-            </h1>
-          </div>
+            {/* ── Left: Preferences — capped width so mug gets space ── */}
+            <div className="w-full px-6 pt-[78px] sm:w-[55%] sm:shrink-0 sm:px-10">
+              {/* Line 1 eyebrow — sits on line 1 (h=52px, starts at 26px offset) */}
+              <p className="flex h-[52px] items-end pb-1.5 text-sm font-bold uppercase tracking-[0.18em] text-[#b5552b]">
+                Private career preferences
+              </p>
+              {/* Line 2 title */}
+              <div className="flex h-[52px] items-end pb-1">
+                <h1 className="m-0 flex items-center gap-2.5 leading-none text-[#322118]">
+                  <Coffee size={28} className="shrink-0 text-[#c96436]" /> Your usual order
+                </h1>
+              </div>
+              {/* Line 3 subtitle */}
+              <p className="flex h-[52px] items-center text-base text-[#543b2e]">
+                Private career choices (never visible to other students).
+              </p>
 
-          {/* Line 3: Subtitle locked to 52px line-height */}
-          <p className="min-h-[52px] text-base leading-[52px] text-[#543b2e] sm:text-lg">
-            Private career choices (never visible to other students). They guide matching and workload checks without affecting official eligibility.
-          </p>
+              {/* Row 1: Favourite fields + Places to explore */}
+              <div className="grid gap-x-6 sm:grid-cols-2">
+                <label className="flex flex-col">
+                  <span className="flex h-[52px] items-end pb-1.5 text-base font-bold text-[#322118]">
+                    Favourite fields <span className="ml-1.5 text-sm font-normal text-[#7c513b]">(comma-separated)</span>
+                  </span>
+                  <span className="flex h-[52px] items-center">
+                    <input
+                      value={preferences.industries}
+                      onChange={(e) => setPreferences((c) => ({ ...c, industries: e.target.value }))}
+                      className="gf-readable-font h-[42px] w-full px-3 text-[14px] font-normal text-[#322118]"
+                      placeholder="e.g. FinTech, AI"
+                    />
+                  </span>
+                </label>
+                <label className="flex flex-col">
+                  <span className="flex h-[52px] items-end pb-1.5 text-base font-bold text-[#322118]">
+                    Places to explore <span className="ml-1.5 text-sm font-normal text-[#7c513b]">(comma-separated)</span>
+                  </span>
+                  <span className="flex h-[52px] items-center">
+                    <input
+                      value={preferences.locations}
+                      onChange={(e) => setPreferences((c) => ({ ...c, locations: e.target.value }))}
+                      className="gf-readable-font h-[42px] w-full px-3 text-[14px] font-normal text-[#322118]"
+                      placeholder="e.g. Egypt, Germany"
+                    />
+                  </span>
+                </label>
+              </div>
 
-          {/* Row 1 of fields (2 lines = 104px) */}
-          <div className="grid gap-x-8 sm:grid-cols-2">
-            <label className="flex flex-col">
-              <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
-                Favourite fields <span className="ml-1.5 text-base font-normal text-[#7c513b]">(comma-separated)</span>
-              </span>
-              <span className="flex h-[52px] items-center">
-                <input
-                  value={preferences.industries}
-                  onChange={(event) => setPreferences((current) => ({ ...current, industries: event.target.value }))}
-                  className="gf-readable-font h-[42px] w-full px-3 text-[15px] font-normal text-[#322118]"
-                  placeholder="e.g. FinTech, AI"
+              {/* Row 2: Work mode + Hours */}
+              <div className="grid gap-x-6 sm:grid-cols-2">
+                <label className="flex flex-col">
+                  <span className="flex h-[52px] items-end pb-1.5 text-base font-bold text-[#322118]">Preferred work mode</span>
+                  <span className="flex h-[52px] items-center">
+                    <select
+                      value={preferences.workMode}
+                      onChange={(e) => setPreferences((c) => ({ ...c, workMode: e.target.value }))}
+                      className="gf-readable-font h-[42px] w-full px-3 text-[14px] font-normal text-[#322118]"
+                    >
+                      <option value="">No preference</option>
+                      <option value="ON_SITE">On site</option>
+                      <option value="HYBRID">Hybrid</option>
+                      <option value="REMOTE">Remote</option>
+                      <option value="FLEXIBLE">Flexible</option>
+                    </select>
+                  </span>
+                </label>
+                <label className="flex flex-col">
+                  <span className="flex h-[52px] items-end pb-1.5 text-base font-bold text-[#322118]">Sustainable hours / week</span>
+                  <span className="flex h-[52px] items-center">
+                    <input
+                      type="number" min="0" max="80"
+                      value={preferences.sustainableWeeklyHours}
+                      onChange={(e) => setPreferences((c) => ({ ...c, sustainableWeeklyHours: e.target.value }))}
+                      className="gf-readable-font h-[42px] w-full px-3 text-[14px] font-normal text-[#322118]"
+                    />
+                  </span>
+                </label>
+              </div>
+
+              {/* Row 5: Postgrad checkbox */}
+              <label className="flex h-[52px] cursor-pointer items-end gap-2.5 pb-2 text-base font-bold text-[#322118]">
+                <GfCheckbox
+                  checked={preferences.postgraduateInterest}
+                  onChange={(e) => setPreferences((c) => ({ ...c, postgraduateInterest: e.target.checked }))}
                 />
-              </span>
-            </label>
+                I am considering postgraduate study
+              </label>
 
-            <label className="flex flex-col">
-              <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
-                Places to explore <span className="ml-1.5 text-base font-normal text-[#7c513b]">(comma-separated)</span>
-              </span>
-              <span className="flex h-[52px] items-center">
-                <input
-                  value={preferences.locations}
-                  onChange={(event) => setPreferences((current) => ({ ...current, locations: event.target.value }))}
-                  className="gf-readable-font h-[42px] w-full px-3 text-[15px] font-normal text-[#322118]"
-                  placeholder="e.g. Egypt, Germany"
-                />
-              </span>
-            </label>
-          </div>
-
-          {/* Row 2 of fields (2 lines = 104px) */}
-          <div className="grid gap-x-8 sm:grid-cols-2">
-            <label className="flex flex-col">
-              <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
-                Preferred work mode
-              </span>
-              <span className="flex h-[52px] items-center">
-                <select
-                  value={preferences.workMode}
-                  onChange={(event) => setPreferences((current) => ({ ...current, workMode: event.target.value }))}
-                  className="gf-readable-font h-[42px] w-full px-3 text-[15px] font-normal text-[#322118]"
+              {/* Row 6: Save button */}
+              <div className="flex h-[52px] items-center gap-3">
+                <button
+                  type="submit"
+                  className={`inline-flex h-[42px] items-center gap-2 border-2 px-6 text-base font-bold transition-all duration-150 ${
+                    savedPrefs
+                      ? 'gf-shelf-btn-pop border-[#334a2e] bg-[#f2ca7e] text-[#2c1c12] shadow-[2px_2px_0_#334a2e]'
+                      : 'border-[#3f523a] bg-[#5d7357] text-[#fffaf0] shadow-[3px_3px_0_#3f523a] hover:-translate-y-0.5 hover:bg-[#4e6349] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none'
+                  }`}
                 >
-                  <option value="">No preference</option>
-                  <option value="ON_SITE">On site</option>
-                  <option value="HYBRID">Hybrid</option>
-                  <option value="REMOTE">Remote</option>
-                  <option value="FLEXIBLE">Flexible</option>
-                </select>
-              </span>
-            </label>
+                  {savedPrefs ? <><Check size={16} /> Order saved!</> : 'Save my order'}
+                </button>
+              </div>
+            </div>
 
-            <label className="flex flex-col">
-              <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
-                Sustainable hours / week
-              </span>
-              <span className="flex h-[52px] items-center">
-                <input
-                  type="number"
-                  min="0"
-                  max="80"
-                  value={preferences.sustainableWeeklyHours}
-                  onChange={(event) => setPreferences((current) => ({ ...current, sustainableWeeklyHours: event.target.value }))}
-                  className="gf-readable-font h-[42px] w-full px-3 text-[15px] font-normal text-[#322118]"
+            {/* ── Divider ── */}
+            <div className="hidden w-px self-stretch bg-[#c9b08a]/50 sm:block" />
+
+            {/* ── Right: Mug column — sticky so edit card expansion doesn't push preferences ── */}
+            <div className="flex w-full flex-col items-center border-t-2 border-[#c9b08a]/50 px-6 pt-[78px] sm:sticky sm:top-0 sm:w-[45%] sm:border-l-0 sm:border-t-0 sm:px-10">
+              {/* Mug image — large */}
+              <div className="relative">
+                <img
+                  src={displayImage}
+                  alt={displayName}
+                  className="h-96 w-96 object-contain drop-shadow-2xl"
                 />
-              </span>
-            </label>
-          </div>
+                {/* Pencil button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftName(mug?.name ?? '');
+                    setDraftDesign(mug?.design ?? 'CLASSIC');
+                    setEditingMug((v) => !v);
+                  }}
+                  aria-label="Edit mug"
+                  className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center border-2 border-[#5b3d2e] bg-[#fffaf0] shadow-[2px_2px_0_#5b3d2e] transition hover:bg-[#f2ca7e]"
+                >
+                  <Pencil size={13} className="text-[#5b3d2e]" />
+                </button>
+              </div>
 
-          {/* Postgraduate checkbox (1 line = 52px) */}
-          <label className="flex h-[52px] cursor-pointer items-end gap-2.5 pb-2 text-lg font-bold text-[#322118]">
-            <input
-              type="checkbox"
-              checked={preferences.postgraduateInterest}
-              onChange={(event) => setPreferences((current) => ({ ...current, postgraduateInterest: event.target.checked }))}
-              className="mb-1 h-4 w-4"
-            />
-            I am considering postgraduate study
-          </label>
+              {/* Name tag */}
+              <div className="mt-3 border border-[#c9a57a] bg-[#fffdf7] px-4 py-1 text-sm font-bold text-[#503625]">
+                {displayName}
+              </div>
 
-          {/* Save button aligned cleanly on next line (1 line = 52px) */}
-          <div className="flex h-[52px] items-center gap-3">
-            <button
-              type="submit"
-              className={`inline-flex h-[42px] items-center gap-2 border-2 px-6 text-base font-bold transition-all duration-150 ${
-                savedOrder
-                  ? 'gf-shelf-btn-pop border-[#334a2e] bg-[#f2ca7e] text-[#2c1c12] shadow-[2px_2px_0_#334a2e]'
-                  : 'border-[#3f523a] bg-[#5d7357] text-[#fffaf0] shadow-[3px_3px_0_#3f523a] hover:-translate-y-0.5 hover:bg-[#4e6349] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none'
-              }`}
-            >
-              {savedOrder ? (
-                <>
-                  <Check size={16} /> Order saved!
-                </>
-              ) : (
-                'Save my order'
+              {mugNotice && (
+                <p role="status" className="mt-1.5 text-xs font-bold text-[#506047]">{mugNotice}</p>
               )}
-            </button>
+
+              {/* Edit card — wider, compact height, horizontal design row */}
+              {editingMug && (
+                <div className="relative mt-3 w-72 border-2 border-[#5b3d2e] bg-[#fffdf7] px-4 py-3 shadow-[3px_3px_0_#6d4432]">
+                  <button
+                    type="button"
+                    onClick={() => setEditingMug(false)}
+                    className="absolute right-2 top-1.5 text-sm font-bold leading-none text-[#8b5e43] hover:text-[#2c201b]"
+                    aria-label="Close"
+                  >×</button>
+
+                  <label className="block text-sm font-semibold text-[#503625]">
+                    Name <span className="font-normal text-[#8b5e43]">(optional)</span>
+                    <input
+                      className="mt-1 block w-full border border-[#c9a57a] bg-white px-2 py-1.5 text-sm font-normal text-[#322118]"
+                      value={draftName}
+                      onChange={(e) => setDraftName(e.target.value)}
+                      maxLength={36}
+                      autoFocus
+                    />
+                  </label>
+
+                  <fieldset className="mt-2.5 text-sm text-[#503625]">
+                    <legend className="mb-1.5 font-semibold">Design</legend>
+                    <div className="flex flex-wrap gap-1.5">
+                      {designs.map((item) => (
+                        <label
+                          key={item.id}
+                          className={`flex cursor-pointer items-center gap-1.5 border px-2 py-1 text-sm ${
+                            draftDesign === item.id ? 'border-[#6d4432] bg-[#f5dbad]' : 'border-[#c9a57a] bg-[#fffdf7]'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="draftMugDesign"
+                            value={item.id}
+                            checked={draftDesign === item.id}
+                            onChange={() => setDraftDesign(item.id)}
+                          />
+                          {item.label}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  <button
+                    type="button"
+                    disabled={savingMug}
+                    onClick={handleMugSave}
+                    className="mt-3 w-full border-2 border-[#322118] bg-[#654431] py-1.5 text-sm font-bold text-white shadow-[2px_2px_0_#322118] transition hover:bg-[#7a5240] disabled:opacity-60"
+                  >
+                    {savingMug ? 'Saving…' : 'Save mug'}
+                  </button>
+                </div>
+              )}
+            </div>
+
           </div>
-        </div>
       </form>
     </section>
   );
 }
+
 
 const emptyEvidenceForm = { type: 'PROJECT', title: '', completedOn: '', sourceUrl: '', competencyKeys: '' };
 
@@ -2566,7 +2671,7 @@ export default function GucFuturesPage() {
         mug: data.data.mug,
         onboardingCompleted: data.data.onboardingCompleted,
       });
-      if (completeOnboarding) navigate('/student/guc-futures/menu', { replace: true });
+      if (completeOnboarding) navigate('/student/guc-futures/order', { replace: true });
       else setMugNotice('Your mug was saved.');
     } catch {
       setError('Your mug settings could not be saved. Please try again.');
@@ -2579,15 +2684,25 @@ export default function GucFuturesPage() {
   const caféView = location.pathname.split('/').filter(Boolean).at(-1);
   const errorBanner = error ? <p role="alert" className="mx-auto mt-3 max-w-5xl border-2 border-rose-700 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-800">{error}</p> : null;
 
-  if (['guc-futures', 'hot-chocolate', 'mug'].includes(caféView) && !mugProfile) {
+  if (['hot-chocolate', 'order'].includes(caféView) && !mugProfile) {
     return loading ? <p role="status" className="p-6 text-sm">Opening GUC Futures…</p> : errorBanner;
   }
 
-  if (caféView === 'hot-chocolate' && mugProfile.onboardingCompleted) {
-    return <Navigate to="/student/guc-futures/mug" replace />;
+  // Redirect base /student/guc-futures to the street view
+  if (caféView === 'guc-futures') {
+    return <Navigate to="/student/guc-futures/street" replace />;
   }
 
-  if ((caféView === 'guc-futures' || caféView === 'hot-chocolate') && !mugProfile.onboardingCompleted) {
+  // Old /mug route: redirect to the combined order page
+  if (caféView === 'mug') {
+    return <Navigate to="/student/guc-futures/order" replace />;
+  }
+
+  if (caféView === 'hot-chocolate' && mugProfile?.onboardingCompleted) {
+    return <Navigate to="/student/guc-futures/order" replace />;
+  }
+
+  if (caféView === 'hot-chocolate' && !mugProfile.onboardingCompleted) {
     return (
       <>
         {errorBanner}
@@ -2610,20 +2725,7 @@ export default function GucFuturesPage() {
     );
   }
 
-  if (caféView === 'mug') {
-    return (
-      <section data-guc-futures-pixel className="mx-auto max-w-4xl px-4 py-6">
-        <Link to="/student/guc-futures/menu" className="font-bold text-[#503625] underline">← Café Menu</Link>
-        <h1 className="mt-4 text-center">Edit My Mug</h1>
-        <p className="gf-readable-font text-center text-[#503625]">Give your hot chocolate mug a name and pick a design.</p>
-        {errorBanner}
-        {mugNotice && <p role="status" className="gf-readable-font mt-3 text-center font-bold text-[#506047]">{mugNotice}</p>}
-        <FutureMugForm mug={mugProfile.mug} busy={savingMug} onSave={saveMug} />
-      </section>
-    );
-  }
-
-  if (caféView === 'guc-futures' || caféView === 'menu') {
+  if (caféView === 'menu') {
     return (
       <>
         {errorBanner}
@@ -2633,6 +2735,7 @@ export default function GucFuturesPage() {
           academicEvidence={academicEvidence}
           evidence={evidence}
           onboardingCompleted={mugProfile?.onboardingCompleted}
+          mug={mugProfile?.mug ?? null}
           onNavigate={(to) => navigate(to)}
         />
       </>
@@ -2665,9 +2768,13 @@ export default function GucFuturesPage() {
           {/* Centered Hanging Door Sign on the Glass Door */}
           <button
             type="button"
-            onClick={() => navigate('/student/guc-futures/menu')}
+            disabled={loading}
+            onClick={() => {
+              if (!mugProfile) return;
+              navigate(mugProfile.onboardingCompleted ? '/student/guc-futures/menu' : '/student/guc-futures/hot-chocolate');
+            }}
             aria-label="Open GUC Futures Café"
-            className="gf-door-sign group absolute left-[51.7%] top-[47%] flex -translate-x-1/2 flex-col items-center focus:outline-none"
+            className="gf-door-sign group absolute left-[51.7%] top-[47%] flex -translate-x-1/2 flex-col items-center focus:outline-none disabled:cursor-wait disabled:opacity-70"
           >
             {/* Brass nail + hanging twine */}
             <span aria-hidden="true" className="h-2 w-2 border border-[#2c201b] bg-[#f5cf7b] shadow-[0_1px_2px_rgba(0,0,0,0.6)]" style={{ borderRadius: '9999px' }} />
@@ -2814,10 +2921,14 @@ export default function GucFuturesPage() {
   return (
     <>
       {errorBanner}
-      <UsualOrder
+      <MyOrderAndMug
+        mug={mugProfile?.mug ?? null}
+        savingMug={savingMug}
+        mugNotice={mugNotice}
+        onSaveMug={saveMug}
         preferences={preferences}
         setPreferences={setPreferences}
-        onSave={savePreferences}
+        onSavePreferences={savePreferences}
         onBack={() => navigate('/student/guc-futures/menu')}
       />
     </>

@@ -71545,6 +71545,14 @@ button[aria-current="page"],
    and button component language (ScadGuideView / FutureStudentModals) while keeping
    crisp institutional sans-serif typography for staff readability and clarity. */
 [data-guc-futures-staff] {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-width: 88rem;
+  margin-inline: auto;
+  gap: clamp(1rem, 1.3vw, 1.25rem);
+  padding-bottom: 2rem;
   --gfs-ink: #322118;
   --gfs-ink-soft: #543b2e;
   --gfs-ink-muted: #6d5446;
@@ -71577,6 +71585,42 @@ button[aria-current="page"],
   color: var(--gfs-ink);
   font-family: var(--font-app, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif);
   font-variant-numeric: tabular-nums;
+}
+[data-guc-futures-staff] :is(.gfs-workspace, .gfs-workspace-body) {
+  min-width: 0;
+}
+[data-guc-futures-staff] .gfs-desk-header {
+  background: #503625;
+}
+[data-guc-futures-staff] .gfs-desk-note {
+  background: var(--gfs-surface-deep);
+  color: var(--gfs-ink-soft);
+}
+[data-guc-futures-staff] .gfs-desk-header h1 {
+  font-size: clamp(1.5rem, 1.75vw, 2rem);
+  line-height: 1.2;
+}
+
+@media (min-width: 64rem) {
+  [data-guc-futures-staff] {
+    --gfs-pad: clamp(1.125rem, 1.45vw, 1.5rem);
+  }
+  [data-guc-futures-staff] :is(.gfs-desk-header, .gfs-workspace-body, .gfs-station-card) {
+    padding: var(--gfs-pad);
+  }
+  [data-guc-futures-staff] .gfs-desk-note,
+  [data-guc-futures-staff] .gfs-workspace > :first-child {
+    padding: .75rem var(--gfs-pad);
+  }
+  [data-guc-futures-staff] :is(.gfs-desk-header, .gfs-station-card) .text-sm {
+    font-size: .9375rem;
+  }
+  [data-guc-futures-staff] :is(.gfs-station-grid, .gfs-student-layout) {
+    gap: clamp(1rem, 1.45vw, 1.5rem);
+  }
+  [data-guc-futures-staff] .gfs-student-layout {
+    grid-template-columns: clamp(17.5rem, 23%, 24rem) minmax(0, 1fr);
+  }
 }
 [data-guc-futures-staff] .gfs-frame {
   border: 3px solid var(--gfs-wood-deep);
@@ -71654,16 +71698,16 @@ button[aria-current="page"],
   cursor: not-allowed;
 }
 [data-guc-futures-staff] .gfs-btn-primary {
-  border: 2px solid var(--gfs-sage-deep);
+  border: 2px solid var(--gfs-wood-deep);
   border-radius: 2px;
-  background: var(--gfs-sage);
+  background: #654431;
   color: #fffaf0;
   font-weight: 700;
-  box-shadow: 2px 2px 0 var(--gfs-sage-deep);
+  box-shadow: 2px 2px 0 var(--gfs-ink);
   transition: background-color 120ms ease, transform 120ms ease;
 }
 [data-guc-futures-staff] .gfs-btn-primary:hover:not(:disabled) {
-  background: #4c6147;
+  background: #503625;
 }
 [data-guc-futures-staff] .gfs-btn-terracotta {
   border: 2px solid var(--gfs-wood-deep);

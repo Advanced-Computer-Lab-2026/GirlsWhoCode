@@ -22,7 +22,7 @@ import {
   RotateCcw,
   Search,
   ShieldAlert,
-  Sparkles,
+  Coffee,
   Trash2,
   X,
 } from 'lucide-react';
@@ -737,18 +737,18 @@ export default function AdminGucFuturesPage() {
   ];
 
   return (
-    <main data-guc-futures-staff className="mx-auto max-w-6xl space-y-5 pb-12">
+    <main data-guc-futures-staff>
       {/* Card 1: Warm Sage Header */}
       <section className="gfs-frame overflow-hidden">
-        <header className="flex flex-wrap items-center justify-between gap-4 bg-[#5d7357] px-5 py-4 sm:px-6">
+        <header className="gfs-desk-header flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
           <div>
             <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#f6deb0]">
-              <Sparkles size={13} /> GUC Futures · Administrator
+              <Coffee size={13} aria-hidden="true" /> GUC Futures · Administrator
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#fffaf0]">
               GUC Futures Desk
             </h1>
-            <p className="mt-0.5 text-xs text-[#eef4ec] sm:text-sm">
+            <p className="mt-0.5 text-xs text-[#f2e2d2] sm:text-sm">
               Curate pathways, verify student opportunities, manage shared skills, and review anonymized demand.
             </p>
           </div>
@@ -756,7 +756,7 @@ export default function AdminGucFuturesPage() {
             type="button"
             onClick={load}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 border-2 border-[#3f523a] bg-[#fffaf0] px-3.5 py-1.5 text-xs font-bold text-[#322118] shadow-[2px_2px_0_#3f523a] transition hover:bg-[#f2ca7e] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 border-2 border-[#76513d] bg-[#fffaf0] px-3.5 py-1.5 text-xs font-bold text-[#322118] shadow-[2px_2px_0_#322118] transition hover:bg-[#f2ca7e] disabled:opacity-60"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
@@ -764,7 +764,7 @@ export default function AdminGucFuturesPage() {
       </section>
 
       {/* Card 2: Warm Wood Navigation & Workspace */}
-      <section className="gfs-frame overflow-hidden">
+      <section className="gfs-workspace gfs-frame overflow-hidden">
         {/* Warm Wood Tab Bar */}
         <nav
           aria-label="Admin sections"
@@ -800,7 +800,7 @@ export default function AdminGucFuturesPage() {
         </nav>
 
         {/* Workspace Body */}
-        <div className="space-y-4 p-4 sm:p-5">
+        <div className="gfs-workspace-body space-y-4 p-4 sm:p-5">
           {error && (
             <div role="alert" className="flex items-start justify-between gap-3 border-2 border-[#b35450] bg-[#fae9e7] px-4 py-2.5 text-sm font-semibold text-[#6e2421]">
               <span>{error}</span>
@@ -847,7 +847,7 @@ export default function AdminGucFuturesPage() {
               )}
 
               {/* 2x2 Tactile Student-Style Station Cards */}
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="gfs-station-grid grid gap-4 md:grid-cols-2">
                 <article className="gfs-station-card flex flex-col justify-between border-l-[5px] border-l-[#5d7357] p-4 sm:p-5">
                   <div>
                     <div className="flex items-center justify-between gap-2">

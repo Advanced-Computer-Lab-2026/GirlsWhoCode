@@ -13,7 +13,7 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Sparkles,
+  Coffee,
   Trash2,
   X,
 } from 'lucide-react';
@@ -411,18 +411,18 @@ export default function CoordinatorGucFuturesPage() {
   const coveragePct = totalPathwaySkills > 0 ? Math.round((coveredCount / totalPathwaySkills) * 100) : 0;
 
   return (
-    <main data-guc-futures-staff className="mx-auto max-w-6xl space-y-5 pb-12">
+    <main data-guc-futures-staff>
       {/* Card 1: Warm Sage Header & Metadata Boundary */}
       <section className="gfs-frame overflow-hidden">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#5b3d2e] bg-[#5d7357] px-5 py-4 sm:px-6">
+        <header className="gfs-desk-header flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#5b3d2e] px-5 py-4 sm:px-6">
           <div>
             <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#f6deb0]">
-              <Sparkles size={13} /> GUC Futures · Coordinator
+              <Coffee size={13} aria-hidden="true" /> GUC Futures · Coordinator
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#fffaf0]">
               Curriculum &amp; Elective Desk
             </h1>
-            <p className="mt-0.5 text-xs text-[#eef4ec] sm:text-sm">
+            <p className="mt-0.5 text-xs text-[#f2e2d2] sm:text-sm">
               Map faculty courses and academic milestones to pathway skills, and inspect eligible elective alignment.
             </p>
           </div>
@@ -430,13 +430,13 @@ export default function CoordinatorGucFuturesPage() {
             type="button"
             onClick={load}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 border-2 border-[#3f523a] bg-[#fffaf0] px-3.5 py-1.5 text-xs font-bold text-[#322118] shadow-[2px_2px_0_#3f523a] transition hover:bg-[#f2ca7e] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 border-2 border-[#76513d] bg-[#fffaf0] px-3.5 py-1.5 text-xs font-bold text-[#322118] shadow-[2px_2px_0_#322118] transition hover:bg-[#f2ca7e] disabled:opacity-60"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
         </header>
 
-        <div className="flex items-start gap-2.5 bg-[#ebf3e8] px-5 py-3 text-xs font-semibold text-[#283b24] sm:px-6">
+        <div className="gfs-desk-note flex items-start gap-2.5 px-5 py-3 text-xs font-semibold sm:px-6">
           <Lock size={14} className="mt-0.5 shrink-0" />
           <p>
             <strong>Metadata &amp; read-only guidance only:</strong> GUC Futures never changes official course catalogue records, prerequisites, course eligibility rules, or student schedules.
@@ -445,7 +445,7 @@ export default function CoordinatorGucFuturesPage() {
       </section>
 
       {/* Card 2: Warm Wood Navigation & Workspace */}
-      <section className="gfs-frame overflow-hidden">
+      <section className="gfs-workspace gfs-frame overflow-hidden">
         {/* Warm Wood Tab Bar */}
         <nav
           aria-label="Coordinator sections"
@@ -481,7 +481,7 @@ export default function CoordinatorGucFuturesPage() {
         </nav>
 
         {/* Workspace Body */}
-        <div className="space-y-4 p-4 sm:p-5">
+        <div className="gfs-workspace-body space-y-4 p-4 sm:p-5">
           {error && (
             <div role="alert" className="flex items-start justify-between gap-3 border-2 border-[#b35450] bg-[#fae9e7] px-4 py-2.5 text-sm font-semibold text-[#6e2421]">
               <span>{error}</span>
@@ -514,7 +514,7 @@ export default function CoordinatorGucFuturesPage() {
                 </div>
               )}
 
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="gfs-station-grid grid gap-4 md:grid-cols-3">
                 {/* Station 1: Course Mappings */}
                 <article className="gfs-station-card flex flex-col justify-between border-l-[5px] border-l-[#5d7357] p-4 sm:p-5">
                   <div>

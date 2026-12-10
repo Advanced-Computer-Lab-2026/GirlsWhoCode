@@ -7,7 +7,7 @@ import {
     FileText,
     FileCheck2,
     GraduationCap,
-    Sparkles,
+    Coffee,
     House,
     LayoutList,
     UserRoundCog,
@@ -30,7 +30,7 @@ export const navigationByRole = {
     {
         to: '/student/guc-futures',
         label: 'GUC Futures',
-        icon: Sparkles,
+        icon: Coffee,
     },
     { to: '/student/teamup', label: 'TeamUp', icon: Users },
 ],
@@ -64,7 +64,7 @@ ADVISING_STUDENT: [
     {
         to: '/student/guc-futures',
         label: 'GUC Futures',
-        icon: Sparkles,
+        icon: Coffee,
     },
     { to: '/student/teamup', label: 'TeamUp', icon: Users },
 ],
@@ -72,7 +72,7 @@ ADVISING_STUDENT: [
 
     ADVISOR: [
         { to: "/advisor/home", label: "Home", icon: House },
-        { to: '/advisor/guc-futures', label: 'GUC Futures', icon: Sparkles },
+        { to: '/advisor/guc-futures', label: 'GUC Futures', icon: Coffee },
         { to: '/advisor/extra-hours', label: 'Extra Hours', icon: ClipboardList },
         {
             to: '/advisor/students',
@@ -105,7 +105,7 @@ ADVISING_STUDENT: [
 
         { to: '/coordinator/exit-exams', label: 'Exit Exams', icon: FileCheck2, group: 'Graduation' },
         { to: '/coordinator/graduation-plans', label: 'Graduation Plans', icon: GraduationCap, group: 'Graduation' },
-        { to: '/coordinator/guc-futures', label: 'GUC Futures', icon: Sparkles, group: 'Graduation' },
+        { to: '/coordinator/guc-futures', label: 'GUC Futures', icon: Coffee, group: 'Graduation' },
 
         { to: '/coordinator/advisors', matchPrefix: '/coordinator/advisors', label: 'Advisor Management', icon: UserRoundCog },
         { to: '/coordinator/extra-hours-financial-records', label: 'Financial Records', icon: WalletCards },
@@ -115,7 +115,7 @@ ADVISING_STUDENT: [
         {
             to: '/admin/guc-futures',
             label: 'GUC Futures',
-            icon: Sparkles,
+            icon: Coffee,
         },
         {
             to: '/admin/students',

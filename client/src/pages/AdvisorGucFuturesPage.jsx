@@ -7,7 +7,7 @@ import {
   LockKeyhole,
   RefreshCw,
   Search,
-  Sparkles,
+  Coffee,
   X,
 } from 'lucide-react';
 import api from '../lib/api.js';
@@ -248,18 +248,18 @@ export default function AdvisorGucFuturesPage() {
   }
 
   return (
-    <main data-guc-futures-staff className="mx-auto max-w-6xl space-y-5 pb-12">
+    <main data-guc-futures-staff>
       {/* Card 1: Warm Sage Header & Privacy Boundary */}
       <section className="gfs-frame overflow-hidden">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#5b3d2e] bg-[#5d7357] px-5 py-4 sm:px-6">
+        <header className="gfs-desk-header flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#5b3d2e] px-5 py-4 sm:px-6">
           <div>
             <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#f6deb0]">
-              <Sparkles size={13} /> GUC Futures · Advisor
+              <Coffee size={13} aria-hidden="true" /> GUC Futures · Advisor
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#fffaf0]">
               Student-Shared Futures
             </h1>
-            <p className="mt-0.5 text-xs text-[#eef4ec] sm:text-sm">
+            <p className="mt-0.5 text-xs text-[#f2e2d2] sm:text-sm">
               Read-only pathways and preparation goals explicitly shared by your assigned advising students.
             </p>
           </div>
@@ -267,14 +267,14 @@ export default function AdvisorGucFuturesPage() {
             type="button"
             onClick={load}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 border-2 border-[#3f523a] bg-[#fffaf0] px-3.5 py-1.5 text-xs font-bold text-[#322118] shadow-[2px_2px_0_#3f523a] transition hover:bg-[#f2ca7e] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 border-2 border-[#76513d] bg-[#fffaf0] px-3.5 py-1.5 text-xs font-bold text-[#322118] shadow-[2px_2px_0_#322118] transition hover:bg-[#f2ca7e] disabled:opacity-60"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
         </header>
 
         {/* Strict Privacy Boundary Strip (Req 212) */}
-        <div className="flex items-start gap-2.5 bg-[#ebf3e8] px-5 py-3 text-xs font-semibold text-[#283b24] sm:px-6">
+        <div className="gfs-desk-note flex items-start gap-2.5 px-5 py-3 text-xs font-semibold sm:px-6">
           <LockKeyhole size={15} className="mt-0.5 shrink-0" />
           <p>
             <strong>Student-controlled privacy boundary:</strong> You see only pathways and goals a student explicitly chose to share. Advisors cannot message, create tasks, edit preferences, or modify schedules, graduation plans, or applications through GUC Futures.
@@ -283,7 +283,7 @@ export default function AdvisorGucFuturesPage() {
       </section>
 
       {/* Card 2: Shared Student Briefs Workspace */}
-      <section className="gfs-frame overflow-hidden">
+      <section className="gfs-workspace gfs-frame overflow-hidden">
         {/* Warm Wood Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#5b3d2e] bg-[#7c513b] px-4 py-2.5 sm:px-5">
           <p className="text-xs font-semibold text-[#f8dfb5]">
@@ -303,7 +303,7 @@ export default function AdvisorGucFuturesPage() {
         </div>
 
         {/* Workspace Body */}
-        <div className="space-y-4 p-4 sm:p-5">
+        <div className="gfs-workspace-body space-y-4 p-4 sm:p-5">
 
           {error && (
             <div role="alert" className="flex items-start justify-between gap-3 border-2 border-[#b35450] bg-[#fae9e7] px-4 py-2.5 text-sm font-semibold text-[#6e2421]">
@@ -324,7 +324,7 @@ export default function AdvisorGucFuturesPage() {
               <div className="h-64 animate-pulse border-2 border-[#d6c2a5] bg-[#fffdf7]" />
             </div>
           ) : items.length === 0 ? (
-            <div className="border-2 border-dashed border-[#c9b496] bg-[#fffdf7] px-6 py-12 text-center">
+            <div className="border-2 border-dashed border-[#c9b496] bg-[#fffdf7] px-6 py-10 text-center">
               <p className="text-base font-bold text-[#322118]">No shared GUC Futures insights yet</p>
               <p className="mx-auto mt-1.5 max-w-md text-xs leading-5 text-[#543b2e]">
                 When one of your assigned advising students explicitly shares a pathway and preparation goal from their GUC Futures workspace, it will appear here in read-only mode.
@@ -335,7 +335,7 @@ export default function AdvisorGucFuturesPage() {
               No shared student briefs match “{search}”.
             </div>
           ) : (
-            <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
+            <div className="gfs-student-layout grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
               {/* Left Rail: Assigned Students Sharing */}
               <aside aria-label="Students who shared pathways" className="space-y-2">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#7c513b]">

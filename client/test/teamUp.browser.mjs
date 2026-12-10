@@ -79,6 +79,7 @@ const server = createServer(async (request, response) => {
             if (path.endsWith('/recommendations/teammates')) return send([{ id: 'f'.repeat(24), name: 'Rania Adel', skills: ['React', 'Sensors'],
                 preferredRoles: ['Developer'], recruiting: true, experience: 'Arduino monitoring project.',
                 score: 80, factors: { required: { value: 1, matched: ['React'], missing: [] }, availability: { value: null } } }]);
+            if (path.endsWith('/work-items')) return send([{ id: '9'.repeat(24), kind: 'MILESTONE', title: 'Prototype review', deadline: project.deadline }]);
             if (path === '/teams') return send(populated ? [{ id: projectId, title: project.title, isOwner: teamOwner, category: project.category, acceptedCount: 1, maxTeamSize: 4 }] : []);
             if (path.endsWith('/availability')) {
                 if (availabilityState === 'error') return fail(503, 'Common availability could not be loaded.');
@@ -151,7 +152,7 @@ const open = async path => {
     await wait(`location.pathname === ${JSON.stringify(path.split(/[?#]/)[0])} && !!document.querySelector('.teamup-workspace')`);
 };
 const screenshot = async (name, settling = true) => {
-    if (settling) await wait("[...document.querySelectorAll('.village-passage, .teamup-wizard-body, .teamup-success-mark')].every(node => node.getAnimations().every(animation => animation.playState !== 'running'))");
+    if (settling) await wait("[...document.querySelectorAll('.village-passage, .teamup-wizard-body, .teamup-success-mark, .teamup-project-menu-options')].every(node => node.getAnimations().every(animation => animation.playState !== 'running'))");
     const image = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     await writeFile(join(output, `${name}.png`), Buffer.from(image.data, 'base64'));
 };
@@ -499,6 +500,71 @@ try {
     await wait("document.querySelector('.teamup-meeting [data-status=CANCELLED]')");
     assert.equal(await evaluate("document.body.innerText.includes('Schedule a meeting')"), false);
     teamOwner = true;
+    await open(`${base}/my-projects/${projectId}`);
+    const expanded = ".teamup-project-menu-trigger[aria-expanded=true]";
+    const selected = ".teamup-project-menu-options:not([hidden]) [aria-current=location]";
+    await wait("document.querySelector('.teamup-project-tabs [aria-current=page]')?.textContent === 'Overview'");
+    assert.equal(await evaluate("document.querySelector('.teamup-project-subtabs')"), null);
+    await screenshot('dropdown-overview');
+    await press('Recruitment');
+    await wait(`document.querySelector('${expanded}')?.textContent === 'Recruitment'`);
+    assert.equal(await evaluate("location.search"), '');
+    await screenshot('dropdown-recruitment-open');
+    await press('Recruitment');
+    await wait(`!document.querySelector('${expanded}')`);
+    await evaluate("document.querySelector('.teamup-project-menu-trigger').focus()");
+    await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
+    await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await wait(`document.querySelector('${expanded}')`);
+    await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab' });
+    await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab' });
+    assert.match(await evaluate('document.activeElement.textContent'), /Applications/);
+    await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await wait(`!document.querySelector('${expanded}')`);
+    assert.equal(await evaluate('document.activeElement.textContent'), 'Recruitment');
+    await press('Recruitment');
+    await press('Team');
+    assert.equal(await evaluate(`document.querySelectorAll('${expanded}').length`), 1);
+    await screenshot('dropdown-team-open');
+    await evaluate("document.querySelector('.teamup-announcement-head').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))");
+    await wait(`!document.querySelector('${expanded}')`);
+    for (const [trigger, options] of [
+        ['Recruitment', [['Applications', 'applications'], ['Recommended teammates', 'recommendations'], ['Sent invitations', 'invitations']]],
+        ['Team', [['Members', 'members'], ['Meetings', 'meetings'], ['Common availability', 'availability']]],
+        ['Tasks & milestones', [['Tasks', 'teamup-project-tasks'], ['Milestones', 'teamup-project-milestones']]]
+    ]) {
+        await press(trigger);
+        if (trigger === 'Tasks & milestones') await screenshot('dropdown-work-open');
+        for (const [label, destination] of options) {
+            const option = `[...document.querySelectorAll('.teamup-project-menu-options:not([hidden]) a')].find(link => link.textContent.startsWith(${JSON.stringify(label)}))`;
+            await wait(option);
+            await evaluate(`${option}.click()`);
+            await wait(`!document.querySelector('${expanded}') && [...document.querySelectorAll('.teamup-project-menu-options [aria-current=location]')].some(link => link.href.endsWith(${JSON.stringify(destination)}))`);
+            if (destination.startsWith('teamup-project-')) await wait(`document.activeElement.id === '${destination}'`);
+            await press(trigger);
+            await wait(`document.querySelector('${selected}')?.textContent.startsWith(${JSON.stringify(label)})`);
+            await evaluate("document.querySelector('.teamup-project-tabs').scrollIntoView({block:'center'})");
+            await screenshot(`dropdown-selected-${destination}`);
+        }
+        await press(trigger);
+    }
+    await press('Team');
+    await press('Overview');
+    await wait(`location.search === '?tab=overview' && !document.querySelector('${expanded}')`);
+    await screenshot('dropdown-all-closed');
+    await evaluate('history.back()');
+    await wait("location.hash === '#teamup-project-milestones' && document.querySelector('.teamup-task-group')");
+    await evaluate('history.forward()');
+    await wait("location.search === '?tab=overview' && document.querySelector('.teamup-description')");
+    for (const [width, height] of [[768, 1024], [390, 844]]) {
+        await viewport([width, height]);
+        await press('Team');
+        await noOverflow();
+        await screenshot(`dropdown-team-${width}`);
+        await press('Team');
+    }
+
     const pages = [
         ['', '.village-globe-link', 'snow-globe'], ['/discover', '.teamup-discover-recommended', 'discover'], ['/profile', 'progress', 'profile'],
         ['/my-projects', '.teamup-owned-row', 'my-projects'], ['/my-teams', '.teamup-membership-row', 'my-teams'],
@@ -554,6 +620,13 @@ try {
     await wait("document.querySelector('.teamup-availability-grid')");
     await cdp('Page.navigate', { url: 'about:blank' });
     await wait("location.href === 'about:blank'");
+    project.isOwner = false;
+    await open(`${base}/my-teams/${projectId}?tab=team&section=availability`);
+    await wait("document.querySelector('.teamup-availability-grid')");
+    assert.equal(await evaluate("[...document.querySelectorAll('.teamup-project-menu-trigger')].some(node => node.textContent === 'Recruitment')"), false);
+    await press('Team');
+    await wait(`document.querySelector('${selected}')?.textContent === 'Common availability'`);
+    await screenshot('dropdown-advising-member');
     role = 'COORDINATOR';
     await cdp('Page.navigate', { url: origin + base });
     await wait("document.querySelector('[role=alert] h1')?.textContent === 'Access Denied'");

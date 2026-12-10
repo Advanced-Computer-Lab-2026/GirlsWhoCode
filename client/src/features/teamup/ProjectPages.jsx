@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ArrowRight, CalendarDays, Compass, FolderKanban, Plus, Search, Sparkles, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, CalendarDays, ChevronDown, Clock, Compass, FileText, Flag, FolderKanban, ListTodo, Plus, Search, Send, Sparkles, Users, X } from 'lucide-react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { InviteStudent } from './InviteStudent.jsx';
@@ -170,10 +170,66 @@ export function ProjectsPage({ owned = false }) {
     </div>;
 }
 
+const projectSections = {
+    recruitment: [['applications', 'Applications', FileText], ['recommendations', 'Recommended teammates', Users], ['invitations', 'Sent invitations', Send]],
+    team: [['members', 'Members', Users], ['meetings', 'Meetings', CalendarDays], ['availability', 'Common availability', Clock]],
+    work: [['teamup-project-tasks', 'Tasks', ListTodo], ['teamup-project-milestones', 'Milestones', Flag]],
+};
+
+function ProjectNavigation({ tabs, tab, section, hash, href, returnState, pendingCount, locationKey }) {
+    const [menu, setMenu] = useState(null);
+    const open = menu?.locationKey === locationKey ? menu.id : null;
+    const nav = useRef(null);
+
+    useEffect(() => {
+        if (!open) return;
+        const dismiss = event => {
+            if (!nav.current?.contains(event.target)) setMenu(null);
+        };
+        document.addEventListener('pointerdown', dismiss);
+        return () => document.removeEventListener('pointerdown', dismiss);
+    }, [open]);
+
+    return <nav ref={nav} className="teamup-project-tabs" aria-label="Project workspace"
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setMenu(null); }}
+        onKeyDown={event => {
+            if (event.key !== 'Escape' || !open) return;
+            event.preventDefault();
+            event.stopPropagation();
+            nav.current.querySelector('[aria-expanded="true"]')?.focus();
+            setMenu(null);
+        }}>
+        {tabs.map(([id, label]) => id === 'overview'
+            ? <Link key={id} to={href(id)} state={returnState} aria-current={tab === id ? 'page' : undefined}
+                onClick={() => setMenu(null)}>{label}</Link>
+            : <div className="teamup-project-menu" key={id}>
+                <button type="button" className="teamup-project-menu-trigger" aria-expanded={open === id}
+                    aria-controls={`teamup-project-menu-${id}`} aria-current={tab === id ? 'page' : undefined}
+                    onClick={() => setMenu(open === id ? null : { id, locationKey })}>
+                    {label}<ChevronDown size={14} aria-hidden="true" />
+                </button>
+                <div className="teamup-project-menu-options" id={`teamup-project-menu-${id}`} hidden={open !== id} inert={open !== id}>
+                    {projectSections[id].map(([value, text, Icon]) => {
+                        const selected = tab === id && (id === 'work' ? (hash.slice(1) || 'teamup-project-tasks') === value : section === value);
+                        return <Link key={value} to={id === 'work' ? `${href(id)}#${value}` : href(id, value)}
+                            state={returnState} aria-current={selected ? 'location' : undefined}
+                            onClick={event => {
+                                event.currentTarget.closest('.teamup-project-menu').querySelector('button').focus({ preventScroll: true });
+                                setMenu(null);
+                            }}>
+                            <Icon size={16} aria-hidden="true" />{text}
+                            {value === 'applications' && pendingCount > 0 && <span className="teamup-tab-count">{pendingCount}</span>}
+                        </Link>;
+                    })}
+                </div>
+            </div>)}
+    </nav>;
+}
+
 export function ProjectDetails() {
     const { projectId } = useParams();
     const [searchParams] = useSearchParams();
-    const { state, pathname } = useLocation();
+    const { state, pathname, hash, key } = useLocation();
     const [refresh, setRefresh] = useState(0);
     const result = useTeamUp(`/projects/${projectId}`, refresh);
     const [message, setMessage] = useState('');
@@ -189,8 +245,7 @@ export function ProjectDetails() {
     const requested = searchParams.get('tab');
     const legacy = { applications: 'recruitment', members: 'team' };
     const tab = tabs.some(([id]) => id === (legacy[requested] ?? requested)) ? (legacy[requested] ?? requested) : 'overview';
-    const sections = tab === 'recruitment' ? [['applications', 'Applications'], ['recommendations', 'Recommended teammates'], ['invitations', 'Sent invitations']]
-        : tab === 'team' ? [['members', 'Members'], ['meetings', 'Meetings'], ['availability', 'Common availability']] : [];
+    const sections = tab === 'work' ? [] : projectSections[tab] ?? [];
     const section = sections.some(([id]) => id === searchParams.get('section')) ? searchParams.get('section') : sections[0]?.[0];
     const href = (next, subsection) => `?tab=${next}${subsection ? `&section=${subsection}` : ''}`;
     const fromTeams = pathname.startsWith(`${base}/my-teams/`) || state?.fromTeams;
@@ -238,15 +293,11 @@ export function ProjectDetails() {
                 <div className="teamup-detail-formation"><Formation accepted={project.maxTeamSize - project.remaining} maximum={project.maxTeamSize} /></div>
             </div>
         </header>
-        {member && <nav className="teamup-project-tabs" aria-label="Project workspace">
-            {tabs.map(([id, label]) => <Link key={id} to={href(id)} state={returnState} aria-current={tab === id ? 'page' : undefined}>{label}</Link>)}
-        </nav>}
+        {member && <ProjectNavigation locationKey={key} tabs={tabs} tab={tab} section={section} hash={hash}
+            href={href} returnState={returnState} pendingCount={pendingCount} />}
         {message && !confirmOpen && <p className="teamup-error teamup-workspace-message" role="alert">{message}</p>}
         <div className="teamup-announcement-body">
-            {!!sections.length && <nav className="teamup-project-subtabs" aria-label={tab === 'team' ? 'Team sections' : 'Recruitment sections'}>
-                {sections.map(([id, label]) => <Link key={id} to={href(tab, id)} state={returnState} aria-current={section === id ? 'page' : undefined}>{label}{id === "applications" && pendingCount > 0 && <span className="teamup-tab-count">{pendingCount}</span>}</Link>)}
-            </nav>}
-            {tab === 'work' ? <ProjectWork key={project.id} project={project} />
+            {tab === 'work' ? <ProjectWork key={project.id} project={project} anchor={hash.slice(1)} />
                 : tab === 'team' ? (section === 'meetings' ? <MeetingsPage teamId={project.id} embedded />
                     : section === 'availability' ? <AvailabilityPage teamId={project.id} embedded />
                     : <TeamMembers project={project} onChanged={() => setRefresh(value => value + 1)} />)

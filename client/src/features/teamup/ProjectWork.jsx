@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Circle, Flag, ListTodo, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
@@ -12,7 +12,7 @@ import { errorMessage, formatDate, fromCairoInput, toCairoInput, teamUp, useTeam
 
 const labels = { TODO: 'To do', IN_PROGRESS: 'In progress', DONE: 'Done' };
 
-export function ProjectWork({ project }) {
+export function ProjectWork({ project, anchor }) {
     const formId = useId();
     const [refresh, setRefresh] = useState(0);
     const path = `/teams/${project.id}/work-items`;
@@ -33,6 +33,13 @@ export function ProjectWork({ project }) {
     const [error, setError] = useState('');
     const overrides = statusOverrides.source === result.data ? statusOverrides.values : {};
     const items = (result.data ?? []).map(item => Object.hasOwn(overrides, item.id) ? { ...item, status: overrides[item.id] } : item);
+    const loaded = Boolean(result.data);
+    useEffect(() => {
+        if (!loaded || !['teamup-project-tasks', 'teamup-project-milestones'].includes(anchor)) return;
+        const target = document.getElementById(anchor) ?? document.getElementById('teamup-project-tasks');
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: 'nearest' });
+    }, [anchor, loaded]);
     const milestones = items.filter(item => item.kind === 'MILESTONE');
     const tasks = items.filter(item => item.kind === 'TASK');
     const today = toCairoInput(new Date()).slice(0, 10);
@@ -116,11 +123,11 @@ export function ProjectWork({ project }) {
             </li>;
         })}</ul>;
     }
-    function workGroup(item, group, allGroup) {
+    function workGroup(item, group, allGroup, anchorId) {
         const key = item?.id ?? 'standalone';
         const expanded = !collapsed[key];
         const Icon = item ? Flag : ListTodo;
-        return <section className="teamup-task-group" key={key}>
+        return <section className="teamup-task-group" key={key} id={anchorId} tabIndex={anchorId ? -1 : undefined}>
             <button type="button" className="teamup-task-group-heading" aria-expanded={expanded}
                 onClick={() => setCollapsed(previous => ({ ...previous, [key]: expanded }))}>
                 {expanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
@@ -148,7 +155,7 @@ export function ProjectWork({ project }) {
                 {!!tasks.length && <progress className="teamup-work-progress" aria-label="Task completion" value={tasks.filter(task => task.status === 'DONE').length} max={tasks.length} />}
                 <p>{tasks.filter(task => task.status === 'DONE').length} of {tasks.length} tasks complete · {tasks.filter(task => task.assignedToMe && task.status !== 'DONE').length} assigned to you remaining</p>
             </div>
-            <div className="teamup-task-toolbar">
+            <div className="teamup-task-toolbar" id="teamup-project-tasks" tabIndex={-1}>
                 <div className="teamup-task-filter" role="group" aria-label="Filter tasks">
                     <Button size="sm" variant={mineOnly ? 'ghost' : 'outline'} aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>All tasks</Button>
                     <Button size="sm" variant={mineOnly ? 'outline' : 'ghost'} aria-pressed={mineOnly} onClick={() => setMineOnly(true)}>My tasks</Button>
@@ -156,8 +163,8 @@ export function ProjectWork({ project }) {
             </div>
             {!items.length && <p>No tasks or milestones yet.</p>}
             {mineOnly && !visibleTasks.length && <p>No tasks assigned to you.</p>}
-            {milestones.filter(item => !mineOnly || visibleTasks.some(task => task.milestoneId === item.id)).map(item =>
-                workGroup(item, visibleTasks.filter(task => task.milestoneId === item.id), tasks.filter(task => task.milestoneId === item.id)))}
+            {milestones.filter(item => !mineOnly || visibleTasks.some(task => task.milestoneId === item.id)).map((item, index) =>
+                workGroup(item, visibleTasks.filter(task => task.milestoneId === item.id), tasks.filter(task => task.milestoneId === item.id), index === 0 ? 'teamup-project-milestones' : undefined))}
             {visibleTasks.some(task => !task.milestoneId) && workGroup(null, visibleTasks.filter(task => !task.milestoneId), tasks.filter(task => !task.milestoneId))}
         </div>}
         {reassignTask && <ActionDialog open className="teamup-work-dialog" busy={busy}

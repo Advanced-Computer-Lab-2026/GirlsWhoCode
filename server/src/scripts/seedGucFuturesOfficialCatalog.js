@@ -409,7 +409,7 @@ const opportunities = [
     industries: ['Banking', 'Cybersecurity'],
     scadSource: SUMMER_BOOKLET,
     entryExpectations: '3rd–4th year MET or IET student with strong analytical skills and cybersecurity fundamentals.',
-    applicationInstructions: 'Email CV to HC.Training@Ebank.com.eg — Subject: "GUC – Gen E Summer Internship (IT/Cybersecurity)". Note: confirm 4-week extension for MET/IET SCAD credit.',
+    applicationInstructions: 'Email CV to HC.Training@Ebank.com.eg — Subject: "GUC – Gen E Summer Internship (IT/Cybersecurity)". Note: Ask EBank to confirm a 4-week extension if you want this to count toward MET/IET SCAD credit.',
     summary: 'Paid 2-to-4-week banking technology & cybersecurity internship in the 5th Settlement. Note: MET/IET students must ensure 4 consecutive weeks for SCAD credit.',
     sourceUrl: 'https://ebank.com.eg/', gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(60), expiresAt: daysFromNow(61),

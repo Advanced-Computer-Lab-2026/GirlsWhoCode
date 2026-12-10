@@ -12,6 +12,8 @@ const events = new Map([
   ...['APPLICATION_RECEIVED', 'APPLICATION_DECIDED', 'APPLICATION_WITHDRAWN', 'INVITATION_RECEIVED', 'INVITATION_DECIDED', 'MEMBER_JOINED', 'MEMBERSHIP_CHANGED'].map(type => [`TEAMUP_${type}`, { ...groups, label: 'TeamUp' }]),
   ...['MEETING_CHANGED', 'MEETING_REMINDER'].map(type => [`TEAMUP_${type}`, { ...schedule, label: 'TeamUp meeting' }]),
   ['SCHEDULE_PROCESSED', schedule],
+  ['GUC_FUTURES_DEADLINE_REMINDER', { icon: Timer, label: 'GUC Futures deadline', tone: 'amber' }],
+  ['GUC_FUTURES_OPPORTUNITY_UNAVAILABLE', { icon: Bell, label: 'GUC Futures opportunity closed', tone: 'slate' }],
   ['ADVISING_DEADLINE_REMINDER', { icon: Timer, label: 'Advising deadline', tone: 'amber' }],
   ['GROUP_SWAP_OPEN', groups],
   ['GROUP_SWAP_COMPLETED', groups],

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Calendar, Check, CheckCircle2, Compass, ExternalLink, GraduationCap, LoaderCircle, Plus, Scale, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, Calendar, Check, CheckCircle2, Compass, ExternalLink, LoaderCircle, Plus, Scale, Sparkles, X } from 'lucide-react';
 import api from '../../lib/api.js';
 import { evidenceSourceBadge } from './evidenceBadges.js';
 
@@ -59,8 +59,8 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
             <h2 className="flex items-center gap-2 text-[#fffaf0]">
               <Scale size={21} className="text-[#f2ca7e]" /> Future Simulator
             </h2>
-            <p className="gf-readable-font mt-0.5 text-xs text-[#eef4ec] sm:text-sm">
-              Compare up to 3 saved pathways — readiness, next steps, opportunities &amp; workload.
+            <p className="mt-0.5 text-sm text-[#eef4ec]">
+              Compare your saved pathways side by side — readiness, next steps, opportunities &amp; workload.
             </p>
           </div>
           <button
@@ -135,7 +135,7 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
                               key={item.pathwayId}
                               className={`border-l-2 border-[#d6c2a5] border-t-[4px] bg-[#fffdf7] p-3 align-top ${SIM_COL_ACCENTS[colIdx % SIM_COL_ACCENTS.length]}`}
                             >
-                              <span className="gf-readable-font inline-block bg-[#7c513b] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#fffaf0]">
+                              <span className="inline-block bg-[#7c513b] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#fffaf0]">
                                 {item.category}
                               </span>
                               <p className="mt-1 text-base font-bold leading-snug text-[#322118]">{item.title}</p>
@@ -154,7 +154,7 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
                             <td key={item.pathwayId} className="border-l-2 border-[#c7dcc0] p-3 align-top">
                               <div className="flex items-baseline justify-between gap-2">
                                 <span className="text-lg font-bold text-[#2f452b]">{item.readinessPercent}%</span>
-                                <span className="gf-readable-font text-xs font-semibold text-[#466141]">
+                                <span className="text-sm font-bold text-[#466141]">
                                   {item.coveredCount}/{item.totalCount} ready
                                 </span>
                               </div>
@@ -409,17 +409,11 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
           >
             ← Café menu
           </button>
-          <span className="border-2 border-[#8b5e43]/55 border-l-[5px] border-l-[#c96436] bg-[#fffdf7]/95 px-3 py-1.5 text-xs font-bold text-[#4a3226] shadow-[2px_2px_0_rgba(109,68,50,0.12)]">
-            {data?.disclaimer || 'Comparison of stated expectations and recorded preparation only — never predicts admission.'}
-          </span>
         </div>
 
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="gf-pixel-label inline-flex items-center gap-1.5 border border-[#55704e]/50 bg-[#e6efe3] px-2.5 py-0.5 text-xs font-bold text-[#3a5235]">
-              <GraduationCap size={15} /> Side-by-side comparison
-            </p>
-            <h1 className="mt-1 text-[#322118]">Postgraduate route comparison</h1>
+            <h1 className="text-[#322118]">Compare Postgrad, Thesis &amp; Exchange</h1>
             <p className="mt-1 max-w-3xl text-sm font-semibold text-[#543b2e]">
               Select up to 3 routes below to compare funding, deadlines, entry expectations, evidence you already hold, and what’s left to prepare.
             </p>
@@ -511,7 +505,7 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                                 {route.location || 'International'}
                               </span>
                             </div>
-                            <p className="mt-1.5 text-[15px] font-bold leading-snug text-[#322118]">{route.title}</p>
+                            <p className="gf-readable-font mt-1.5 text-[14px] font-bold leading-snug text-[#322118]">{route.title}</p>
                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
                               <span className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[11px] font-bold ${fundingBadgeClass(route.fundingType)}`}>
                                 {route.fundingType === 'FULL_SCHOLARSHIP' && <Sparkles size={11} />}
@@ -585,7 +579,7 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                                     <span className={`inline-block px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${typeStyle.pill}`}>
                                       {route.routeType.replaceAll('_', ' ')}
                                     </span>
-                                    <p className="mt-1.5 text-base font-bold leading-snug text-[#322118]">{route.title}</p>
+                                    <p className="gf-readable-font mt-1.5 text-[15px] font-bold leading-snug text-[#322118]">{route.title}</p>
                                   </div>
                                   <button
                                     type="button"
@@ -609,8 +603,8 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                             Funding
                           </th>
                           {selectedRoutes.map((route) => (
-                            <td key={route.id} className="border-l-2 border-[#e3d2b8] p-3.5 align-top">
-                              <span className={`inline-flex items-center gap-1 border px-2.5 py-1 text-xs font-bold ${fundingBadgeClass(route.fundingType)}`}>
+                            <td key={route.id} className="gf-readable-font border-l-2 border-[#e3d2b8] p-3.5 align-top">
+                              <span className={`inline-flex items-center gap-1 border px-2.5 py-1 text-xs font-semibold ${fundingBadgeClass(route.fundingType)}`}>
                                 {route.fundingType === 'FULL_SCHOLARSHIP' && <Sparkles size={12} />}
                                 {route.fundingType.replaceAll('_', ' ')}
                               </span>
@@ -624,9 +618,9 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                             <span className="inline-flex items-center gap-1"><Calendar size={13} /> Location & deadline</span>
                           </th>
                           {selectedRoutes.map((route) => (
-                            <td key={route.id} className="border-l-2 border-[#e3d2b8] p-3.5 align-top text-xs text-[#4a3226]">
-                              <p className="text-sm font-bold text-[#322118]">{route.location || 'See official source'}</p>
-                              <span className="mt-1.5 inline-block border border-[#8fb3ae] bg-[#e7f1ef] px-2 py-0.5 text-[11px] font-bold text-[#254541]">
+                            <td key={route.id} className="gf-readable-font border-l-2 border-[#e3d2b8] p-3.5 align-top text-xs text-[#4a3226]">
+                              <p className="text-[13px] font-semibold text-[#322118]">{route.location || 'See official source'}</p>
+                              <span className="mt-1.5 inline-block border border-[#8fb3ae] bg-[#e7f1ef] px-2 py-0.5 text-xs font-semibold text-[#254541]">
                                 Deadline: {formatDeadline(route.deadline)}
                               </span>
                             </td>
@@ -646,8 +640,8 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                                 ? 'border-[#b57a24] bg-[#f4cd7c] text-[#3a250a]'
                                 : 'border-[#94423f] bg-[#b85c57] text-[#fffaf0]';
                             return (
-                              <td key={route.id} className="border-l-2 border-[#e3d2b8] p-3.5 align-top">
-                                <span className={`inline-block border px-2.5 py-0.5 text-xs font-bold ${cls}`}>
+                              <td key={route.id} className="gf-readable-font border-l-2 border-[#e3d2b8] p-3.5 align-top">
+                                <span className={`inline-block border px-2.5 py-0.5 text-xs font-semibold ${cls}`}>
                                   {state?.replaceAll('_', ' ') || 'CONFIRM'}
                                 </span>
                               </td>
@@ -661,8 +655,8 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                             Entry expectations
                           </th>
                           {selectedRoutes.map((route) => (
-                            <td key={route.id} className="border-l-2 border-[#e3d2b8] p-3.5 align-top">
-                              <ul className="list-disc space-y-1.5 pl-4 text-xs leading-5 text-[#4a3226] marker:text-[#c96436]">
+                            <td key={route.id} className="gf-readable-font border-l-2 border-[#e3d2b8] p-3.5 align-top">
+                              <ul className="list-disc space-y-1.5 pl-4 text-[13px] leading-5 text-[#4a3226] marker:text-[#c96436]">
                                 {(route.entryExpectations ?? []).map((item) => <li key={item}>{item}</li>)}
                               </ul>
                             </td>
@@ -675,16 +669,16 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                             <span className="inline-flex items-center gap-1"><CheckCircle2 size={14} className="text-[#4e6b47]" /> Already held</span>
                           </th>
                           {selectedRoutes.map((route) => (
-                            <td key={route.id} className="border-l-2 border-[#c7dcc0] p-3.5 align-top">
+                            <td key={route.id} className="gf-readable-font border-l-2 border-[#c7dcc0] p-3.5 align-top">
                               {route.academicEvidenceHeld?.length ? (
-                                <ul className="space-y-1.5 text-xs text-[#322118]">
+                                <ul className="space-y-1.5 text-[13px] text-[#322118]">
                                   {route.academicEvidenceHeld.map((ev) => (
                                     <li key={ev.competencyKey}>
-                                      <span className="font-bold text-[#2f452b]">{ev.competencyKey.replaceAll('_', ' ')}: </span>
+                                      <span className="font-semibold text-[#2f452b]">{ev.competencyKey.replaceAll('_', ' ')}: </span>
                                       {ev.sources.map((src, idx) => {
                                         const badge = evidenceSourceBadge(src.kind);
                                         return (
-                                          <span key={idx} className={`mr-1 inline-block border px-1.5 py-0.5 text-[10px] font-bold ${badge.className}`}>
+                                          <span key={idx} className={`mr-1 inline-block border px-1.5 py-0.5 text-[11px] font-semibold ${badge.className}`}>
                                             {badge.label} · {src.label}
                                           </span>
                                         );
@@ -705,13 +699,13 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                             <span className="inline-flex items-center gap-1"><AlertTriangle size={14} className="text-[#c96436]" /> To prepare</span>
                           </th>
                           {selectedRoutes.map((route) => (
-                            <td key={route.id} className="border-l-2 border-[#ebd4ab] p-3.5 align-top">
+                            <td key={route.id} className="gf-readable-font border-l-2 border-[#ebd4ab] p-3.5 align-top">
                               {route.remainingPreparation?.length ? (
-                                <ul className="list-disc space-y-1.5 pl-4 text-xs leading-5 text-[#4a3226] marker:text-[#c96436]">
+                                <ul className="list-disc space-y-1.5 pl-4 text-[13px] leading-5 text-[#4a3226] marker:text-[#c96436]">
                                   {route.remainingPreparation.map((item) => <li key={item}>{item}</li>)}
                                 </ul>
                               ) : (
-                                <p className="text-xs font-bold text-[#466141]">Mapped preparation items are documented.</p>
+                                <p className="text-xs font-semibold text-[#466141]">Mapped preparation items are documented.</p>
                               )}
                             </td>
                           ))}
@@ -741,6 +735,10 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                 )}
               </div>
             </section>
+
+            <p className="gf-readable-font text-xs text-[#6d5446]">
+              {data?.disclaimer || 'Comparison of stated expectations and recorded preparation only — never predicts admission.'}
+            </p>
           </>
         )}
       </div>

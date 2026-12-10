@@ -15,6 +15,18 @@ export const listFuturePathwaysSchema = z.object({
   body: z.object({}).strict(),
 }).strict();
 
+export const updateFutureMugSchema = z.object({
+  params: emptyParams,
+  query: emptyQuery,
+  body: z.object({
+    mug: z.object({
+      name: z.string().trim().max(36),
+      design: z.enum(['CLASSIC', 'SNOWMAN', 'BEAR']),
+    }).strict().optional(),
+    onboardingCompleted: z.literal(true).optional(),
+  }).strict().refine((body) => body.mug || body.onboardingCompleted, 'Provide a mug or complete onboarding.'),
+}).strict();
+
 export const advisorCourseRelevanceSchema = z.object({
   params: emptyParams,
   query: z.object({ studentId: objectId, pathwayId: objectId, termId: objectId }).strict(),
@@ -153,7 +165,7 @@ export const createFutureOpportunitySchema = z.object({
 export const updateFutureOpportunitySchema = z.object({
   params: z.object({ resourceId: objectId }).strict(),
   query: emptyQuery,
-  body: opportunityFields.partial().extend({ reverify: z.boolean().optional() }).superRefine((body, ctx) => {
+  body: opportunityFields.partial().extend({ reverify: z.boolean().optional() }).strict().superRefine((body, ctx) => {
     if (Object.keys(body).length === 0) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Submit at least one opportunity field to update.' });
     }
@@ -171,7 +183,7 @@ const personalEvidenceBody = z.object({
   type: z.enum(['PROJECT', 'CERTIFICATION', 'EXTERNAL_EXPERIENCE']),
   title: z.string().trim().min(3).max(160),
   completedOn: z.coerce.date().nullable().optional(),
-  sourceUrl: z.url().nullable().optional(),
+  sourceUrl: httpUrl.nullable().optional(),
   competencyKeys: z.array(z.string().trim().min(1).max(80)).max(25).default([]),
 }).strict();
 
@@ -252,7 +264,7 @@ export const updateOpportunityTrackerSchema = z.object({
   query: emptyQuery,
   body: z.object({
     opportunityId: objectId,
-    status: z.enum(['INTERESTED', 'PREPARING', 'APPLIED_EXTERNALLY', 'INTERVIEWING', 'OFFERED', 'DECLINED', 'CLOSED']),
+    status: z.enum(['INTERESTED', 'PREPARING', 'APPLIED_EXTERNALLY', 'INTERVIEWING', 'OFFERED', 'DECLINED', 'CLOSED']).nullable(),
   }).strict(),
 }).strict();
 

@@ -539,6 +539,20 @@ export function extractPdfTextPages(buffer) {
   return pages;
 }
 
+// Only genuine language conditions belong in languageRequirement. Raw SCAD
+// "Qualifications" prose is already stored in entryExpectations.
+function extractLanguageRequirement(rawText) {
+  const text = String(rawText ?? '').replace(/\s+/g, ' ').trim();
+  if (!text) return null;
+  const found = [];
+  if (/\b(fluent|proficien\w*|good|excellent|strong)?\s*(in\s+)?english\b/i.test(text)) found.push('English');
+  if (/\bgerman\b|\bdeutsch\b/i.test(text)) found.push('German');
+  if (/\bfrench\b/i.test(text)) found.push('French');
+  if (/\barabic\b/i.test(text)) found.push('Arabic');
+  if (!found.length) return null;
+  return `${found.join(' & ')} language skills mentioned in listing`.slice(0, 115);
+}
+
 function normalizeUrl(candidate) {
   const raw = String(candidate ?? '').trim();
   if (!raw) return null;
@@ -713,7 +727,7 @@ function parseSummerBookletText(fullText, bookletName, availableCompetencyKeys) 
         studentTypes: ['NORMAL', 'ADVISING'],
         eligibleMajors,
         requiredCompetencyKeys: competencyKeys,
-        languageRequirement: fields['Qualifications'] ? fields['Qualifications'].slice(0, 115) : null,
+        languageRequirement: extractLanguageRequirement(fields['Qualifications']),
       },
       rawMetadata: {
         company,
@@ -807,7 +821,7 @@ function parseStartupFairBookletText(fullText, bookletName, availableCompetencyK
         studentTypes: ['NORMAL', 'ADVISING'],
         eligibleMajors,
         requiredCompetencyKeys: competencyKeys,
-        languageRequirement: qualClean ? qualClean.slice(0, 115) : null,
+        languageRequirement: extractLanguageRequirement(qualClean),
       },
       rawMetadata: {
         company: currentCompany,

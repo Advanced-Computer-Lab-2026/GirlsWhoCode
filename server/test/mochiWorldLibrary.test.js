@@ -112,6 +112,11 @@ test('library: provider failures, bad output and missing configuration are handl
     const m3 = await garbage.library.create(A, paste());
     await expectError(garbage.library.generate(A, m3.id, 'QUESTIONS'), 502, 'MOCHI_WORLD_INVALID_OUTPUT');
     assert.equal(garbage.calls.length, 2, 'one retry, then give up');
+    // Failures carry a stable reason, a plain-language explanation, and are recorded.
+    await assert.rejects(garbage.library.generate(A, m3.id, 'QUESTIONS'), error => error.details?.reason === 'INVALID_OUTPUT'
+        && error.details.retryable === true && /automatic retry/.test(error.details.explanation) && !/Sure!/.test(error.details.explanation));
+    assert.deepEqual(garbage.store.gens.map(g => g.failureCode), ['INVALID_OUTPUT', 'INVALID_OUTPUT']);
+    assert.equal(failing.store.gens[0].failureCode, 'AI_UNAVAILABLE');
 
     const thin = setup({ reply: JSON.stringify({ insufficientMaterial: true, keyPoints: [] }) });
     const m4 = await thin.library.create(A, paste());

@@ -57,18 +57,22 @@ export default function CoordinatorGucFuturesPage() {
   // Slide-over drawer ('course' | 'milestone' | null)
   const [drawer, setDrawer] = useState(null);
 
-  // Course Mapping list filters
+  // Course Mapping list filters & pagination
+  const COURSE_PAGE_SIZE = 4;
   const [listFacultyFilter, setListFacultyFilter] = useState('ALL');
   const [listSearch, setListSearch] = useState('');
+  const [coursePage, setCoursePage] = useState(1);
 
-  // Course Mapping drawer state
+  // Course Mapping modal state
   const [drawerFacultyFilter, setDrawerFacultyFilter] = useState('ALL');
   const [drawerCourseSearch, setDrawerCourseSearch] = useState('');
   const [selectedCourseId, setSelectedCourseId] = useState('');
   const [selectedCompetencyKey, setSelectedCompetencyKey] = useState('');
 
-  // Milestone Mapping state
+  // Milestone Mapping state & pagination
+  const MILESTONE_PAGE_SIZE = 4;
   const [milestoneFacultyFilter, setMilestoneFacultyFilter] = useState('ALL');
+  const [milestonePage, setMilestonePage] = useState(1);
   const [milestoneForm, setMilestoneForm] = useState({
     milestoneType: 'BACHELOR_PROJECT',
     label: 'Assigned Bachelor Project',
@@ -180,10 +184,24 @@ export default function CoordinatorGucFuturesPage() {
     });
   }, [data.mappings, listFacultyFilter, listSearch]);
 
+  const totalCoursePages = Math.max(1, Math.ceil(filteredCourseMappings.length / COURSE_PAGE_SIZE));
+  const safeCoursePage = Math.min(coursePage, totalCoursePages);
+  const pagedCourseMappings = useMemo(() => {
+    const start = (safeCoursePage - 1) * COURSE_PAGE_SIZE;
+    return filteredCourseMappings.slice(start, start + COURSE_PAGE_SIZE);
+  }, [filteredCourseMappings, safeCoursePage]);
+
   const filteredMilestones = useMemo(() => {
     if (milestoneFacultyFilter === 'ALL') return data.milestoneMappings ?? [];
     return (data.milestoneMappings ?? []).filter((m) => m.faculty === milestoneFacultyFilter);
   }, [data.milestoneMappings, milestoneFacultyFilter]);
+
+  const totalMilestonePages = Math.max(1, Math.ceil(filteredMilestones.length / MILESTONE_PAGE_SIZE));
+  const safeMilestonePage = Math.min(milestonePage, totalMilestonePages);
+  const pagedMilestones = useMemo(() => {
+    const start = (safeMilestonePage - 1) * MILESTONE_PAGE_SIZE;
+    return filteredMilestones.slice(start, start + MILESTONE_PAGE_SIZE);
+  }, [filteredMilestones, safeMilestonePage]);
 
   const filteredStudents = useMemo(() => {
     const q = studentSearch.trim().toLowerCase();
@@ -191,6 +209,18 @@ export default function CoordinatorGucFuturesPage() {
     if (!q) return list;
     return list.filter((s) => `${s.studentNumber} ${s.studentName} ${s.faculty ?? ''} ${s.major ?? ''}`.toLowerCase().includes(q));
   }, [electiveContext.students, studentSearch]);
+
+  const selectedCourse = useMemo(
+    () => (data.courses ?? []).find((c) => c.id === selectedCourseId) ?? null,
+    [data.courses, selectedCourseId],
+  );
+
+  const selectedCourseExistingSkills = useMemo(() => {
+    if (!selectedCourseId) return [];
+    return (data.mappings ?? [])
+      .filter((m) => m.course?.id === selectedCourseId)
+      .map((m) => m.competencyLabel || readableKey(m.competencyKey));
+  }, [data.mappings, selectedCourseId]);
 
   const selectedActiveComp = useMemo(
     () => (data.competencies ?? []).find((c) => c.key === selectedCompetencyKey) ?? null,
@@ -380,9 +410,8 @@ export default function CoordinatorGucFuturesPage() {
 
   return (
     <main data-guc-futures-staff className="mx-auto max-w-6xl space-y-5 pb-12">
-      {/* Unified Framed Workspace — Exact Student / Admin GUC Futures Component Style */}
+      {/* Card 1: Warm Sage Header & Metadata Boundary */}
       <section className="gfs-frame overflow-hidden">
-        {/* Warm Sage Header Bar */}
         <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#5b3d2e] bg-[#5d7357] px-5 py-4 sm:px-6">
           <div>
             <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#f6deb0]">
@@ -405,6 +434,16 @@ export default function CoordinatorGucFuturesPage() {
           </button>
         </header>
 
+        <div className="flex items-start gap-2.5 bg-[#ebf3e8] px-5 py-3 text-xs font-semibold text-[#283b24] sm:px-6">
+          <Lock size={14} className="mt-0.5 shrink-0" />
+          <p>
+            <strong>Metadata &amp; read-only guidance only:</strong> GUC Futures never changes official course catalogue records, prerequisites, course eligibility rules, or student schedules.
+          </p>
+        </div>
+      </section>
+
+      {/* Card 2: Warm Wood Navigation & Workspace */}
+      <section className="gfs-frame overflow-hidden">
         {/* Warm Wood Tab Bar */}
         <nav
           aria-label="Coordinator sections"
@@ -459,15 +498,6 @@ export default function CoordinatorGucFuturesPage() {
              =============================================================== */}
           {section === 'overview' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#55704e] bg-[#ebf3e8] px-4 py-3 text-xs font-semibold text-[#283b24]">
-                <p className="flex items-center gap-2">
-                  <Lock size={14} className="shrink-0" />
-                  <span>
-                    <strong>Metadata &amp; read-only guidance only:</strong> GUC Futures never changes official course catalogue records, prerequisites, course eligibility rules, or student schedules.
-                  </span>
-                </p>
-              </div>
-
               {retiredMappingCount > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#c48d32] border-l-[5px] border-l-[#c96436] bg-[#fdf3d9] px-4 py-3 text-xs text-[#593a0c]">
                   <p className="flex items-center gap-2 font-semibold">
@@ -572,7 +602,7 @@ export default function CoordinatorGucFuturesPage() {
                     <button
                       key={fac}
                       type="button"
-                      onClick={() => setListFacultyFilter(fac)}
+                      onClick={() => { setListFacultyFilter(fac); setCoursePage(1); }}
                       className={`border-2 px-2.5 py-1 text-xs font-bold transition ${
                         listFacultyFilter === fac
                           ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
@@ -589,7 +619,7 @@ export default function CoordinatorGucFuturesPage() {
                     <input
                       type="search"
                       value={listSearch}
-                      onChange={(e) => setListSearch(e.target.value)}
+                      onChange={(e) => { setListSearch(e.target.value); setCoursePage(1); }}
                       placeholder="Search course, skill, pathway…"
                       className="w-full py-1.5 pl-8 pr-3 text-xs"
                     />
@@ -615,81 +645,96 @@ export default function CoordinatorGucFuturesPage() {
                   </button>
                 </div>
               ) : (
-                <div className="grid gap-3 md:grid-cols-2">
-                  {filteredCourseMappings.map((map) => {
-                    const isBusy = busyId === map.id;
-                    return (
-                      <article
-                        key={map.id}
-                        className={`gfs-inner-card flex flex-col justify-between border-l-[5px] p-4 ${
-                          map.competencyRetired ? 'border-l-[#dfa644]' : 'border-l-[#5d7357]'
-                        }`}
-                      >
-                        <div>
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div>
-                              <span className="gfs-mono bg-[#7c513b] px-2 py-0.5 text-xs font-bold text-[#fffaf0]">
+                <div className="space-y-4">
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {pagedCourseMappings.map((map) => {
+                      const isBusy = busyId === map.id;
+                      return (
+                        <article
+                          key={map.id}
+                          className={`gfs-inner-card flex flex-col justify-between border-l-[5px] p-4 ${
+                            map.competencyRetired ? 'border-l-[#dfa644]' : 'border-l-[#5d7357]'
+                          }`}
+                        >
+                          <div>
+                            <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                              <span className="gfs-mono font-bold text-[#466141]">
                                 {map.course.courseCode}
+                                {map.course.courseType ? ` · ${map.course.courseType}` : ''}
                               </span>
-                              {map.course.courseType && (
-                                <span className="ml-1.5 border border-[#c9b496] bg-[#fdf6ea] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#543b2e]">
-                                  {map.course.courseType}
+                              {(map.course.faculties ?? []).length > 0 && (
+                                <span className="font-bold uppercase tracking-wider text-[#7c513b]">
+                                  {(map.course.faculties ?? []).join(', ')}
                                 </span>
                               )}
                             </div>
-                            <div className="flex flex-wrap gap-1">
-                              {(map.course.faculties ?? []).map((fac) => (
-                                <span key={fac} className="border border-[#d6c2a5] bg-[#f8efe0] px-1.5 py-0.5 text-[10px] font-bold text-[#5b3d2e]">
-                                  {fac}
+
+                            <h3 className="mt-1 text-base font-bold text-[#322118]">{map.course.name}</h3>
+
+                            <p title={map.competencyKey} className="mt-2 text-xs text-[#3b605b]">
+                              <span className="font-bold uppercase tracking-wider text-[#7c513b]">Skill: </span>
+                              <span className="font-bold">{map.competencyLabel || readableKey(map.competencyKey)}</span>
+                              {map.competencyRetired && (
+                                <span className="ml-1.5 bg-[#dfa644] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#2c1c10]">
+                                  Retired
                                 </span>
-                              ))}
-                            </div>
-                          </div>
+                              )}
+                            </p>
 
-                          <h3 className="mt-2 text-sm font-bold text-[#322118]">{map.course.name}</h3>
-
-                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                            <span
-                              className={`gfs-mono border px-2 py-0.5 text-[11px] font-bold ${
-                                map.competencyRetired
-                                  ? 'border-[#c48d32] bg-[#fdf3d9] text-[#593a0c]'
-                                  : 'border-[#4e7a74] bg-[#e7f1ef] text-[#254541]'
-                              }`}
-                            >
-                              {map.competencyKey}
-                            </span>
-                            <span className="text-xs font-semibold text-[#543b2e]">{map.competencyLabel}</span>
-                            {map.competencyRetired && (
-                              <span className="bg-[#dfa644] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#2c1c10]">
-                                Retired skill
-                              </span>
+                            {map.pathways?.length > 0 && (
+                              <p className="mt-1.5 text-xs text-[#6d5446]">
+                                Feeds {map.pathways.length} pathway{map.pathways.length === 1 ? '' : 's'}:{' '}
+                                <span className="font-semibold text-[#4a3226]">
+                                  {map.pathways.slice(0, 3).map((p) => p.title).join(', ')}
+                                  {map.pathways.length > 3 ? ` +${map.pathways.length - 3} more` : ''}
+                                </span>
+                              </p>
                             )}
                           </div>
 
-                          {map.pathways?.length > 0 && (
-                            <p className="mt-2 text-[11px] text-[#6d5446]">
-                              Feeds {map.pathways.length} pathway{map.pathways.length === 1 ? '' : 's'}:{' '}
-                              <span className="font-semibold text-[#4a3226]">
-                                {map.pathways.slice(0, 3).map((p) => p.title).join(', ')}
-                                {map.pathways.length > 3 ? ` +${map.pathways.length - 3} more` : ''}
-                              </span>
-                            </p>
-                          )}
-                        </div>
+                          <div className="mt-3 flex items-center justify-end border-t border-dashed border-[#c9b496] pt-2.5">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => requestRetireCourseMapping(map)}
+                              className="inline-flex items-center gap-1 text-xs font-bold text-[#b35450] hover:underline disabled:opacity-50"
+                            >
+                              <Trash2 size={12} /> Retire mapping
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
 
-                        <div className="mt-3 flex items-center justify-end border-t border-dashed border-[#c9b496] pt-2.5">
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => requestRetireCourseMapping(map)}
-                            className="inline-flex items-center gap-1 text-xs font-bold text-[#b35450] hover:underline disabled:opacity-50"
-                          >
-                            <Trash2 size={12} /> Retire mapping
-                          </button>
-                        </div>
-                      </article>
-                    );
-                  })}
+                  {totalCoursePages > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#d6c2a5] pt-3">
+                      <p className="text-xs font-semibold text-[#6d5446]">
+                        Showing {(safeCoursePage - 1) * COURSE_PAGE_SIZE + 1}–{Math.min(safeCoursePage * COURSE_PAGE_SIZE, filteredCourseMappings.length)} of {filteredCourseMappings.length} mappings
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safeCoursePage <= 1}
+                          onClick={() => setCoursePage(safeCoursePage - 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Previous
+                        </button>
+                        <span className="px-2 text-xs font-bold text-[#322118]">
+                          Page {safeCoursePage} of {totalCoursePages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safeCoursePage >= totalCoursePages}
+                          onClick={() => setCoursePage(safeCoursePage + 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -706,7 +751,7 @@ export default function CoordinatorGucFuturesPage() {
                     <button
                       key={fac}
                       type="button"
-                      onClick={() => setMilestoneFacultyFilter(fac)}
+                      onClick={() => { setMilestoneFacultyFilter(fac); setMilestonePage(1); }}
                       className={`border-2 px-2.5 py-1 text-xs font-bold transition ${
                         milestoneFacultyFilter === fac
                           ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
@@ -732,58 +777,81 @@ export default function CoordinatorGucFuturesPage() {
                   </button>
                 </div>
               ) : (
-                <div className="grid gap-3 md:grid-cols-2">
-                  {filteredMilestones.map((map) => {
-                    const meta = MILESTONE_META[map.milestoneType] ?? MILESTONE_META.BACHELOR_PROJECT;
-                    const isBusy = busyId === map.id;
-                    return (
-                      <article key={map.id} className={`gfs-inner-card flex flex-col justify-between border-l-[5px] ${meta.accent} p-4`}>
-                        <div>
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${meta.badge}`}>
-                              {meta.label}
-                            </span>
-                            <span className="border border-[#d6c2a5] bg-[#f8efe0] px-2 py-0.5 text-[11px] font-bold text-[#5b3d2e]">
-                              Scope: {map.faculty === 'ALL' ? 'All Faculties' : map.faculty}
-                            </span>
-                          </div>
-                          <h3 className="mt-2 text-base font-bold text-[#322118]">{map.label}</h3>
-                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                            <span
-                              className={`gfs-mono border px-2 py-0.5 text-[11px] font-bold ${
-                                map.competencyRetired
-                                  ? 'border-[#c48d32] bg-[#fdf3d9] text-[#593a0c]'
-                                  : 'border-[#4e7a74] bg-[#e7f1ef] text-[#254541]'
-                              }`}
-                            >
-                              {map.competencyKey}
-                            </span>
-                            <span className="text-xs font-semibold text-[#543b2e]">{map.competencyLabel}</span>
-                            {map.competencyRetired && (
-                              <span className="bg-[#dfa644] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#2c1c10]">
-                                Retired skill
+                <div className="space-y-4">
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {pagedMilestones.map((map) => {
+                      const meta = MILESTONE_META[map.milestoneType] ?? MILESTONE_META.BACHELOR_PROJECT;
+                      const isBusy = busyId === map.id;
+                      return (
+                        <article key={map.id} className={`gfs-inner-card flex flex-col justify-between border-l-[5px] ${meta.accent} p-4`}>
+                          <div>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${meta.badge}`}>
+                                {meta.label}
                               </span>
+                              <span className="text-xs font-bold text-[#6d5446]">
+                                {map.faculty === 'ALL' ? 'All Faculties' : map.faculty}
+                              </span>
+                            </div>
+                            <h3 className="mt-2 text-base font-bold text-[#322118]">{map.label}</h3>
+                            <p title={map.competencyKey} className="mt-1.5 text-xs text-[#3b605b]">
+                              <span className="font-bold uppercase tracking-wider text-[#7c513b]">Skill: </span>
+                              <span className="font-bold">{map.competencyLabel || readableKey(map.competencyKey)}</span>
+                              {map.competencyRetired && (
+                                <span className="ml-1.5 bg-[#dfa644] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#2c1c10]">
+                                  Retired
+                                </span>
+                              )}
+                            </p>
+                            {map.pathways?.length > 0 && (
+                              <p className="mt-1.5 text-xs text-[#6d5446]">
+                                Feeds: <span className="font-semibold text-[#4a3226]">{map.pathways.slice(0, 3).map((p) => p.title).join(', ')}</span>
+                              </p>
                             )}
                           </div>
-                          {map.pathways?.length > 0 && (
-                            <p className="mt-2 text-[11px] text-[#6d5446]">
-                              Feeds: <span className="font-semibold text-[#4a3226]">{map.pathways.slice(0, 3).map((p) => p.title).join(', ')}</span>
-                            </p>
-                          )}
-                        </div>
-                        <div className="mt-3 flex items-center justify-end border-t border-dashed border-[#c9b496] pt-2.5">
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => requestRetireMilestoneMapping(map)}
-                            className="inline-flex items-center gap-1 text-xs font-bold text-[#b35450] hover:underline disabled:opacity-50"
-                          >
-                            <Trash2 size={12} /> Retire mapping
-                          </button>
-                        </div>
-                      </article>
-                    );
-                  })}
+                          <div className="mt-3 flex items-center justify-end border-t border-dashed border-[#c9b496] pt-2.5">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => requestRetireMilestoneMapping(map)}
+                              className="inline-flex items-center gap-1 text-xs font-bold text-[#b35450] hover:underline disabled:opacity-50"
+                            >
+                              <Trash2 size={12} /> Retire mapping
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+
+                  {totalMilestonePages > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#d6c2a5] pt-3">
+                      <p className="text-xs font-semibold text-[#6d5446]">
+                        Showing {(safeMilestonePage - 1) * MILESTONE_PAGE_SIZE + 1}–{Math.min(safeMilestonePage * MILESTONE_PAGE_SIZE, filteredMilestones.length)} of {filteredMilestones.length} milestones
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safeMilestonePage <= 1}
+                          onClick={() => setMilestonePage(safeMilestonePage - 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Previous
+                        </button>
+                        <span className="px-2 text-xs font-bold text-[#322118]">
+                          Page {safeMilestonePage} of {totalMilestonePages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safeMilestonePage >= totalMilestonePages}
+                          onClick={() => setMilestonePage(safeMilestonePage + 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -807,8 +875,19 @@ export default function CoordinatorGucFuturesPage() {
                         <input
                           type="search"
                           value={studentSearch}
-                          onChange={(e) => setStudentSearch(e.target.value)}
-                          placeholder="Filter by name, ID, major…"
+                          onChange={(e) => {
+                            const nextQuery = e.target.value;
+                            setStudentSearch(nextQuery);
+                            const q = nextQuery.trim().toLowerCase();
+                            const matches = (electiveContext.students ?? []).filter((s) =>
+                              !q || `${s.studentNumber} ${s.studentName} ${s.faculty ?? ''} ${s.major ?? ''}`.toLowerCase().includes(q),
+                            );
+                            if (matches.length > 0 && !matches.some((s) => s.id === guidanceQuery.studentId)) {
+                              setGuidanceQuery((c) => ({ ...c, studentId: matches[0].id }));
+                              setGuidanceResult(null);
+                            }
+                          }}
+                          placeholder="Search by name, ID, or major…"
                           className="w-full py-1 pl-7 pr-2 text-xs font-normal"
                         />
                       </div>
@@ -878,32 +957,28 @@ export default function CoordinatorGucFuturesPage() {
 
               {/* Guidance Result Card */}
               {guidanceResult && (
-                <section className="overflow-hidden border-2 border-[#5b3d2e] bg-[#fffdf7] shadow-[4px_4px_0_#8b5e43]">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#5b3d2e] bg-[#4e7a74] px-4 py-3 text-[#fffaf0]">
+                <section className="gfs-inner-card border-t-[4px] border-t-[#4e7a74] p-4 sm:p-5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#e2d1b8] pb-3">
                     <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#d9efec]">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#3b605b]">
                         {guidanceResult.term.season} {guidanceResult.term.academicYear} · Official Elective Alignment
                       </p>
-                      <h3 className="text-base font-bold">{guidanceResult.pathway.title}</h3>
+                      <h3 className="mt-0.5 text-base font-bold text-[#322118]">{guidanceResult.pathway.title}</h3>
                     </div>
-                    <span className="bg-[#f2ca7e] px-2.5 py-1 text-xs font-bold text-[#322118]">
+                    <span className="text-xs font-bold text-[#3b605b]">
                       {guidanceResult.courses.length} of {guidanceResult.totalEligibleElectives ?? guidanceResult.courses.length} eligible electives align
                     </span>
                   </div>
 
-                  <div className="space-y-4 p-4">
+                  <div className="mt-4 space-y-4">
                     {/* Pathway Skill Coverage Progress Bar */}
                     {totalPathwaySkills > 0 && (
-                      <div className="border-2 border-[#d6c2a5] bg-[#f8efe0] px-4 py-3">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <span className="text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
-                            Pathway skills covered by this term’s eligible electives
-                          </span>
-                          <span className="text-sm font-bold text-[#466141]">
-                            {coveredCount}/{totalPathwaySkills} skills ({coveragePct}%)
-                          </span>
+                      <div>
+                        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs font-semibold text-[#466141]">
+                          <span>Pathway skills covered by this term’s eligible electives</span>
+                          <span className="font-bold">{coveredCount}/{totalPathwaySkills} ({coveragePct}%)</span>
                         </div>
-                        <div className="mt-2 h-2.5 w-full overflow-hidden border border-[#5d7357]/40 bg-[#dde9d8]">
+                        <div className="mt-1.5 h-2 w-full overflow-hidden bg-[#dde9d8]">
                           <div className="h-full bg-[#5d7357] transition-all duration-300" style={{ width: `${coveragePct}%` }} />
                         </div>
                       </div>
@@ -911,33 +986,33 @@ export default function CoordinatorGucFuturesPage() {
 
                     {/* Matching Eligible Electives List */}
                     {guidanceResult.courses.length > 0 ? (
-                      <div className="grid gap-3 md:grid-cols-2">
+                      <ul className="divide-y divide-[#e2d1b8] bg-[#f8efe0] px-4">
                         {guidanceResult.courses.map((course) => (
-                          <article key={course.courseOfferingId} className="gfs-inner-card border-l-[5px] border-l-[#5d7357] p-3.5">
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="gfs-mono bg-[#5d7357] px-2 py-0.5 text-xs font-bold text-[#fffaf0]">
-                                {course.courseCode}
-                              </span>
-                              <span className="border border-[#c9b496] bg-[#fdf6ea] px-1.5 py-0.5 text-[11px] font-bold text-[#4a3226]">
-                                {course.creditHours ? `${course.creditHours} CH` : 'Elective'}
-                                {course.recommendedSemester ? ` · Sem ${course.recommendedSemester}` : ''}
-                              </span>
+                          <li key={course.courseOfferingId} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-[#322118]">
+                                <span className="gfs-mono text-[#466141]">{course.courseCode}</span>
+                                {' — '}
+                                {course.name}
+                              </p>
+                              <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[#3b605b]">
+                                {course.relevantCompetencyKeys.map((key) => (
+                                  <span key={key} className="inline-flex items-center gap-1 font-semibold">
+                                    <CheckCircle2 size={12} />
+                                    {competencyLabelByKey.get(key) ?? readableKey(key)}
+                                  </span>
+                                ))}
+                              </p>
                             </div>
-                            <p className="mt-2 text-sm font-bold text-[#322118]">{course.name}</p>
-                            <div className="mt-2 flex flex-wrap gap-1.5">
-                              {course.relevantCompetencyKeys.map((key) => (
-                                <span key={key} className="inline-flex items-center gap-1 border border-[#4e7a74] bg-[#e7f1ef] px-2 py-0.5 text-[11px] font-bold text-[#254541]">
-                                  <CheckCircle2 size={11} />
-                                  {competencyLabelByKey.get(key) ?? readableKey(key)}
-                                  <span className="gfs-mono text-[10px] opacity-75">({key})</span>
-                                </span>
-                              ))}
-                            </div>
-                          </article>
+                            <span className="shrink-0 text-xs font-semibold text-[#6d5446]">
+                              {course.creditHours ? `${course.creditHours} CH` : 'Elective'}
+                              {course.recommendedSemester ? ` · Sem ${course.recommendedSemester}` : ''}
+                            </span>
+                          </li>
                         ))}
-                      </div>
+                      </ul>
                     ) : (
-                      <div className="border-2 border-dashed border-[#c9b496] bg-[#f8efe0] p-5 text-center">
+                      <div className="bg-[#f8efe0] p-5 text-center">
                         <p className="text-sm font-bold text-[#322118]">
                           {(guidanceResult.totalEligibleElectives ?? 0) === 0
                             ? 'This student has no officially eligible electives for the selected term.'
@@ -951,21 +1026,15 @@ export default function CoordinatorGucFuturesPage() {
                       </div>
                     )}
 
-                    {/* Uncovered Pathway Skills Strip */}
+                    {/* Uncovered Pathway Skills Line */}
                     {guidanceResult.uncoveredCompetencyKeys?.length > 0 && (
-                      <div className="border-2 border-[#d6c2a5] bg-[#fdf6ea] px-3.5 py-2.5 text-xs">
-                        <p className="font-bold text-[#5b3d2e]">Pathway skills not yet covered by this term’s eligible electives:</p>
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          {guidanceResult.uncoveredCompetencyKeys.map((key) => (
-                            <span key={key} className="border border-[#c9b496] bg-[#fffdf7] px-2 py-0.5 text-[11px] font-semibold text-[#543b2e]">
-                              {competencyLabelByKey.get(key) ?? readableKey(key)} <span className="gfs-mono text-[10px] text-[#7c513b]">({key})</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      <p className="text-xs text-[#543b2e]">
+                        <strong>Not covered by electives this term:</strong>{' '}
+                        {guidanceResult.uncoveredCompetencyKeys.map((key) => competencyLabelByKey.get(key) ?? readableKey(key)).join(' · ')}
+                      </p>
                     )}
 
-                    <p className="border-t border-dashed border-[#c9b496] pt-2.5 text-xs font-semibold text-[#6d5446]">
+                    <p className="border-t border-dashed border-[#c9b496] pt-2.5 text-xs text-[#6d5446]">
                       {guidanceResult.note}
                     </p>
                   </div>
@@ -977,96 +1046,111 @@ export default function CoordinatorGucFuturesPage() {
       </section>
 
       {/* ===================================================================
-          SLIDE-OVER 1: MAP COURSE TO COMPETENCY (Req 201)
+          MODAL 1: MAP COURSE TO COMPETENCY (Req 201)
          =================================================================== */}
       <StaffSlideOver
         open={drawer === 'course'}
+        mode="modal"
         title="Map Course to Competency"
         subtitle="Adds GUC Futures metadata only — never changes catalogue, prerequisites, or official eligibility."
         onClose={() => setDrawer(null)}
       >
         <form onSubmit={submitCourseMapping} className="space-y-4">
-          <div>
-            <span className="gfs-field-label mb-1.5">1. Filter by Faculty</span>
-            <div className="flex flex-wrap gap-1.5">
-              {faculties.map((fac) => (
-                <button
-                  key={fac}
-                  type="button"
-                  onClick={() => {
+          <div className="space-y-2">
+            <span className="gfs-field-label">1. Catalogue Course *</span>
+            <div className="flex flex-wrap gap-2">
+              <div className="relative min-w-[180px] flex-1">
+                <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6d5446]" />
+                <input
+                  type="search"
+                  value={drawerCourseSearch}
+                  onChange={(e) => {
+                    const nextQuery = e.target.value;
+                    setDrawerCourseSearch(nextQuery);
+                    const q = nextQuery.trim().toLowerCase();
+                    const nextMatches = (data.courses ?? []).filter((course) => {
+                      if (drawerFacultyFilter !== 'ALL' && !(course.faculties ?? []).includes(drawerFacultyFilter)) return false;
+                      if (!q) return true;
+                      return `${course.courseCode} ${course.name} ${(course.faculties ?? []).join(' ')} ${course.courseType ?? ''}`.toLowerCase().includes(q);
+                    });
+                    if (nextMatches.length > 0 && !nextMatches.some((c) => c.id === selectedCourseId)) {
+                      setSelectedCourseId(nextMatches[0].id);
+                    }
+                  }}
+                  placeholder="Search by course code or title (e.g. CSEL911)…"
+                  className="w-full py-1.5 pl-8 pr-3 text-xs font-normal"
+                />
+              </div>
+              {faculties.length > 2 && (
+                <select
+                  aria-label="Filter courses by faculty"
+                  value={drawerFacultyFilter}
+                  onChange={(e) => {
+                    const fac = e.target.value;
                     setDrawerFacultyFilter(fac);
                     const nextList = fac === 'ALL' ? data.courses : data.courses.filter((c) => (c.faculties ?? []).includes(fac));
                     if (nextList[0]) setSelectedCourseId(nextList[0].id);
                   }}
-                  className={`border-2 px-2.5 py-1 text-xs font-bold ${
-                    drawerFacultyFilter === fac
-                      ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118]'
-                      : 'border-[#c9b496] bg-[#fffdf7] text-[#543b2e]'
-                  }`}
+                  className="px-2.5 py-1.5 text-xs font-semibold"
                 >
-                  {fac}
-                </button>
-              ))}
+                  {faculties.map((fac) => (
+                    <option key={fac} value={fac}>{fac === 'ALL' ? 'All Faculties' : fac}</option>
+                  ))}
+                </select>
+              )}
             </div>
-          </div>
 
-          <label className="gfs-field-label">
-            2. Find &amp; Select Catalogue Course *
-            <div className="relative mt-1">
-              <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6d5446]" />
-              <input
-                type="search"
-                value={drawerCourseSearch}
-                onChange={(e) => setDrawerCourseSearch(e.target.value)}
-                placeholder="Search course code or title (e.g. CSEN915)…"
-                className="w-full py-1.5 pl-8 pr-3 text-xs font-normal"
-              />
-            </div>
             <select
               required
-              size={Math.min(6, Math.max(2, drawerCourses.length))}
+              aria-label="Select catalogue course"
               value={selectedCourseId}
               onChange={(e) => setSelectedCourseId(e.target.value)}
-              className="mt-2 w-full px-2.5 py-1.5 text-xs font-normal"
+              className="w-full px-3 py-2 text-sm font-normal"
             >
               {drawerCourses.length === 0 ? (
-                <option value="" disabled>No courses match your filter</option>
+                <option value="" disabled>No courses match “{drawerCourseSearch}”</option>
               ) : (
                 drawerCourses.map((course) => (
                   <option key={course.id} value={course.id}>
-                    {course.courseCode} — {course.name}{course.courseType ? ` [${course.courseType}]` : ''}
+                    {course.courseCode} — {course.name}{course.courseType ? ` (${course.courseType.toLowerCase()})` : ''}
                   </option>
                 ))
               )}
             </select>
-          </label>
+
+            {selectedCourse && (
+              <p className="text-xs text-[#6d5446]">
+                Showing {drawerCourses.length} course{drawerCourses.length === 1 ? '' : 's'}
+                {selectedCourseExistingSkills.length > 0
+                  ? ` · Already mapped to: ${selectedCourseExistingSkills.join(', ')}`
+                  : ' · Not mapped to any skill yet'}
+              </p>
+            )}
+          </div>
 
           <label className="gfs-field-label">
-            3. Controlled Pathway Competency *
+            2. Controlled Pathway Skill *
             <select
               required
               value={selectedCompetencyKey}
               onChange={(e) => setSelectedCompetencyKey(e.target.value)}
-              className="mt-1 w-full px-3 py-2 text-xs font-normal"
+              className="mt-1 w-full px-3 py-2 text-sm font-normal"
             >
               {data.competencies.map((comp) => (
                 <option key={comp.key} value={comp.key}>
-                  {comp.key} — {comp.label} ({comp.pathways?.length ?? 0} pathway{(comp.pathways?.length ?? 0) === 1 ? '' : 's'})
+                  {comp.label} ({comp.pathways?.length ?? 0} pathway{(comp.pathways?.length ?? 0) === 1 ? '' : 's'})
                 </option>
               ))}
             </select>
           </label>
 
           {selectedActiveComp && (
-            <div className="border-2 border-[#d6c2a5] bg-[#f8efe0] p-3 text-xs">
-              <p className="font-bold text-[#322118]">{selectedActiveComp.label} ({selectedActiveComp.category})</p>
-              {selectedActiveComp.description && <p className="mt-0.5 text-[#543b2e]">{selectedActiveComp.description}</p>}
-              <p className="mt-2 font-semibold text-[#4e6448]">
-                {selectedActiveComp.pathways?.length
-                  ? `Used by ${selectedActiveComp.pathways.length} published pathway(s): ${selectedActiveComp.pathways.map((p) => p.title).join(', ')}`
-                  : 'No published pathways currently require this competency yet.'}
-              </p>
-            </div>
+            <p className="border-l-[3px] border-l-[#5d7357] bg-[#f8efe0] px-3 py-2 text-xs text-[#4a3226]">
+              <strong>{selectedActiveComp.label}</strong>
+              {selectedActiveComp.pathways?.length
+                ? ` — used by ${selectedActiveComp.pathways.length} pathway(s): ${selectedActiveComp.pathways.slice(0, 3).map((p) => p.title).join(', ')}${selectedActiveComp.pathways.length > 3 ? ` +${selectedActiveComp.pathways.length - 3} more` : ''}`
+                : ' — no published pathways currently require this skill yet.'}
+            </p>
           )}
 
           <div className="flex justify-end gap-2 border-t-2 border-[#d6c2a5] pt-4">
@@ -1080,12 +1164,13 @@ export default function CoordinatorGucFuturesPage() {
       </StaffSlideOver>
 
       {/* ===================================================================
-          SLIDE-OVER 2: MAP ACADEMIC MILESTONE (Req 201)
+          MODAL 2: MAP ACADEMIC MILESTONE (Req 201)
          =================================================================== */}
       <StaffSlideOver
         open={drawer === 'milestone'}
+        mode="modal"
         title="Map Academic Milestone"
-        subtitle="Connect approved institutional milestones to controlled GUC Futures pathway competencies."
+        subtitle="Connect approved institutional milestones to controlled GUC Futures pathway skills."
         onClose={() => setDrawer(null)}
       >
         <form onSubmit={submitMilestoneMapping} className="space-y-4">
@@ -1131,7 +1216,7 @@ export default function CoordinatorGucFuturesPage() {
           </label>
 
           <label className="gfs-field-label">
-            4. Controlled Pathway Competency *
+            4. Controlled Pathway Skill *
             <select
               required
               value={milestoneForm.competencyKey}
@@ -1140,21 +1225,19 @@ export default function CoordinatorGucFuturesPage() {
             >
               {data.competencies.map((comp) => (
                 <option key={comp.key} value={comp.key}>
-                  {comp.key} — {comp.label} ({comp.pathways?.length ?? 0} pathway{(comp.pathways?.length ?? 0) === 1 ? '' : 's'})
+                  {comp.label} ({comp.pathways?.length ?? 0} pathway{(comp.pathways?.length ?? 0) === 1 ? '' : 's'})
                 </option>
               ))}
             </select>
           </label>
 
           {selectedMilestoneComp && (
-            <div className="border-2 border-[#d6c2a5] bg-[#f8efe0] p-3 text-xs">
-              <p className="font-bold text-[#322118]">{selectedMilestoneComp.label}</p>
-              <p className="mt-1 font-semibold text-[#4e6448]">
-                {selectedMilestoneComp.pathways?.length
-                  ? `Used by: ${selectedMilestoneComp.pathways.map((p) => p.title).join(', ')}`
-                  : 'No published pathways currently require this competency yet.'}
-              </p>
-            </div>
+            <p className="border-l-[3px] border-l-[#c96436] bg-[#f8efe0] px-3 py-2 text-xs text-[#4a3226]">
+              <strong>{selectedMilestoneComp.label}</strong>
+              {selectedMilestoneComp.pathways?.length
+                ? ` — used by: ${selectedMilestoneComp.pathways.slice(0, 3).map((p) => p.title).join(', ')}${selectedMilestoneComp.pathways.length > 3 ? ` +${selectedMilestoneComp.pathways.length - 3} more` : ''}`
+                : ' — no published pathways currently require this skill yet.'}
+            </p>
           )}
 
           <div className="flex justify-end gap-2 border-t-2 border-[#d6c2a5] pt-4">

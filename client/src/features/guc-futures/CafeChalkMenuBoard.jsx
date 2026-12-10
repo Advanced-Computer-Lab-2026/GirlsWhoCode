@@ -44,7 +44,7 @@ export function CafeChalkMenuBoard({
     ['Pathways & Simulator', pathways.length, '/student/guc-futures/pathways'],
     ['Opportunities for You', eligibleCount, '/student/guc-futures/opportunities'],
     ['SCAD Internship Guide', null, '/student/guc-futures/scad'],
-    ['Postgrad, Research & Exchange', null, '/student/guc-futures/postgrad'],
+    ['Compare Postgrad, Thesis & Exchange', null, '/student/guc-futures/postgrad'],
   ];
 
   const studioItems = [

@@ -153,7 +153,7 @@ export const createFutureOpportunitySchema = z.object({
 export const updateFutureOpportunitySchema = z.object({
   params: z.object({ resourceId: objectId }).strict(),
   query: emptyQuery,
-  body: opportunityFields.partial().extend({ reverify: z.boolean().optional() }).superRefine((body, ctx) => {
+  body: opportunityFields.partial().extend({ reverify: z.boolean().optional() }).strict().superRefine((body, ctx) => {
     if (Object.keys(body).length === 0) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Submit at least one opportunity field to update.' });
     }
@@ -171,7 +171,7 @@ const personalEvidenceBody = z.object({
   type: z.enum(['PROJECT', 'CERTIFICATION', 'EXTERNAL_EXPERIENCE']),
   title: z.string().trim().min(3).max(160),
   completedOn: z.coerce.date().nullable().optional(),
-  sourceUrl: z.url().nullable().optional(),
+  sourceUrl: httpUrl.nullable().optional(),
   competencyKeys: z.array(z.string().trim().min(1).max(80)).max(25).default([]),
 }).strict();
 

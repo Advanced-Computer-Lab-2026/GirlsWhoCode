@@ -413,7 +413,7 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
 
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-[#322118]">Postgrad, Research &amp; Exchange</h1>
+            <h1 className="text-[#322118]">Compare Postgrad, Thesis &amp; Exchange</h1>
             <p className="mt-1 max-w-3xl text-sm font-semibold text-[#543b2e]">
               Select up to 3 routes below to compare funding, deadlines, entry expectations, evidence you already hold, and what’s left to prepare.
             </p>

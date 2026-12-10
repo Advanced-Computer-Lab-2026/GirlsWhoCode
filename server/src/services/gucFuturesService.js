@@ -141,14 +141,21 @@ export async function setPathwayAdvisorSharing({ studentId, pathwayId, sharedWit
   const setFields = { 'pathwaySharing.$.sharedWithAdvisor': sharedWithAdvisor };
   if (preparationGoal !== undefined) setFields['pathwaySharing.$.preparationGoal'] = preparationGoal;
 
+  const updateExisting = { $set: setFields };
+  if (sharedWithAdvisor) updateExisting.$addToSet = { savedPathwayIds: pathwayId };
+
   const updated = await StudentFutureProfile.updateMany(
     { studentId, 'pathwaySharing.pathwayId': pathwayId },
-    { $set: setFields },
+    updateExisting,
   );
   if (!updated?.matchedCount) {
+    const pushUpdate = {
+      $push: { pathwaySharing: { pathwayId, sharedWithAdvisor, preparationGoal: preparationGoal ?? '' } },
+    };
+    if (sharedWithAdvisor) pushUpdate.$addToSet = { savedPathwayIds: pathwayId };
     await StudentFutureProfile.findOneAndUpdate(
       { studentId },
-      { $push: { pathwaySharing: { pathwayId, sharedWithAdvisor, preparationGoal: preparationGoal ?? '' } } },
+      pushUpdate,
       { upsert: true, setDefaultsOnInsert: true },
     );
   }
@@ -161,11 +168,13 @@ export async function updateStudentFuturePreferences(studentId, preferences) {
 }
 
 export async function setSavedFuturePathway({ studentId, pathwayId, saved }) {
-  const pathway = await FuturePathway.findOne({ _id: pathwayId, status: 'PUBLISHED' }).select('_id').lean();
-  if (!pathway) {
-    const error = new Error('The selected pathway is not available.');
-    error.code = 'FUTURE_PATHWAY_NOT_FOUND';
-    throw error;
+  if (saved) {
+    const pathway = await FuturePathway.findOne({ _id: pathwayId, status: 'PUBLISHED' }).select('_id').lean();
+    if (!pathway) {
+      const error = new Error('The selected pathway is not available.');
+      error.code = 'FUTURE_PATHWAY_NOT_FOUND';
+      throw error;
+    }
   }
 
   const update = saved
@@ -175,7 +184,7 @@ export async function setSavedFuturePathway({ studentId, pathwayId, saved }) {
   await StudentFutureProfile.findOneAndUpdate(
     { studentId },
     update,
-    { new: true, upsert: true, setDefaultsOnInsert: true },
+    { new: true, upsert: saved, setDefaultsOnInsert: true },
   );
   return getStudentFutureProfile(studentId);
 }
@@ -343,10 +352,11 @@ export function assessWilCompatibility(opportunity, timetableSummary, preference
     notes.push(`Fits within your declared sustainable capacity (${weeklyHours} / ${capacity} hrs/week).`);
   }
 
+  const hasOverloadOrConflict = warnings.some((item) => /conflict|exceeding|exceed 45/i.test(item));
   let status = 'COMPATIBLE';
   if (!timetableSummary?.hasSchedule) {
-    status = warnings.length > 1 ? 'OVERLOAD_OR_CONFLICT' : 'SCHEDULE_MISSING';
-  } else if (warnings.some((item) => /conflict|exceeding|exceed 45/i.test(item))) {
+    status = hasOverloadOrConflict ? 'OVERLOAD_OR_CONFLICT' : 'SCHEDULE_MISSING';
+  } else if (hasOverloadOrConflict) {
     status = 'OVERLOAD_OR_CONFLICT';
   } else if (warnings.length) {
     status = 'CAUTION';
@@ -675,7 +685,7 @@ export async function simulateStudentPathways(studentId, pathwayIds) {
   });
 }
 
-export function buildPostgraduateRouteComparison({ opportunities, pathways, academicEvidence, student }) {
+export function buildPostgraduateRouteComparison({ opportunities, pathways, academicEvidence, student, preferences = {} }) {
   const evidenceByKey = new Map(academicEvidence.map((item) => [item.competencyKey, item.sources]));
   const pathwayById = new Map(pathways.map((p) => [p.id, p]));
 
@@ -721,7 +731,7 @@ export function buildPostgraduateRouteComparison({ opportunities, pathways, acad
         entryExpectations: expectations,
         academicEvidenceHeld: evidenceHeld,
         remainingPreparation,
-        eligibility: eligibilityFor(opp, student ?? {}, {}, new Set(evidenceByKey.keys())),
+        eligibility: eligibilityFor(opp, student ?? {}, preferences, new Set(evidenceByKey.keys())),
       };
     });
 
@@ -732,14 +742,14 @@ export function buildPostgraduateRouteComparison({ opportunities, pathways, acad
 }
 
 export async function listPostgraduateRoutes(studentId) {
-  const student = await Student.findById(studentId).select('currentSemester gpa studentType major').lean();
+  const student = await Student.findById(studentId).select('currentSemester gpa studentType major faculty').lean();
   if (!student) {
     const error = new Error('An active student profile is required.');
     error.code = 'STUDENT_NOT_FOUND';
     throw error;
   }
   const now = new Date();
-  const [opportunities, pathways, academicEvidence] = await Promise.all([
+  const [opportunities, pathways, academicEvidence, profile] = await Promise.all([
     FutureOpportunity.find({
       status: 'PUBLISHED',
       type: { $in: POSTGRAD_TYPES },
@@ -747,8 +757,15 @@ export async function listPostgraduateRoutes(studentId) {
     }).sort({ applicationDeadline: 1, title: 1 }).lean(),
     listPublishedFuturePathways(),
     getAcademicEvidenceMap(studentId),
+    StudentFutureProfile.findOne({ studentId }).select('preferences').lean(),
   ]);
-  return buildPostgraduateRouteComparison({ opportunities, pathways, academicEvidence, student });
+  return buildPostgraduateRouteComparison({
+    opportunities,
+    pathways,
+    academicEvidence,
+    student,
+    preferences: profile?.preferences ?? {},
+  });
 }
 
 export async function updateStudentOpportunityTracker({ studentId, opportunityId, status }) {
@@ -1064,6 +1081,11 @@ export async function updateFutureOpportunity({ resourceId, input, userId }) {
   const transitioningToPublished = existing.status !== 'PUBLISHED' && fields.status === 'PUBLISHED';
   if (reverify || transitioningToPublished) {
     const now = new Date();
+    if (effectiveExpiry && new Date(effectiveExpiry) <= now) {
+      const error = new Error('Cannot publish or re-verify an expired opportunity. Provide a future expiry date first.');
+      error.code = 'FUTURE_OPPORTUNITY_EXPIRED';
+      throw error;
+    }
     update.lastVerifiedAt = now;
     update.lastVerifiedByUserId = userId;
     if (transitioningToPublished) update.publishedAt = existing.publishedAt ?? now;
@@ -1268,6 +1290,11 @@ export async function updateFutureResourceStatus({ kind, resourceId, status, use
   const update = { status };
   const now = new Date();
   if (status === 'PUBLISHED') {
+    if (!isPathway && existing.expiresAt && new Date(existing.expiresAt) <= now) {
+      const error = new Error('This opportunity has expired. Extend its expiry date before publishing.');
+      error.code = 'FUTURE_OPPORTUNITY_EXPIRED';
+      throw error;
+    }
     update.publishedAt = existing.publishedAt ?? now;
     if (!isPathway) {
       update.lastVerifiedAt = now;
@@ -1691,7 +1718,7 @@ export async function importAdminScadOpportunities({ items, status = 'PUBLISHED'
   const competencies = await FutureCompetency.find({ retiredAt: null }).select('key').lean();
   const activeKeys = new Set(competencies.map((c) => c.key));
   const now = new Date();
-  let defaultPathwayIds = pathwayIds;
+  let defaultPathwayIds = pathwayIds.length ? await requireValidPathwayIds(pathwayIds) : [];
   if (!defaultPathwayIds.length) {
     const careerLaunch = await FuturePathway.findOne({ title: 'GUC Career Launch' }).select('_id').lean();
     if (careerLaunch) defaultPathwayIds = [careerLaunch._id];

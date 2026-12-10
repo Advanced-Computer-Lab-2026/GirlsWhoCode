@@ -84,13 +84,13 @@ function interrupt(session, now, state, extra = {}) {
 }
 
 export function newSession({ studentId, plannedMinutes, now, courseOfferingId = null, courseCode = null,
-    termId = null, goalId = null, startRequestId, sharedSessionId = null }) {
+    termId = null, goalId = null, startRequestId, sharedSessionId = null, planItemId = null }) {
     if (!Number.isInteger(plannedMinutes) || plannedMinutes < LIMITS.MIN_PLANNED_MINUTES
         || plannedMinutes > LIMITS.MAX_PLANNED_MINUTES) {
         fail('INVALID_DURATION', `Planned focus time must be ${LIMITS.MIN_PLANNED_MINUTES}-${LIMITS.MAX_PLANNED_MINUTES} minutes.`, 400);
     }
     return {
-        studentId, courseOfferingId, courseCode, termId, goalId, startRequestId, sharedSessionId, plannedMinutes,
+        studentId, courseOfferingId, courseCode, termId, goalId, startRequestId, sharedSessionId, planItemId, plannedMinutes,
         state: 'ACTIVE', startedAt: new Date(now), focusStartedAt: new Date(now), interruptedAt: null,
         accumulatedFocusMs: 0, pausedMs: 0, breakMs: 0, breakPlannedMinutes: null, interruptionCount: 0,
         endedAt: null, creditedFocusMinutes: 0, rewardEligible: false, endReason: null, version: 0,
@@ -145,6 +145,7 @@ export function present(session, now) {
         courseOfferingId: session.courseOfferingId ? String(session.courseOfferingId) : null,
         courseCode: session.courseCode ?? null, goalId: session.goalId ? String(session.goalId) : null,
         sharedSessionId: session.sharedSessionId ?? null,
+        planItemId: session.planItemId ? String(session.planItemId) : null,
         startedAt: session.startedAt, endedAt: session.endedAt, focusStartedAt: session.focusStartedAt,
         interruptedAt: session.interruptedAt, breakPlannedMinutes: session.breakPlannedMinutes,
         focusMs: focusMs(session, now), pausedMs: session.pausedMs, breakMs: session.breakMs,

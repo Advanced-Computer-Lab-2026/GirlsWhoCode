@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Calendar, Check, CheckCircle2, Compass, ExternalLink, GraduationCap, LoaderCircle, Plus, Scale, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, Calendar, Check, CheckCircle2, Compass, ExternalLink, LoaderCircle, Plus, Scale, Sparkles, X } from 'lucide-react';
 import api from '../../lib/api.js';
 import { evidenceSourceBadge } from './evidenceBadges.js';
 
@@ -409,17 +409,11 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
           >
             ← Café menu
           </button>
-          <span className="gf-readable-font border-2 border-[#8b5e43]/55 border-l-[5px] border-l-[#c96436] bg-[#fffdf7]/95 px-3 py-1.5 text-xs font-medium text-[#4a3226] shadow-[2px_2px_0_rgba(109,68,50,0.12)]">
-            {data?.disclaimer || 'Comparison of stated expectations and recorded preparation only — never predicts admission.'}
-          </span>
         </div>
 
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="gf-pixel-label inline-flex items-center gap-1.5 border border-[#55704e]/50 bg-[#e6efe3] px-2.5 py-0.5 text-xs font-bold text-[#3a5235]">
-              <GraduationCap size={15} /> Side-by-side comparison
-            </p>
-            <h1 className="mt-1 text-[#322118]">Postgraduate route comparison</h1>
+            <h1 className="text-[#322118]">Postgrad, Research &amp; Exchange</h1>
             <p className="mt-1 max-w-3xl text-sm font-semibold text-[#543b2e]">
               Select up to 3 routes below to compare funding, deadlines, entry expectations, evidence you already hold, and what’s left to prepare.
             </p>
@@ -741,6 +735,10 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                 )}
               </div>
             </section>
+
+            <p className="gf-readable-font text-xs text-[#6d5446]">
+              {data?.disclaimer || 'Comparison of stated expectations and recorded preparation only — never predicts admission.'}
+            </p>
           </>
         )}
       </div>

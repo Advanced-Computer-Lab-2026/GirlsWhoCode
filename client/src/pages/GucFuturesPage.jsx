@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowUpFromLine, Bookmark, Briefcase, Check, ChevronLeft, ChevronRight, Coffee, ExternalLink, FlaskConical, Globe2, GraduationCap, Landmark, LoaderCircle, Pencil, Scale, Search, ShieldCheck, Wrench } from 'lucide-react';
+import { AlertTriangle, ArrowUpFromLine, Bookmark, Briefcase, Check, ChevronLeft, ChevronRight, Coffee, Copy, ExternalLink, FlaskConical, Globe2, GraduationCap, Landmark, LoaderCircle, Mail, Pencil, Scale, Search, ShieldCheck, Wrench } from 'lucide-react';
 import api from '../lib/api.js';
 import { useAuth } from '../context/useAuth.js';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -686,6 +686,226 @@ function friendlyLabel(raw) {
     .replace(/\bPhd\b/g, 'PhD');
 }
 
+function capitalizeFirst(text) {
+  if (!text) return '';
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function parseRequirementsCard(raw) {
+  const text = (raw ?? '').trim();
+  if (!text) return { bullets: [], fee: '' };
+
+  let mainPart = text;
+  let fee = '';
+  const priceMatch = text.match(/(?:^|\.\s+)(?:Price|Fee|Cost):\s*(.+)$/i);
+  if (priceMatch) {
+    fee = priceMatch[1].trim().replace(/\.$/, '');
+    mainPart = text.slice(0, priceMatch.index).trim().replace(/\.$/, '');
+  }
+
+  const rawParts = mainPart.includes(';')
+    ? mainPart.split(';').map((s) => s.trim()).filter(Boolean)
+    : [mainPart];
+
+  const bullets = rawParts.map((part) => capitalizeFirst(part.replace(/\.$/, '')));
+  return { bullets, fee };
+}
+
+function parseHowToApplyCard(raw) {
+  const text = (raw ?? '').trim();
+  if (!text) return { email: '', subject: '', attachment: '', url: '', steps: [], note: '' };
+
+  let body = text;
+  let note = '';
+  const noteMatch = body.match(/(?:^|\.\s+)Note:\s*(.+)$/i);
+  if (noteMatch) {
+    note = noteMatch[1].trim();
+    if (/confirm 4-week extension for MET\/IET SCAD credit/i.test(note)) {
+      note = 'Ask the company to confirm a 4-week extension if you want this to count toward MET/IET SCAD credit.';
+    } else if (/does not count as a(?: valid)? SCAD internship|workshops do not count/i.test(note)) {
+      note = 'Workshops do not count toward your SCAD internship requirement.';
+    }
+    body = body.slice(0, noteMatch.index).trim();
+  }
+
+  const emailMatch = body.match(/([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/);
+  const email = emailMatch ? emailMatch[1] : '';
+
+  const subjectMatch = body.match(/Subject:\s*["“]([^"”]+)["”]/i);
+  const subject = subjectMatch ? subjectMatch[1].trim() : '';
+
+  let attachment = '';
+  if (email) {
+    if (/portfolio\s*(&|and)\s*CV/i.test(body)) attachment = 'your portfolio & CV';
+    else if (/\bCV\b/i.test(body)) attachment = 'your CV';
+  }
+
+  const urlMatch = body.match(/(https?:\/\/[^\s)]+)/i);
+  const url = urlMatch ? urlMatch[1].replace(/[.,;]+$/, '') : '';
+
+  // Clean remaining prose into readable step(s) when not purely an email instruction
+  let steps = [];
+  if (!email) {
+    let cleaned = body
+      .replace(/\s*\(https?:\/\/[^\s)]+\)/gi, '')
+      .replace(/\s+at\s+https?:\/\/[^\s)]+/gi, '')
+      .trim();
+    if (cleaned) {
+      // Split multi-step workshop instructions cleanly into numbered steps
+      const splitSteps = cleaned
+        .split(/\.\s+(?=[A-Z])|,\s+then\s+|,\s+and\s+(?=(?:submit|hand in|complete|pay))/i)
+        .map((s) => capitalizeFirst(s.trim().replace(/\.$/, '')))
+        .filter(Boolean);
+      steps = splitSteps;
+    }
+  }
+
+  return { email, subject, attachment, url, steps, note };
+}
+
+function RequirementsFeesCard({ text }) {
+  const { bullets, fee } = parseRequirementsCard(text);
+  return (
+    <section className="border-2 border-[#d6c2a5] border-t-[4px] border-t-[#4e7a74] bg-[#fffdf7] px-3.5 py-3">
+      <h3 className="text-sm font-bold uppercase tracking-wider text-[#3b605b]">
+        Requirements &amp; fees
+      </h3>
+      <div className="gf-readable-font mt-2 space-y-2 text-sm leading-5 text-[#3d281e]">
+        {bullets.length > 1 ? (
+          <ul className="list-disc space-y-1 pl-4 marker:text-[#4e7a74]">
+            {bullets.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>{bullets[0]}</p>
+        )}
+        {fee && (
+          <div className="border-l-[3px] border-l-[#4e7a74] bg-[#e7f1ef]/75 px-2.5 py-1.5 text-xs leading-5 text-[#23413d]">
+            <span className="font-bold uppercase tracking-wide text-[#3b605b]">Fee: </span>
+            {fee}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function HowToApplyCard({ text }) {
+  const [copiedKey, setCopiedKey] = useState('');
+  const { email, subject, attachment, url, steps, note } = parseHowToApplyCard(text);
+
+  async function copyText(key, value) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey((current) => (current === key ? '' : current)), 1600);
+    } catch {
+      setCopiedKey('');
+    }
+  }
+
+  const mailtoHref = email
+    ? `mailto:${email}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`
+    : '';
+  const isGoogleForm = /forms\.gle|docs\.google\.com\/forms/i.test(url);
+
+  return (
+    <section className="border-2 border-[#d6c2a5] border-t-[4px] border-t-[#c96436] bg-[#fffdf7] px-3.5 py-3">
+      <h3 className="text-sm font-bold uppercase tracking-wider text-[#b5552b]">
+        How to apply
+      </h3>
+
+      <div className="gf-readable-font mt-2 space-y-2 text-sm leading-5 text-[#3d281e]">
+        {/* Online application link (when a form/portal URL is provided alongside or alone) */}
+        {url && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border border-[#d6c2a5] bg-[#fdf6ea] px-2.5 py-1.5">
+            <span className="text-xs font-semibold text-[#543b2e]">
+              {email ? 'Option 1 — Apply online' : isGoogleForm ? 'Online application form' : 'Apply online'}
+            </span>
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#b5552b] underline decoration-[#c96436]/60 underline-offset-2 hover:text-[#8f3f1b]"
+            >
+              {isGoogleForm ? 'Open form' : 'Open application page'} <ExternalLink size={12} />
+            </a>
+          </div>
+        )}
+
+        {/* Email application breakdown */}
+        {email && (
+          <div className="space-y-1.5 border border-[#e3d2b8] bg-[#fffaf0] p-2.5 text-xs">
+            {url && (
+              <p className="font-bold text-[#7c513b]">Option 2 — Apply by email</p>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <div className="min-w-0">
+                <span className="font-semibold text-[#6d5446]">Send {attachment ? `${attachment} ` : ''}to: </span>
+                <a
+                  href={mailtoHref}
+                  className="inline-flex items-center gap-1 break-all font-bold text-[#322118] underline decoration-[#c96436]/60 underline-offset-2 hover:text-[#b5552b]"
+                >
+                  <Mail size={12} className="shrink-0 text-[#c96436]" />
+                  {email}
+                </a>
+              </div>
+              <button
+                type="button"
+                onClick={() => copyText('email', email)}
+                className="inline-flex shrink-0 items-center gap-1 border border-[#c9b496] bg-[#fffdf7] px-2 py-0.5 text-[11px] font-bold text-[#5b3d2e] transition hover:border-[#c96436] hover:bg-[#faeae2]"
+              >
+                {copiedKey === 'email' ? <Check size={11} /> : <Copy size={11} />}
+                {copiedKey === 'email' ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+
+            {subject && (
+              <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-dashed border-[#e3d2b8] pt-1.5">
+                <div className="min-w-0">
+                  <span className="font-semibold text-[#6d5446]">Email subject: </span>
+                  <span className="font-semibold text-[#322118]">{subject}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => copyText('subject', subject)}
+                  className="inline-flex shrink-0 items-center gap-1 border border-[#c9b496] bg-[#fffdf7] px-2 py-0.5 text-[11px] font-bold text-[#5b3d2e] transition hover:border-[#c96436] hover:bg-[#faeae2]"
+                >
+                  {copiedKey === 'subject' ? <Check size={11} /> : <Copy size={11} />}
+                  {copiedKey === 'subject' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Regular / multi-step portal instructions */}
+        {steps.length > 1 ? (
+          <ol className="list-decimal space-y-1 pl-4 text-sm leading-5 marker:font-bold marker:text-[#c96436]">
+            {steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        ) : steps.length === 1 ? (
+          <p>{steps[0]}.</p>
+        ) : null}
+
+        {/* Separated important note (e.g. SCAD duration or workshop notice) */}
+        {note && (
+          <div className="flex items-start gap-1.5 border-l-[3px] border-l-[#c48d32] bg-[#fdf3d9] px-2.5 py-1.5 text-xs leading-5 text-[#5e3d0b]">
+            <AlertTriangle size={13} className="mt-0.5 shrink-0 text-[#b57a1e]" />
+            <span>
+              <strong className="font-bold">Important: </strong>
+              {note}
+            </span>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function OpportunityDetail({ opportunity, trackingId, onTrack, onOpenScadGuide, onClose }) {
   const [detailTab, setDetailTab] = useState('OVERVIEW');
   const state = opportunity.eligibility?.state;
@@ -847,20 +1067,10 @@ function OpportunityDetail({ opportunity, trackingId, onTrack, onOpenScadGuide, 
               {(opportunity.entryExpectations || opportunity.applicationInstructions) && (
                 <div className="grid gap-3 md:grid-cols-2">
                   {opportunity.entryExpectations && (
-                    <section className="border-2 border-[#d6c2a5] border-t-[4px] border-t-[#4e7a74] bg-[#fffdf7] px-3.5 py-3">
-                      <h3 className="text-sm font-bold uppercase tracking-wider text-[#3b605b]">
-                        Requirements &amp; fees
-                      </h3>
-                      <p className="gf-readable-font mt-1.5 text-sm leading-5 text-[#3d281e]">{opportunity.entryExpectations}</p>
-                    </section>
+                    <RequirementsFeesCard text={opportunity.entryExpectations} />
                   )}
                   {opportunity.applicationInstructions && (
-                    <section className="border-2 border-[#d6c2a5] border-t-[4px] border-t-[#c96436] bg-[#fffdf7] px-3.5 py-3">
-                      <h3 className="text-sm font-bold uppercase tracking-wider text-[#b5552b]">
-                        How to apply
-                      </h3>
-                      <p className="gf-readable-font mt-1.5 text-sm leading-5 text-[#3d281e]">{opportunity.applicationInstructions}</p>
-                    </section>
+                    <HowToApplyCard text={opportunity.applicationInstructions} />
                   )}
                 </div>
               )}

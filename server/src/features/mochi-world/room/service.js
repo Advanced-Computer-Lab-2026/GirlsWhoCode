@@ -24,7 +24,7 @@ export function createRoomService({
         version: room.version,
         points: totalPoints,
         furniture: catalogue.furniture.map(item => ({
-            id: item.id, name: item.name, footprint: item.footprint, layer: item.layer,
+            id: item.id, name: item.name, footprint: item.footprint, layer: item.layer, interaction: item.interaction ?? null,
             owned: isUnlocked(item, totalPoints), pointsRequired: item.unlock.type === 'POINTS' ? item.unlock.points : 0,
             placed: room.items.some(p => p.itemId === item.id),
         })),
@@ -81,6 +81,33 @@ export function createRoomService({
                 }
                 items[index] = { ...items[index], x, y, rotation: rotation ?? items[index].rotation };
                 return items;
+            });
+        },
+        // Build mode: replace the whole layout in one compare-and-set write.
+        // Existing placements keep their placementId. New items must be owned;
+        // an item whose unlock was later revoked may stay exactly where it is or
+        // be stored, but never moved, rotated or re-added. The full layout is
+        // then validated (walls, door, overlap, duplicates, capacity).
+        saveLayout(identity, { expectedVersion, items: proposed }) {
+            return change(identity, expectedVersion, (items, total) => {
+                const current = new Map(items.map(p => [p.placementId, p]));
+                const seen = new Set();
+                return proposed.map(entry => {
+                    const item = furnitureById.get(entry.itemId);
+                    if (!item) problem(404, 'MOCHI_WORLD_NOT_FOUND', 'That furniture does not exist.');
+                    const rotation = entry.rotation ?? 0;
+                    if (entry.placementId) {
+                        const existing = current.get(entry.placementId);
+                        if (!existing || existing.itemId !== entry.itemId) problem(404, 'MOCHI_WORLD_NOT_FOUND', 'That item is not in your room.');
+                        if (seen.has(entry.placementId)) problem(409, 'MOCHI_WORLD_ITEM_ALREADY_PLACED', `${item.name} is already in your room.`);
+                        seen.add(entry.placementId);
+                        const unchanged = existing.x === entry.x && existing.y === entry.y && (existing.rotation ?? 0) === rotation;
+                        if (!unchanged && !isUnlocked(item, total)) problem(403, 'MOCHI_WORLD_ITEM_LOCKED', 'You no longer own that item.');
+                        return { ...existing, x: entry.x, y: entry.y, rotation };
+                    }
+                    if (!isUnlocked(item, total)) problem(403, 'MOCHI_WORLD_ITEM_LOCKED', `You have not unlocked ${item.name} yet.`);
+                    return { placementId: randomBytes(8).toString('hex'), itemId: entry.itemId, x: entry.x, y: entry.y, rotation };
+                });
             });
         },
         remove(identity, placementId, { expectedVersion }) {

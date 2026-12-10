@@ -1610,9 +1610,9 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
 }
 
 const SHELF_TIER_LAYOUTS = [
-  { key: 'top', top: '13.5%', height: '24.2%', paddingX: '16.5%' },
-  { key: 'middle', top: '42.2%', height: '24.0%', paddingX: '10%' },
-  { key: 'bottom', top: '70.4%', height: '23.8%', paddingX: '16%' },
+  { key: 'top', top: '13.5%', height: '24.2%', paddingX: '15.2%' },
+  { key: 'middle', top: '42.2%', height: '24.0%', paddingX: '8.5%' },
+  { key: 'bottom', top: '70.4%', height: '23.8%', paddingX: '15.0%' },
 ];
 
 function ShelfEvidenceCard({ item, busy, isJustPlaced, onOpenEdit, onRetire }) {
@@ -1622,56 +1622,56 @@ function ShelfEvidenceCard({ item, busy, isJustPlaced, onOpenEdit, onRetire }) {
 
   return (
     <article
-      className={`group flex w-[31%] min-w-[165px] max-w-[255px] flex-col justify-between border-2 border-[#4a2e1d] border-b-[4px] border-b-[#362013] bg-[#fffaf0]/96 px-3 py-2 text-left shadow-[0_6px_10px_rgba(18,8,3,0.48),0_2px_0_rgba(32,16,8,0.55)] transition-transform duration-150 hover:-translate-y-1 ${
+      className={`group flex min-h-[82%] max-h-[94%] w-[32.5%] min-w-[205px] max-w-[335px] flex-col justify-between border-2 border-[#4a2e1d] border-b-[4px] border-b-[#362013] bg-[#fffaf0]/97 px-4 py-2.5 text-left shadow-[0_6px_12px_rgba(18,8,3,0.48),0_2px_0_rgba(32,16,8,0.55)] transition-transform duration-150 hover:-translate-y-1 lg:px-4 lg:py-3 ${
         isJustPlaced ? 'gf-card-just-placed ring-2 ring-[#f2ca7e]' : ''
       }`}
     >
       <div className="min-w-0">
-        <div className="flex items-center justify-between gap-1.5">
-          <span className="truncate text-[10px] font-bold uppercase tracking-wider text-[#4e6448]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-xs font-bold uppercase tracking-wider text-[#4e6448] lg:text-[13px]">
             {shortType}
           </span>
           {item.completedOn && (
-            <span className="shrink-0 text-[10px] font-semibold text-[#7c513b]">
+            <span className="shrink-0 text-xs font-semibold text-[#7c513b] lg:text-[13px]">
               {new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric' }).format(new Date(item.completedOn))}
             </span>
           )}
         </div>
-        <h3 className="mt-0.5 line-clamp-2 text-[15px] font-bold leading-tight text-[#2c1c12] lg:text-base">
+        <h3 className="mt-1 line-clamp-2 text-lg font-bold leading-tight text-[#2c1c12] lg:text-[1.25rem]">
           {item.title}
         </h3>
         {visibleKeys.length > 0 && (
-          <div className="mt-1 flex flex-wrap gap-1">
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
             {visibleKeys.map((key) => (
               <span
                 key={key}
-                className="max-w-[115px] truncate border border-amber-700/40 bg-amber-50 px-1.5 py-0.2 text-[9px] font-bold text-amber-900"
+                className="max-w-[145px] truncate border border-amber-700/45 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900 lg:text-xs"
               >
                 {key}
               </span>
             ))}
             {extraKeys > 0 && (
-              <span className="border border-amber-700/30 bg-amber-50/80 px-1 text-[9px] font-bold text-amber-900">
+              <span className="border border-amber-700/35 bg-amber-50/85 px-1.5 py-0.5 text-[11px] font-bold text-amber-900 lg:text-xs">
                 +{extraKeys}
               </span>
             )}
           </div>
         )}
       </div>
-      <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-dashed border-[#8b5e43]/35 pt-1">
+      <div className="mt-2 flex items-center justify-between gap-2 border-t border-dashed border-[#8b5e43]/40 pt-1.5">
         <button
           type="button"
           disabled={busy}
           onClick={() => onOpenEdit(item)}
-          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#466141] transition hover:text-[#2c4228] hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#466141] transition hover:text-[#2c4228] hover:underline lg:text-sm"
         >
-          <Pencil size={11} /> Edit
+          <Pencil size={13} /> Edit
         </button>
         <button
           type="button"
           disabled={busy}
           onClick={() => onRetire(item.id)}
-          className="text-[11px] font-bold text-[#7c4832] transition hover:text-[#a8382c] hover:underline"
+          className="text-xs font-bold text-[#7c4832] transition hover:text-[#a8382c] hover:underline lg:text-sm"
         >
           Remove
         </button>

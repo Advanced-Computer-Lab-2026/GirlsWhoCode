@@ -45,14 +45,14 @@ const DRINK_FAMILIES = {
     variants: [hotChoc1, hotChoc2, hotChoc3, hotChoc4, hotChoc5, hotChoc6],
     aspect: 'aspect-[0.878]',
     shadow: 'left-[11%] right-[29%]',
-    overlay: 'left-[10%] right-[29%] top-[59%] bottom-[15%]',
+    overlay: 'left-[12%] right-[30%] top-[63%] bottom-[9%]',
     isIced: false,
   },
   hot_matcha: {
     variants: [hotMatcha1, hotMatcha2, hotMatcha3, hotMatcha4, hotMatcha5, hotMatcha6],
     aspect: 'aspect-[0.878]',
     shadow: 'left-[11%] right-[29%]',
-    overlay: 'left-[10%] right-[29%] top-[59%] bottom-[15%]',
+    overlay: 'left-[12%] right-[30%] top-[63%] bottom-[9%]',
     isIced: false,
   },
   iced_matcha: {
@@ -73,7 +73,7 @@ const DRINK_FAMILIES = {
     variants: [herbalTea1, herbalTea2, herbalTea3, herbalTea4, herbalTea5, herbalTea6],
     aspect: 'aspect-[0.878]',
     shadow: 'left-[11%] right-[29%]',
-    overlay: 'left-[12%] right-[29%] top-[59%] bottom-[15%]',
+    overlay: 'left-[12%] right-[30%] top-[63%] bottom-[9%]',
     isIced: false,
   },
 };

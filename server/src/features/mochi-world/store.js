@@ -79,6 +79,9 @@ export function createMongoStore() {
             closedBetween: (studentId, from, to) => FocusSession.find({
                 studentId: oid(studentId), endedAt: { $gte: from, $lt: to }, creditedFocusMinutes: { $gt: 0 },
             }).select('courseOfferingId courseCode goalId creditedFocusMinutes rewardEligible endedAt state').limit(2000).lean(),
+            completedPlanIds: (studentId, ids) => FocusSession.distinct('planItemId', {
+                studentId: oid(studentId), state: 'COMPLETED', planItemId: { $in: ids.map(oid) },
+            }),
             async lifetime(studentId) {
                 const [row] = await FocusSession.aggregate([
                     { $match: { studentId: oid(studentId), endedAt: { $ne: null } } },

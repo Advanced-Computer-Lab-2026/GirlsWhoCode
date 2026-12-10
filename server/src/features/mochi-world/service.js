@@ -1,4 +1,5 @@
 import { createAcademicContext } from './academicContext.js';
+import { markCompletedPlans } from './planCompletion.js';
 import { generateSuggestions, subtractIntervals } from './planner.js';
 import { focusCompletionMilestone } from './rewards.js';
 import { CLOSED_STATES, newSession, present, settle, transition, SessionPolicyError } from './sessionPolicy.js';
@@ -75,6 +76,12 @@ export function createMochiWorldService({
             problem(422, 'MOCHI_WORLD_COURSE_NOT_REGISTERED', 'Choose one of your registered courses for the current term.');
         }
         return { courseOfferingId: course.courseOfferingId, courseCode: course.code, termId: term.id };
+    }
+
+    async function withCompletion(studentId, items) {
+        const ids = items.filter(item => item.status === 'PLANNED').map(item => String(item._id));
+        if (!ids.length) return items;
+        return markCompletedPlans(items, await store.sessions.completedPlanIds(studentId, ids));
     }
 
     async function weekSessions(studentId, now) {
@@ -189,6 +196,9 @@ export function createMochiWorldService({
                 // Starting from the plan: the accepted item decides the goal and course.
                 const item = await store.plans.get(identity.studentId, input.planItemId);
                 if (!item || item.status !== 'PLANNED') notFound('The plan item');
+                if ((await withCompletion(identity.studentId, [item]))[0].status === 'COMPLETED') {
+                    problem(409, 'MOCHI_WORLD_PLAN_COMPLETED', 'This study block is already completed. Start a general focus session to study again.');
+                }
                 planItemId = String(item._id);
                 goalId = item.goalId ? String(item.goalId) : null;
                 courseOfferingId = item.courseOfferingId ? String(item.courseOfferingId) : null;
@@ -346,7 +356,7 @@ export function createMochiWorldService({
                     remainingMinutes: Math.max(0, goal.targetMinutes - minutes) };
             }).filter(d => d.remainingMinutes > 0 || d.period === 'DAILY');
             const result = generateSuggestions({ now, timetable, demands, preferences,
-                planned: planned.map(p => ({ ...p, goalId: p.goalId ? String(p.goalId) : null })) });
+                planned: (await withCompletion(identity.studentId, planned)).map(p => ({ ...p, goalId: p.goalId ? String(p.goalId) : null })) });
             return { ...result, timetable: { status: timetable.status, ...(timetable.reason ? { reason: timetable.reason } : {}) },
                 preferences, timeZone: TIME_ZONE,
                 disclaimer: 'Suggestions are a personal study plan. They do not change your official university schedule.' };
@@ -355,8 +365,8 @@ export function createMochiWorldService({
         async plan(identity) {
             const now = clock();
             const week = cairoWeekRange(now);
-            return (await store.plans.between(identity.studentId, week.startKey, week.endKey))
-                .filter(item => item.status === 'PLANNED').map(presentPlan);
+            return (await withCompletion(identity.studentId, await store.plans.between(identity.studentId, week.startKey, week.endKey)))
+                .filter(item => item.status !== 'DISMISSED').map(presentPlan);
         },
 
         // Accept a suggestion as-is or modified. The block must not overlap an

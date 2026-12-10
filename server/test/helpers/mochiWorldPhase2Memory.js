@@ -39,6 +39,16 @@ export function createPhase2MemoryStore(phase1Store) {
                 return [...milestones.values()].filter(m => String(m.studentId) === String(studentId) && !m.consumedAt)
                     .map(m => { m._id ??= newId(); return clone(m); }).slice(0, limit);
             },
+            async totalsBefore(studentId, milestone) {
+                await tick();
+                const key = m => [new Date(m.occurredAt).getTime(), String(m._id ?? '')];
+                const [t, id] = key(milestone);
+                const before = [...milestones.values()].filter(m => String(m.studentId) === String(studentId)).filter(m => {
+                    const [mt, mid] = key(m);
+                    return mt < t || (mt === t && mid < id);
+                });
+                return { focusMinutes: before.reduce((s, m) => s + Math.max(0, Math.floor(m.payload?.focusMinutes ?? 0)), 0), count: before.length };
+            },
             async markConsumed(studentId, id, at) {
                 await tick();
                 const row = [...milestones.values()].find(m => m._id === id && !m.consumedAt);

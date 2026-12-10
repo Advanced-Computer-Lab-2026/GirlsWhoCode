@@ -35,6 +35,6 @@ export function memoryStore() {
         },
         async countGenerationsSince(studentId, since) { return gens.filter(g => g.studentId === studentId && g.at >= since).length; },
         async logGeneration(doc) { const g = { ...doc, _id: gens.length, at: new Date() }; gens.push(g); return g; },
-        async setGenerationStatus(id, status) { gens[id].status = status; },
+        async setGenerationStatus(id, status, failureCode = null) { gens[id].status = status; gens[id].failureCode = failureCode; },
     };
 }

@@ -117,6 +117,10 @@ export function createMemoryStore() {
                 plans.push(row);
                 return clone(row);
             },
+            async get(studentId, id) {
+                await tick();
+                return clone(plans.find(p => same(p._id, id) && same(p.studentId, studentId)) ?? null);
+            },
             async remove(studentId, id) {
                 await tick();
                 const index = plans.findIndex(p => same(p._id, id) && same(p.studentId, studentId));

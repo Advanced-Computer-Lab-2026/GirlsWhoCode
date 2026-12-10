@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, CalendarDays, ChevronDown, Clock, Compass, FileText, Flag, FolderKanban, ListTodo, Plus, Search, Send, Sparkles, Users, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronDown, Clock, Compass, FileText, Flag, FolderKanban, ListTodo, Plus, Search, Send, Users, X } from 'lucide-react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { InviteStudent } from './InviteStudent.jsx';
@@ -10,7 +10,7 @@ import { ProjectApplications } from './ProjectApplications.jsx';
 import { ApplyForRole } from './ApplyForRole.jsx';
 import { Button } from '../../components/ui/button.jsx';
 import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
-import SearchableDropdown from '../../components/shared/SearchableDropdown.jsx';
+import { TeamUpOptionPicker } from './Inputs.jsx';
 import AdvisorDirectoryPagination from '../../components/advising/AdvisorDirectoryPagination.jsx';
 import { CategoryIcon, Confirm, Empty, Formation, LinkButton, MatchDetails, Panel, ProjectCard, ProjectStatus, State, Tags } from './shared.jsx';
 import VillageFacade from './VillageFacade.jsx';
@@ -27,7 +27,7 @@ function Recommendations({ recruitingCount }) {
     const result = useTeamUp(profile.data && canMatch ? '/recommendations/projects' : null, refresh);
     const next = fields.filter(field => !field.complete).slice(0, 2).map(field => field.label.toLowerCase());
     return <section className="teamup-recommendations" aria-labelledby="teamup-recommended">
-        <div className="teamup-section-head"><span className="village-eyebrow">The Gift Shop</span><h2 tabIndex={-1} id="teamup-recommended"><Sparkles size={19} aria-hidden="true" /> Picked for you</h2></div>
+        <div className="teamup-section-head"><span className="village-eyebrow">The Gift Shop</span><h2 tabIndex={-1} id="teamup-recommended">Picked for you</h2></div>
         <State result={profile.loading || profile.error ? profile : result} retry={() => setRefresh(refresh + 1)} label="Loading project recommendations" skeleton="recommended" />
         {!profile.loading && !profile.error && (!profile.data || !canMatch) && <div className="teamup-help-row teamup-recommend-empty"><img src={telescopeCat} alt="" />
             <div><h3>Your next adventure is waiting.</h3>
@@ -355,7 +355,7 @@ export function TeammatesPage({ projectId: suppliedId, embedded = false } = {}) 
             </div>
             {selectedRole && <div className="teamup-field">
                 <label htmlFor="teamup-vacant-role">Vacant role</label>
-                <SearchableDropdown id="teamup-vacant-role" value={selectedRole.id}
+                <TeamUpOptionPicker id="teamup-vacant-role" value={selectedRole.id}
                     options={available.map(item => ({ value: item.id, label: item.title }))}
                     onChange={setRole} placeholder="Choose a vacant role" allowEmpty={false} />
             </div>}

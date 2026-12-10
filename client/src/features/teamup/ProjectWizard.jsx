@@ -2,11 +2,11 @@ import { cloneElement, useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ClipboardCheck, ChevronDown, GraduationCap, Plus, Trash2, Users } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/ui/button.jsx';
-import { Select, SelectTrigger, SelectContent, SelectItem } from '../../components/ui/select.jsx';
+import { Select, SelectTrigger, SelectItem } from '../../components/ui/select.jsx';
 import AdminDatePicker from '../../components/shared/AdminDatePicker.jsx';
 import { showStepTransitionToast } from '../../components/shared/StepTransitionToast.jsx';
 import VillageFacade from './VillageFacade.jsx';
-import { CategoryPicker, ChipPicker, TimePicker } from './Inputs.jsx';
+import { CategoryPicker, ChipPicker, TimePicker, TeamUpSelectContent, RoleTitlePicker } from './Inputs.jsx';
 import { Confirm, Empty, LinkButton, State, Tags } from './shared.jsx';
 import {
     base, categoryLabels, discoverPath, errorMessage, formatDate, fromCairoInput, interestSuggestions,
@@ -118,11 +118,11 @@ function SemesterPicker({ value, onChange, semesters, disabled, required, ...tri
         <SelectTrigger {...triggerProps} aria-required={required || undefined} className="teamup-category-trigger">
             <span>{value ? `Semester ${value}` : 'Any semester'}</span>
         </SelectTrigger>
-        <SelectContent className="acl-academic-term-dropdown teamup-academic-popup" side="bottom" align="start" alignItemWithTrigger={false}
+        <TeamUpSelectContent
             collisionAvoidance={{ side: 'none', align: 'shift', fallbackAxisSide: 'none' }}>
             <SelectItem value="any">Any semester</SelectItem>
             {options.map(semester => <SelectItem key={semester} value={String(semester)}>Semester {semester}</SelectItem>)}
-        </SelectContent>
+        </TeamUpSelectContent>
     </Select>;
 }
 
@@ -427,7 +427,7 @@ function ProjectForm({ project }) {
                             </div>
                             <div id={`teamup-role-panel-${index}`} className="teamup-role-content" hidden={!expanded}>
                                 <div className="teamup-fields">
-                                    <Field label="Role title" required error={errors[`roles.${index}.title`]}><input required value={role.title} list="teamup-role-suggestions" placeholder="e.g. Frontend Developer" maxLength={70} onChange={event => editRole(index, 'title', event.target.value)} /></Field>
+                                    <Field label="Role title" required error={errors[`roles.${index}.title`]}><RoleTitlePicker required value={role.title} options={roleSuggestions} placeholder="e.g. Frontend Developer" maxLength={70} onChange={value => editRole(index, 'title', value)} /></Field>
                                     <Field label="Role seats" required error={errors[`roles.${index}.openings`]}><input required type="number" min={0} max={Math.min(99, Number(form.maxTeamSize))} value={role.openings} onChange={event => editRole(index, 'openings', event.target.value)} /></Field>
                                     <ChipPicker inlineTags label="Required skills" error={errors[`roles.${index}.requiredSkills`]} hint="Skills the role needs." values={role.requiredSkills} options={skillSuggestions} placeholder="e.g. React" onChange={value => editRole(index, 'requiredSkills', value)} />
                                     <ChipPicker inlineTags label="Preferred skills" error={errors[`roles.${index}.preferredSkills`]} hint="Useful skills a teammate can build on." values={role.preferredSkills} options={skillSuggestions} placeholder="e.g. Figma" onChange={value => editRole(index, 'preferredSkills', value)} />
@@ -436,7 +436,6 @@ function ProjectForm({ project }) {
                         </section>;
                     })}
                     <InlineError error={errors.roles} />
-                    <datalist id="teamup-role-suggestions">{roleSuggestions.map(role => <option key={role} value={role} />)}</datalist>
                 </>}
                 {step === 2 && <AcademicRequirements form={form} update={update} errors={errors} />}
                 {step === 3 && <Review form={form} accepted={ownerSeats} />}

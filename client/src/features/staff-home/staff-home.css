@@ -142,3 +142,19 @@
 .staff-desk .staff-destinations-popup a {display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px;border:0;border-radius:var(--radius);text-align:left;}
 .staff-desk .staff-destinations-popup a:hover {background:var(--muted);}
 .staff-desk .staff-destinations-popup a small {display:block;font-size:.75rem;}
+
+/* Advisor appointment events use the same palette as academic events. */
+.staff-desk .staff-calendar .staff-appointment-event svg {grid-row:1 / 4;}
+.staff-desk .staff-calendar .staff-calendar-appointment-day .rdp-day_button::after {
+    width: 3px;
+    height: 3px;
+    bottom: 1px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: var(--primary);
+}
+
+.staff-desk .staff-calendar .staff-calendar-appointment-day.rdp-selected .rdp-day_button::after {
+    background: var(--primary-foreground);
+}

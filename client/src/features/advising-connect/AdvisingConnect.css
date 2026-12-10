@@ -697,3 +697,63 @@
 .ac-profile-appointments span{flex:1;display:grid;gap:4px}
 .ac-profile-appointments small{color:var(--ac-muted);font-size:.8rem}
 .ac-advisor-profile button:focus-visible,.ac-profile-trigger:focus-visible{outline:2px solid var(--ac-brown);outline-offset:3px}
+
+/* Student-only appointment workspace; existing theme and components. */
+.ac-student-workspace{grid-template-columns:minmax(0,1fr);gap:0}
+.ac-student-workspace .ac-chat[data-workspace]:not([data-workspace="chat"]){height:auto;overflow:visible;border-radius:15px 15px 0 0;border-bottom:0}
+.ac-student-chat-body{display:flex;flex-direction:column;flex:1;min-height:0}
+.ac-student-workspace [hidden]{display:none!important}
+.ac-advisor-menu-trigger{display:flex;align-items:center;gap:12px;padding:0;border:0;background:transparent;color:var(--ac-brown);cursor:pointer;text-align:left}
+.ac-advisor-menu-trigger .ac-avatar{flex-shrink:0}
+.ac-advisor-menu-name{display:block;font-size:1.05rem;font-weight:700}
+.ac-advisor-menu-chevron{transform:rotate(90deg);color:var(--ac-muted)}
+.ac-advisor-menu-trigger:hover .ac-advisor-menu-name{text-decoration:underline;text-underline-offset:3px}
+.ac-student-appointment-workspace{background:var(--ac-paper);border:1px solid var(--ac-line);border-top:0;border-radius:0 0 15px 15px;padding:18px;gap:14px}
+.ac-student-appointment-workspace>.ac-tools{width:100%;max-width:720px;margin-inline:auto;border:0;padding:8px 0 16px}
+.ac-workspace-back{width:100%;max-width:720px;margin-inline:auto}
+.ac-workspace-back button{display:inline-flex;align-items:center;gap:6px;color:var(--ac-brown);font-size:.85rem;cursor:pointer}
+.ac-workspace-back button:disabled{opacity:.5;cursor:default}
+
+/* Compact student workspaces; account-menu palette without identity-section rules. */
+.ac-student-workspace{width:100%;max-width:1000px;margin-inline:auto}
+.ac-student-workspace:not([data-workspace="chat"]){max-width:720px}
+.ac-student-workspace .ac-chat[data-workspace="chat"]{height:clamp(380px,calc(100dvh - 250px),620px)}
+.ac-student-workspace .ac-chat-head{padding:14px 16px}
+.ac-student-appointment-workspace{padding:16px;gap:8px}
+.ac-student-appointment-workspace>.ac-tools{padding:4px 0 8px;gap:10px}
+.ac-student-appointment-workspace>.ac-tools>div:empty{display:none}
+.ac-workspace-back{display:flex;align-items:center;gap:8px}
+.ac-workspace-back h2{font-size:1.05rem;font-weight:700;color:var(--ac-brown);flex:1}
+.ac-workspace-back button{padding:4px;border-radius:6px}
+.ac-workspace-back button:hover{background:var(--ac-beige)}
+.ac-student-appointment-workspace .ac-book-another{justify-self:center;width:auto;color:var(--ac-brown)}
+.ac-student-appointment-workspace .ac-book-another:hover{background:var(--ac-beige)}
+:root .ac-advisor-menu[data-slot="dropdown-menu-content"]{width:min(280px,calc(100vw - 24px));padding:6px;background:var(--directory-espresso-row-odd);border:1px solid var(--directory-espresso-border);border-radius:12px;color:var(--directory-espresso-text)}
+:root .ac-advisor-menu [role="menuitem"]{padding:10px;gap:10px;border-radius:8px;min-height:48px;letter-spacing:normal;background:transparent!important;color:var(--directory-espresso-text)!important}
+:root .ac-advisor-menu [role="menuitem"]:is(:hover,:focus,[data-highlighted]){background:var(--directory-espresso-row-hover)!important}
+:root .ac-advisor-menu [role="menuitem"] *{background:transparent!important;letter-spacing:normal!important}
+:root .ac-advisor-menu [role="menuitem"]>span>span:first-child{font-size:14px;font-weight:500;color:var(--directory-espresso-text)!important}
+:root .ac-advisor-menu [role="menuitem"]>span>span:last-child{font-size:11px;font-weight:400;color:var(--directory-espresso-muted)!important}
+:root .ac-advisor-menu [role="menuitem"]>svg:first-child{color:var(--directory-espresso-header)!important}
+:root .ac-advisor-menu [role="menuitem"]>svg:last-child{color:var(--directory-espresso-muted)!important}
+@media(max-width:640px){.ac-student-workspace .ac-chat[data-workspace="chat"]{height:clamp(360px,65dvh,560px)}.ac-student-appointment-workspace{padding:12px}}
+
+/* Student workspace navigation */
+.ac-student:not(.ac-advisor){padding-top:24px}
+.ac-workspace-back .ac-return-chat{flex-shrink:0;background:transparent;padding:4px 0}
+.ac-workspace-back .ac-return-chat:hover:not(:disabled){background:transparent;text-decoration:underline;text-underline-offset:3px}
+.ac-booking-time{text-align:right;margin:0}
+
+/* Student rescheduling hierarchy */
+.ac-student-appointment-workspace .ac-reschedule-current{display:grid;gap:6px;background:var(--ac-beige);border-radius:10px;padding:12px}
+.ac-reschedule-current-row{display:flex;align-items:center;gap:10px;color:var(--ac-brown)}
+.ac-reschedule-current-row>svg{flex-shrink:0}
+.ac-reschedule-current-row strong{font-size:.9rem;font-weight:600}
+.ac-reschedule-current-row p{margin:3px 0 0}
+.ac-student-appointment-workspace .ac-reschedule-heading{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.ac-reschedule-heading h3{margin:0;margin-inline-end:auto;font-size:.9rem;font-weight:600;color:var(--ac-brown)}
+.ac-reschedule-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:1px solid var(--ac-line);padding-top:12px}
+.ac-reschedule-cancel{font-size:.8rem;color:var(--ac-muted);cursor:pointer;text-underline-offset:3px}
+.ac-reschedule-cancel:hover:not(:disabled){text-decoration:underline;color:var(--ac-brown)}
+.ac-reschedule-cancel:disabled{opacity:.5;cursor:default}
+.ac-reschedule-submit{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-inline-start:auto}

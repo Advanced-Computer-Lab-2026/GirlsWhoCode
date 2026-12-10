@@ -671,3 +671,29 @@
 .ac-office-pattern{display:flex;align-items:center;justify-content:space-between;border-inline-start:3px solid var(--directory-espresso-mint);padding:4px 10px;gap:8px}
 .ac-office-pattern small{display:block;color:var(--directory-espresso-muted);margin-top:3px}.ac-office-error{font-size:.75rem;margin:0}
 @media(max-width:480px){.ac-office-builder-range{grid-template-columns:1fr 1fr}.ac-office-builder-range button{grid-column:1/-1}}
+
+/* Student advisor profile — existing Espresso theme. */
+.ac-profile-trigger{display:flex;align-items:center;gap:10px;text-align:start;flex:1;min-width:0;color:var(--ac-brown);border-radius:10px;padding:4px;cursor:pointer}
+.ac-profile-trigger:hover:not(:disabled){background:var(--ac-beige)}
+.ac-profile-trigger .ac-avatar{flex-shrink:0}
+.ac-profile-trigger-name{flex:1;min-width:0;display:grid;gap:2px}
+.ac-profile-trigger-name strong{font-size:1.05rem;font-weight:700}
+.ac-profile-trigger-name small{font-size:.8rem;color:var(--ac-muted)}
+.ac-advisor-profile{overflow:hidden;color:var(--ac-brown)}
+.ac-profile-header{display:flex;align-items:center;gap:14px;padding:18px 24px;border-bottom:1px solid var(--ac-line)}
+.ac-profile-header h2{flex:1;font-size:1rem;font-weight:650}
+.ac-profile-header button{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;cursor:pointer}
+.ac-profile-header button:hover{background:var(--ac-beige)}
+.ac-profile-identity{display:grid;justify-items:center;gap:8px;padding:clamp(28px,5vw,52px) 16px;border-bottom:1px solid var(--ac-line);text-align:center}
+.ac-profile-identity .ac-profile-avatar{width:88px;height:88px;font-size:1.65rem;background:color-mix(in srgb,var(--ac-mint) 65%,var(--ac-paper))}
+.ac-profile-identity h3{font-size:1.4rem;font-weight:650;margin:0}
+.ac-profile-identity p{color:var(--ac-muted);font-size:.9rem}
+.ac-profile-actions{display:flex;justify-content:center;gap:clamp(12px,3vw,32px);margin-top:12px;flex-wrap:wrap}
+.ac-profile-actions button{display:grid;justify-items:center;gap:8px;font-size:.8rem;cursor:pointer}
+.ac-profile-actions button span{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:color-mix(in srgb,var(--ac-mint) 35%,var(--ac-paper));transition:background .15s}
+.ac-profile-actions button:hover span{background:var(--ac-mint)}
+.ac-profile-details{display:grid;gap:10px;padding:24px}
+.ac-profile-appointments{display:flex;align-items:center;gap:12px;text-align:start;border-top:1px solid var(--ac-line);padding:18px 0 4px;margin-top:8px;cursor:pointer}
+.ac-profile-appointments span{flex:1;display:grid;gap:4px}
+.ac-profile-appointments small{color:var(--ac-muted);font-size:.8rem}
+.ac-advisor-profile button:focus-visible,.ac-profile-trigger:focus-visible{outline:2px solid var(--ac-brown);outline-offset:3px}

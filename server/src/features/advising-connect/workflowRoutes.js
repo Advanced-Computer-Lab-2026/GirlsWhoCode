@@ -6,6 +6,9 @@ import {
   AdvisingAppointment as A,
   AdvisingTask as T
 } from '../../models/AdvisingConnect.js';
+import {Student} from '../../models/Student.js';
+import {User} from '../../models/User.js';
+import {AdvisingConversation} from '../../models/AdvisingConversation.js';
 import {Schedule} from '../../models/Schedule.js';
 import {CourseOffering} from '../../models/CourseOffering.js';
 import {AcademicTerm} from '../../models/AcademicTerm.js';
@@ -43,6 +46,26 @@ const hours = z.object({
     }).strict()
   ).max(30)
 }).strict();
+
+// Read-only dashboard projection; never expose another advisor's meetings.
+r.get('/advisor-appointments', advisor, async (req,res) => {
+  const meetings = await A.find({advisorId:req.user.id,status:{$in:['pending','confirmed']},end:{$gt:new Date()}})
+    .select('conversationId studentId advisorId start end status createdAt').sort({start:1}).lean();
+  const students = await Student.find({_id:{$in:meetings.map(a=>a.studentId)},assignedAdvisorId:req.user.id,studentType:'ADVISING',enrollmentStatus:'active'}).select('userId').lean();
+  const users = await User.find({_id:{$in:students.map(s=>s.userId)},accountStatus:'ACTIVE'}).select('fullName').lean();
+  const conversations = await AdvisingConversation.find({_id:{$in:meetings.map(a=>a.conversationId)},advisorId:req.user.id}).select('studentId advisorId').lean();
+  const studentMap = new Map(students.map(s=>[String(s._id),s]));
+  const userMap = new Map(users.map(u=>[String(u._id),u]));
+  const conversationMap = new Map(conversations.map(c=>[String(c._id),c]));
+  const data = [];
+  for (const a of meetings) {
+    const c = conversationMap.get(String(a.conversationId));
+    const peer = userMap.get(String(studentMap.get(String(a.studentId))?.userId));
+    if (!peer || !c || String(c.studentId)!==String(a.studentId) || !await canAccessConversation(req.user,c)) continue;
+    data.push({_id:a._id,conversationId:a.conversationId,studentName:peer.fullName,start:a.start,end:a.end,status:a.status,createdAt:a.createdAt});
+  }
+  res.json({data});
+});
 
 r.get('/office-hours', advisor, async (req,res) => {
   res.json({

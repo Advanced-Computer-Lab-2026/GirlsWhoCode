@@ -2,7 +2,7 @@ export const MAX_MESSAGE_LENGTH = 4000;
 const MAX_PATHNAME_LENGTH = 500;
 const initialState = { draft: '', messages: [], pending: null, sending: false, error: '', failedDraft: '' };
 const initialHistory = {
-    conversationId: null, conversations: [], nextCursor: null,
+    conversationId: null, conversations: [], pinnedIds: [], nextCursor: null,
     historyLoading: false, historyError: '', conversationLoading: false, conversationError: '', full: false,
     refreshError: '', accessDenied: false, retryPending: false,
 };
@@ -49,9 +49,16 @@ function chatError(error) {
     }
 }
 
-export function createChatState(sendMessage, history, { onAssistantReply } = {}) {
+export function createChatState(sendMessage, history, { onAssistantReply, pinStorageKey } = {}) {
     const emptyState = history ? { ...initialState, ...initialHistory } : initialState;
-    let state = emptyState;
+    let pinnedIds = [];
+    if (pinStorageKey) {
+        try {
+            const stored = JSON.parse(window.localStorage.getItem(pinStorageKey));
+            if (Array.isArray(stored)) pinnedIds = [...new Set(stored.filter(id => typeof id === 'string' && /^[a-f\d]{24}$/i.test(id)))];
+        } catch { /* storage unavailable */ }
+    }
+    let state = history ? { ...emptyState, pinnedIds } : emptyState;
     let conversationId;
     let activeRequest;
     let activeSelection;
@@ -62,6 +69,20 @@ export function createChatState(sendMessage, history, { onAssistantReply } = {})
     function update(changes) {
         state = { ...state, ...changes };
         listeners.forEach(listener => listener());
+    }
+
+    function savePins(ids) {
+        pinnedIds = ids;
+        if (pinStorageKey) {
+            try {
+                window.localStorage.setItem(pinStorageKey, JSON.stringify(ids));
+            } catch { /* keep pins in memory while storage is unavailable */ }
+        }
+    }
+
+    function forgetConversation(id) {
+        if (pinnedIds.includes(id)) savePins(pinnedIds.filter(pin => pin !== id));
+        update({ pinnedIds, conversations: state.conversations.filter(row => row.id !== id) });
     }
 
     function blockIfUnauthorized(error) {
@@ -92,6 +113,22 @@ export function createChatState(sendMessage, history, { onAssistantReply } = {})
                 ? [...new Map([...state.conversations, ...page.conversations].map(row => [row.id, row])).values()]
                 : page.conversations;
             update({ conversations, nextCursor: page.nextCursor });
+            if (!more) {
+                // Pins can be older than the first page. Resolve them without advancing its cursor.
+                const listed = new Set(conversations.map(row => row.id));
+                const olderPins = pinnedIds.filter(id => !listed.has(id));
+                const results = await Promise.allSettled(olderPins.map(async id => {
+                    const { title, updatedAt } = await history.get(id, { signal: controller.signal });
+                    return { id, title, updatedAt };
+                }));
+                if (activeList !== controller) return false;
+                const olderRows = results.flatMap((result, index) => {
+                    if (result.status === 'fulfilled') return [result.value];
+                    if (result.reason?.response?.status === 404) forgetConversation(olderPins[index]);
+                    return [];
+                });
+                update({ conversations: [...state.conversations, ...olderRows] });
+            }
             return true;
         } catch (error) {
             if (activeList === controller && !blockIfUnauthorized(error)) update({ historyError: 'Couldn’t load conversations. Try again.' });
@@ -130,6 +167,7 @@ export function createChatState(sendMessage, history, { onAssistantReply } = {})
             return true;
         } catch (error) {
             if (activeSelection === controller && !blockIfUnauthorized(error)) {
+                if (id && error?.response?.status === 404) forgetConversation(id);
                 update({ conversationError: id
                     ? 'This conversation couldn’t be opened. Select it again or start a new conversation.'
                     : 'Couldn’t start a new conversation. Try again.' });
@@ -168,6 +206,11 @@ export function createChatState(sendMessage, history, { onAssistantReply } = {})
         refreshConversation,
         getSnapshot: () => state,
         loadHistory,
+        togglePin(id) {
+            if (!history || state.accessDenied || !state.conversations.some(row => row.id === id)) return;
+            savePins(pinnedIds.includes(id) ? pinnedIds.filter(pin => pin !== id) : [...pinnedIds, id]);
+            update({ pinnedIds });
+        },
         selectConversation,
         subscribe(listener) {
             listeners.add(listener);
@@ -288,7 +331,7 @@ export function createChatState(sendMessage, history, { onAssistantReply } = {})
             previousRequest?.abort();
             selection?.abort();
             list?.abort();
-            update(emptyState);
+            update(history ? { ...emptyState, pinnedIds } : emptyState);
         },
     };
 }

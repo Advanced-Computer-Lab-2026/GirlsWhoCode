@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ArrowRight, CalendarDays, Compass, FolderKanban, Plus, Search, Sparkles, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, CalendarDays, ChevronDown, Clock, Compass, FileText, Flag, FolderKanban, ListTodo, Plus, Search, Send, Users, X } from 'lucide-react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { InviteStudent } from './InviteStudent.jsx';
@@ -10,10 +10,11 @@ import { ProjectApplications } from './ProjectApplications.jsx';
 import { ApplyForRole } from './ApplyForRole.jsx';
 import { Button } from '../../components/ui/button.jsx';
 import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
-import SearchableDropdown from '../../components/shared/SearchableDropdown.jsx';
+import { TeamUpOptionPicker } from './Inputs.jsx';
 import AdvisorDirectoryPagination from '../../components/advising/AdvisorDirectoryPagination.jsx';
 import { CategoryIcon, Confirm, Empty, Formation, LinkButton, MatchDetails, Panel, ProjectCard, ProjectStatus, State, Tags } from './shared.jsx';
-import teamwork from './winter-library.jpg';
+import VillageFacade from './VillageFacade.jsx';
+import projectFrame from './interior-project-frame-alpha.webp';
 import telescopeCat from './winter-telescope.jpg';
 import { CategoryPicker } from './Inputs.jsx';
 import { base, categoryLabels, formatDate, profileProgress, teamUp, useDebouncedValue, useTeamUp, errorMessage } from './resources.js';
@@ -26,7 +27,7 @@ function Recommendations({ recruitingCount }) {
     const result = useTeamUp(profile.data && canMatch ? '/recommendations/projects' : null, refresh);
     const next = fields.filter(field => !field.complete).slice(0, 2).map(field => field.label.toLowerCase());
     return <section className="teamup-recommendations" aria-labelledby="teamup-recommended">
-        <div className="teamup-section-head"><h2 id="teamup-recommended"><Sparkles size={19} aria-hidden="true" /> Picked for you</h2></div>
+        <div className="teamup-section-head"><span className="village-eyebrow">The Gift Shop</span><h2 tabIndex={-1} id="teamup-recommended">Picked for you</h2></div>
         <State result={profile.loading || profile.error ? profile : result} retry={() => setRefresh(refresh + 1)} label="Loading project recommendations" skeleton="recommended" />
         {!profile.loading && !profile.error && (!profile.data || !canMatch) && <div className="teamup-help-row teamup-recommend-empty"><img src={telescopeCat} alt="" />
             <div><h3>Your next adventure is waiting.</h3>
@@ -109,20 +110,11 @@ export function ProjectsPage({ owned = false }) {
         setPage(1);
     }
     return <div className="teamup-stack">
-        {!owned && <section className="teamup-intro">
-            <div className="teamup-intro-copy">
-                <span className="teamup-eyebrow">✦ SOMETHING WONDERFUL STARTS HERE</span>
-                <h2>Great ideas start<br /><em>with great teams.</em></h2>
-                <p>Find your people, bring your ideas to life, and create a little magic together.</p>
-                <LinkButton to={`${base}/projects/new`} variant="default"><Plus aria-hidden="true" /> Create project</LinkButton>
-            </div>
-            <img className="teamup-intro-art" src={teamwork} alt="University students sharing ideas in a warmly lit library beside a snowy arched window" />
-        </section>}
-        <section className="teamup-panel teamup-discovery" aria-labelledby="teamup-results">
+        <section className={`teamup-panel teamup-discovery ${owned ? 'village-workshop' : 'village-market'}`} aria-labelledby="teamup-results">
+            <VillageFacade room={owned ? 'workshop' : 'market'} />
             <div className="teamup-section-head">
-                <div><h2 id="teamup-results">{owned ? 'My project workspace' : 'Explore Projects'}</h2>
+                <div className="village-room-sign"><span className="village-eyebrow">{owned ? 'The Christmas Workshop' : 'The Christmas Market'}</span><h2 tabIndex={-1} id="teamup-results">{owned ? 'My Projects' : 'Explore Projects'}</h2>
                     {owned && <p>Manage your ideas and watch your teams grow.</p>}</div>
-                {owned && <LinkButton to={`${base}/projects/new`} variant="default"><Plus aria-hidden="true" /> Create project</LinkButton>}
             </div>
             {owned && <div className="teamup-filters" role="group" aria-label="Recruitment status">
                 {[['', 'All projects'], ['recruiting', 'Recruiting'], ['closed', 'Closed']].map(([value, label]) =>
@@ -143,6 +135,7 @@ export function ProjectsPage({ owned = false }) {
                     </div>}
                 </div>
                 <CategoryPicker value={category} allLabel="All categories" onChange={value => { setCategory(value); setPage(1); }} />
+                <LinkButton to={`${base}/projects/new`} variant="default"><Plus aria-hidden="true" /> Create project</LinkButton>
             </div>
             {!!category && <div className="teamup-active-filter">
                 <Button type="button" variant="outline" size="sm" aria-label={`Remove category filter: ${categoryLabels[category]}`}
@@ -177,10 +170,66 @@ export function ProjectsPage({ owned = false }) {
     </div>;
 }
 
+const projectSections = {
+    recruitment: [['applications', 'Applications', FileText], ['recommendations', 'Recommended teammates', Users], ['invitations', 'Sent invitations', Send]],
+    team: [['members', 'Members', Users], ['meetings', 'Meetings', CalendarDays], ['availability', 'Common availability', Clock]],
+    work: [['teamup-project-tasks', 'Tasks', ListTodo], ['teamup-project-milestones', 'Milestones', Flag]],
+};
+
+function ProjectNavigation({ tabs, tab, section, hash, href, returnState, pendingCount, locationKey }) {
+    const [menu, setMenu] = useState(null);
+    const open = menu?.locationKey === locationKey ? menu.id : null;
+    const nav = useRef(null);
+
+    useEffect(() => {
+        if (!open) return;
+        const dismiss = event => {
+            if (!nav.current?.contains(event.target)) setMenu(null);
+        };
+        document.addEventListener('pointerdown', dismiss);
+        return () => document.removeEventListener('pointerdown', dismiss);
+    }, [open]);
+
+    return <nav ref={nav} className="teamup-project-tabs" aria-label="Project workspace"
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setMenu(null); }}
+        onKeyDown={event => {
+            if (event.key !== 'Escape' || !open) return;
+            event.preventDefault();
+            event.stopPropagation();
+            nav.current.querySelector('[aria-expanded="true"]')?.focus();
+            setMenu(null);
+        }}>
+        {tabs.map(([id, label]) => id === 'overview'
+            ? <Link key={id} to={href(id)} state={returnState} aria-current={tab === id ? 'page' : undefined}
+                onClick={() => setMenu(null)}>{label}</Link>
+            : <div className="teamup-project-menu" key={id}>
+                <button type="button" className="teamup-project-menu-trigger" aria-expanded={open === id}
+                    aria-controls={`teamup-project-menu-${id}`} aria-current={tab === id ? 'page' : undefined}
+                    onClick={() => setMenu(open === id ? null : { id, locationKey })}>
+                    {label}<ChevronDown size={14} aria-hidden="true" />
+                </button>
+                <div className="teamup-project-menu-options" id={`teamup-project-menu-${id}`} hidden={open !== id} inert={open !== id}>
+                    {projectSections[id].map(([value, text, Icon]) => {
+                        const selected = tab === id && (id === 'work' ? (hash.slice(1) || 'teamup-project-tasks') === value : section === value);
+                        return <Link key={value} to={id === 'work' ? `${href(id)}#${value}` : href(id, value)}
+                            state={returnState} aria-current={selected ? 'location' : undefined}
+                            onClick={event => {
+                                event.currentTarget.closest('.teamup-project-menu').querySelector('button').focus({ preventScroll: true });
+                                setMenu(null);
+                            }}>
+                            <Icon size={16} aria-hidden="true" />{text}
+                            {value === 'applications' && pendingCount > 0 && <span className="teamup-tab-count">{pendingCount}</span>}
+                        </Link>;
+                    })}
+                </div>
+            </div>)}
+    </nav>;
+}
+
 export function ProjectDetails() {
     const { projectId } = useParams();
     const [searchParams] = useSearchParams();
-    const { state, pathname } = useLocation();
+    const { state, pathname, hash, key } = useLocation();
     const [refresh, setRefresh] = useState(0);
     const result = useTeamUp(`/projects/${projectId}`, refresh);
     const [message, setMessage] = useState('');
@@ -196,8 +245,7 @@ export function ProjectDetails() {
     const requested = searchParams.get('tab');
     const legacy = { applications: 'recruitment', members: 'team' };
     const tab = tabs.some(([id]) => id === (legacy[requested] ?? requested)) ? (legacy[requested] ?? requested) : 'overview';
-    const sections = tab === 'recruitment' ? [['applications', 'Applications'], ['recommendations', 'Recommended teammates'], ['invitations', 'Sent invitations']]
-        : tab === 'team' ? [['members', 'Members'], ['meetings', 'Meetings'], ['availability', 'Common availability']] : [];
+    const sections = tab === 'work' ? [] : projectSections[tab] ?? [];
     const section = sections.some(([id]) => id === searchParams.get('section')) ? searchParams.get('section') : sections[0]?.[0];
     const href = (next, subsection) => `?tab=${next}${subsection ? `&section=${subsection}` : ''}`;
     const fromTeams = pathname.startsWith(`${base}/my-teams/`) || state?.fromTeams;
@@ -216,7 +264,9 @@ export function ProjectDetails() {
             setSaving(false);
         }
     }
-    return <article className={`teamup-panel teamup-announcement teamup-project-details${member ? " teamup-project-workspace" : ""}`}>
+    return <div className="village-project-room">
+        <div className="village-project-frame" aria-hidden="true" style={{ borderImageSource: `url(${JSON.stringify(projectFrame)})` }} />
+        <article className={`teamup-panel teamup-announcement teamup-project-details${member ? " teamup-project-workspace" : ""}`}>
         <header className="teamup-announcement-head">
             <div className="teamup-detail-identity">
                 <div className="teamup-detail-icon"><CategoryIcon category={project.category} size={28} /></div>
@@ -243,15 +293,11 @@ export function ProjectDetails() {
                 <div className="teamup-detail-formation"><Formation accepted={project.maxTeamSize - project.remaining} maximum={project.maxTeamSize} /></div>
             </div>
         </header>
-        {member && <nav className="teamup-project-tabs" aria-label="Project workspace">
-            {tabs.map(([id, label]) => <Link key={id} to={href(id)} state={returnState} aria-current={tab === id ? 'page' : undefined}>{label}</Link>)}
-        </nav>}
+        {member && <ProjectNavigation locationKey={key} tabs={tabs} tab={tab} section={section} hash={hash}
+            href={href} returnState={returnState} pendingCount={pendingCount} />}
         {message && !confirmOpen && <p className="teamup-error teamup-workspace-message" role="alert">{message}</p>}
         <div className="teamup-announcement-body">
-            {!!sections.length && <nav className="teamup-project-subtabs" aria-label={tab === 'team' ? 'Team sections' : 'Recruitment sections'}>
-                {sections.map(([id, label]) => <Link key={id} to={href(tab, id)} state={returnState} aria-current={section === id ? 'page' : undefined}>{label}{id === "applications" && pendingCount > 0 && <span className="teamup-tab-count">{pendingCount}</span>}</Link>)}
-            </nav>}
-            {tab === 'work' ? <ProjectWork key={project.id} project={project} />
+            {tab === 'work' ? <ProjectWork key={project.id} project={project} anchor={hash.slice(1)} />
                 : tab === 'team' ? (section === 'meetings' ? <MeetingsPage teamId={project.id} embedded />
                     : section === 'availability' ? <AvailabilityPage teamId={project.id} embedded />
                     : <TeamMembers project={project} onChanged={() => setRefresh(value => value + 1)} />)
@@ -288,7 +334,8 @@ export function ProjectDetails() {
             </section>
             </>}
         </div>
-    </article>;
+    </article>
+    </div>;
 }
 
 export function TeammatesPage({ projectId: suppliedId, embedded = false } = {}) {
@@ -308,7 +355,7 @@ export function TeammatesPage({ projectId: suppliedId, embedded = false } = {}) 
             </div>
             {selectedRole && <div className="teamup-field">
                 <label htmlFor="teamup-vacant-role">Vacant role</label>
-                <SearchableDropdown id="teamup-vacant-role" value={selectedRole.id}
+                <TeamUpOptionPicker id="teamup-vacant-role" value={selectedRole.id}
                     options={available.map(item => ({ value: item.id, label: item.title }))}
                     onChange={setRole} placeholder="Choose a vacant role" allowEmpty={false} />
             </div>}

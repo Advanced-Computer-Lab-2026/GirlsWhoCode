@@ -166,15 +166,15 @@ export function createMochiHistoryService({
             return { ...toSummary(record), messages };
         },
 
-        async getAuthorizedAgentContext(ownerId, conversationId, { skipMessages = false } = {}) {
+        async getAuthorizedAgentContext(ownerId, conversationId, { skipMessages = false, maxMessages = MOCHI_LIMITS.MAX_HISTORY_MESSAGES, maxEntriesToScan = Infinity } = {}) {
             const record = await readOwned(ownerId, conversationId);
             if (skipMessages) return []; // Independent read: verify ownership, do not load unrelated protected context.
             const messages = [];
             const permissionCache = new Map();
-            for (let index = (record.messages?.length ?? 0) - 1; index >= 0; index -= 1) {
+            for (let index = (record.messages?.length ?? 0) - 1, scanned = 0; index >= 0 && scanned < maxEntriesToScan; index -= 1, scanned += 1) {
                 const visible = await replay(record, record.messages[index], { forAgent: true, permissionCache });
                 if (visible) messages.push(visible);
-                if (messages.length === MOCHI_LIMITS.MAX_HISTORY_MESSAGES) break;
+                if (messages.length >= Math.min(maxMessages, MOCHI_LIMITS.MAX_HISTORY_MESSAGES)) break;
             }
             return messages.reverse();
         },

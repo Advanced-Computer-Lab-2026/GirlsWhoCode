@@ -155,14 +155,8 @@ test('provider factory creates Groq adapter', () => {
     );
 });
 
-test('Gemini adapter reports not implemented', () => {
-    assert.throws(
-        () => createLLMProvider({
-            ...config,
-            provider: 'gemini',
-        }),
-        LLMProviderError
-    );
+test('provider factory creates Gemini adapter', () => {
+    assert.equal(createLLMProvider({ ...config, provider: 'gemini', model: 'gemini-3.5-flash-lite' }).name, 'gemini');
 });
 
 // ========================================
@@ -435,4 +429,16 @@ test('shared provider cooldown skips extra API calls until retry-after elapses',
     time += 6000;
     assert.equal((await createGroqProvider(config, deps).complete({ messages })).content, 'OK');
     assert.equal(calls, 2);
+});
+
+ test('forwards required tool choice on recovery', async () => {
+    const tools = [{ type: 'function', function: { name: 'get_my_schedule', description: 'Get schedule', parameters: { type: 'object', properties: {} } } }];
+    const provider = createGroqProvider(config, { fetchImpl: async (url, options) => {
+        const body = JSON.parse(options.body);
+        assert.equal(body.tool_choice, 'required');
+        assert.deepEqual(body.tools, tools);
+        return mockResponse(200, successfulResponse({ content: '', tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'get_my_schedule', arguments: '{}' } }] }));
+    } });
+    const result = await provider.complete({ messages, tools, toolChoice: 'required' });
+    assert.equal(result.toolCalls[0].name, 'get_my_schedule');
 });

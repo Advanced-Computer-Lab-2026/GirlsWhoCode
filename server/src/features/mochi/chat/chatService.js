@@ -8,6 +8,8 @@ import { provenanceSchema } from '../history/schemas.js';
 import { academicCards } from '../history/academicCards.js';
 import { actionProvenance } from '../actions/runtime.js';
 import { conciseCardResponse } from './conciseCardResponse.js';
+import { safeToolMessage } from '../agent/academicEvidence.js';
+import { isHelpRequest } from '../agent/recordFreeResponses.js';
 
 const PUBLIC = Object.freeze({ kind: 'public' });
 const error = (status, code, message) => Object.assign(new Error(message), { status, code });
@@ -34,7 +36,7 @@ function prepareHistory(entries, enabled) {
         const parsed = provenanceSchema.safeParse(entry?.provenance);
         if (!parsed.success || !['user', 'assistant'].includes(entry.role) || typeof entry.content !== 'string') continue;
         const refs = mergeReferences(inherited, parsed.data);
-        if (refs.length > 100) continue;
+        if (refs.length > 40) continue; // Leave room for fresh verified reads in this turn.
         if (refs.length) inherited = { kind: 'protected', references: refs };
         const { provenance, ...message } = entry;
         accepted.push(message);
@@ -84,7 +86,8 @@ export function createPublicChatService({
         }
         try {
             // Load context only after claiming the turn, so a just-finished predecessor is visible.
-            const previous = await history.getAuthorizedAgentContext(ownerId, conversationId);
+            const previous = await history.getAuthorizedAgentContext(ownerId, conversationId, allowProtectedHistory
+                ? (isHelpRequest(input.data.message) ? { skipMessages: true } : { maxMessages: 8, maxEntriesToScan: 16 }) : undefined);
             const { publicHistory, inherited } = prepareHistory(previous, allowProtectedHistory);
             let agent;
             try { agent = createAgent(); }
@@ -95,7 +98,7 @@ export function createPublicChatService({
             });
             const userSaved = await history.appendMessage(ownerId, conversationId, userMessage, { requestId, provenance: PUBLIC });
             if (!userSaved || userSaved.id !== userMessage.id) throw error(500, 'INTERNAL_ERROR', 'Could not verify saved user message.');
-            const result = await agent.run({ ...input.data, context: identity.data, publicHistory });
+            const result = await agent.run({ ...input.data, context: identity.data, publicHistory, maxReadReferences: 100 - (inherited.references?.length ?? 0) });
             // Only the explicitly integrated proposal registry may return protected results.
             // Never persist arbitrary read-tool content, cards or model claims as public.
             if (!result || !Array.isArray(result.cards) || (!allowReads && result.cards.length !== 0)) {
@@ -109,7 +112,9 @@ export function createPublicChatService({
                 && result.requiresPermissionRevalidation === true && result.stopReason === 'confirmation_required') {
                 pendingAction = result.pendingAction;
                 provenance = actionProvenance(pendingAction.id);
-                content = `${pendingAction.summary}\n\nPlease explicitly confirm or cancel this proposed action.`;
+                content = 'Please explicitly confirm or cancel this proposed action.';
+            } else if (allowReads && result.pendingAction === null && result.stopReason === 'safe_tool_rejection' && safeToolMessage(result.safeFailureCode)) {
+                content = safeToolMessage(result.safeFailureCode);
             } else if (allowReads && result.pendingAction === null && ['permission_denied', 'provider_payload_limit'].includes(result.stopReason)) {
                 // Backend-defined safe messages, never unverified provider prose.
                 content = result.stopReason === 'permission_denied'
@@ -129,9 +134,9 @@ export function createPublicChatService({
                     content = 'I could not verify the requested academic information. Please try again.';
                 } else if (parsed.success && parsed.data.kind === 'protected' && parsed.data.references.length <= 100) {
                     provenance = parsed.data;
-                    if (result.stopReason === 'completed') {
+                    if (['completed', 'partial_completed'].includes(result.stopReason)) {
                         cards = academicCards(result.cards, provenance, identity.data.actor);
-                        if (result.iterations !== 0) content = conciseCardResponse(input.data.message, cards, content);
+                        if (result.stopReason === 'completed' && result.iterations !== 0) content = conciseCardResponse(input.data.message, cards, content);
                     }
                 } else {
                     // Empty/public searches have no protected references; do not
@@ -149,8 +154,13 @@ export function createPublicChatService({
             // entries later trimmed by the agent's input budget. Never downgrade.
             if (inherited.kind === 'protected') {
                 const references = mergeReferences(inherited, provenance);
-                if (references.length > 100) throw error(503, 'LLM_UNAVAILABLE', 'Too much protected context. Start a new conversation.');
-                provenance = { kind: 'protected', references };
+                if (references.length > 100) {
+                    // Defensive fallback: never persist a derived reply without every reference.
+                    content = 'There is too much verified conversation context for this reply. Please start a new conversation or ask a smaller question.';
+                    cards = []; pendingAction = null; provenance = inherited;
+                } else {
+                    provenance = { kind: 'protected', references };
+                }
             }
             const assistant = messageSchema.parse({
                 id: record.assistantMessageId, role: 'assistant', content,

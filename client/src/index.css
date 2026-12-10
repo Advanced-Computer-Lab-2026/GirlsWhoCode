@@ -71378,6 +71378,411 @@ button[aria-current="page"],
   color: var(--directory-espresso-header);
 }
 
+/* GUC Futures: shared pixel-café visual language. Scoped so it cannot alter the main SIS. */
+[data-guc-futures-pixel] {
+  --gf-ink: #2c201b;
+  --gf-wood: #6d4432;
+  --gf-paper: #fff1d6;
+  --gf-cream: #f7dfb3;
+  --gf-sage: #506047;
+  --gf-font-display: 'Amatic SC', cursive;
+  --gf-font-body: 'Patrick Hand', 'Caveat', cursive;
+  color: var(--gf-ink);
+  font-family: var(--gf-font-body);
+  letter-spacing: 0.015em;
+}
+[data-guc-futures-pixel] :is(button, input, select, textarea) {
+  font-family: var(--gf-font-body);
+}
+[data-guc-futures-pixel] h1 {
+  font-family: var(--gf-font-display) !important;
+  font-weight: 700;
+  font-size: clamp(2.4rem, 3.8vw, 3.35rem);
+  letter-spacing: 0.06em;
+  line-height: 1.05;
+}
+[data-guc-futures-pixel] h2 {
+  font-family: var(--gf-font-display) !important;
+  font-weight: 700;
+  font-size: clamp(1.65rem, 2.4vw, 2.2rem);
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+}
+[data-guc-futures-pixel] h3 {
+  font-family: var(--gf-font-body);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+[data-guc-futures-pixel] .font-serif {
+  font-family: var(--gf-font-display) !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+[data-guc-futures-pixel] .font-mono {
+  font-family: var(--gf-font-body) !important;
+  letter-spacing: 0.05em;
+}
+[data-guc-futures-pixel] :is(section, article, header) {
+  border-radius: 2px;
+}
+[data-guc-futures-pixel] :is(input, select, textarea) {
+  border: 2px solid var(--gf-ink) !important;
+  border-radius: 2px !important;
+  background: #fffaf0 !important;
+  box-shadow: inset 2px 2px 0 #ead2aa;
+}
+[data-guc-futures-pixel] button {
+  border-radius: 2px !important;
+}
+[data-guc-futures-pixel] .gf-pixel-panel {
+  border: 3px solid var(--gf-ink);
+  background: var(--gf-paper);
+  box-shadow: 5px 5px 0 var(--gf-wood);
+}
+[data-guc-futures-pixel] .gf-pixel-label {
+  font-family: var(--gf-font-body);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+[data-guc-futures-pixel] .gf-pixel-art {
+  image-rendering: pixelated;
+}
+/* Full café scenes occupy the signed-in viewport rather than behaving like content cards. */
+.guc-app-layout .guc-shell-page:has(> [data-guc-futures-pixel][data-gf-fullbleed]) {
+  padding: 0;
+}
+[data-guc-futures-pixel]:has(img[alt="GUC Futures Café storefront"]) > div,
+[data-guc-futures-pixel]:has(img[alt="Inside GUC Futures Café"]) > div {
+  height: calc(100vh - 5rem);
+}
+[data-guc-futures-pixel][data-gf-fullbleed="scene"] > form {
+  height: calc(100vh - 70px);
+  min-height: 560px;
+}
+[data-guc-futures-pixel] button.gf-slide-dot {
+  border-radius: 9999px !important;
+}
+[data-guc-futures-pixel] .gf-chalk-heading {
+  font-family: 'Amatic SC', cursive;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f6f3e8;
+  text-shadow: 0 0 1px rgba(255, 255, 255, 0.55), 0 1px 3px rgba(6, 14, 9, 0.75);
+}
+[data-guc-futures-pixel] .gf-chalk-text {
+  font-family: 'Patrick Hand', 'Caveat', cursive;
+  color: #f4f1e6;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 1px rgba(255, 255, 255, 0.4), 0 1px 2px rgba(6, 14, 9, 0.7);
+}
+[data-guc-futures-pixel] .gf-chalk-row {
+  border-bottom: 1.5px solid rgba(244, 241, 230, 0.42);
+}
+[data-guc-futures-pixel] .gf-chalk-row:hover {
+  color: #ffe39c;
+  border-bottom-color: rgba(255, 227, 156, 0.85);
+}
+@keyframes gf-sign-swing {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-2.5deg); }
+  75% { transform: rotate(2deg); }
+}
+[data-guc-futures-pixel] .gf-door-sign {
+  transform-origin: top center;
+}
+[data-guc-futures-pixel] .gf-door-sign:hover {
+  animation: gf-sign-swing 0.7s ease-in-out;
+}
+@keyframes gf-tray-zoom-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.91) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+[data-guc-futures-pixel] .gf-tray-zoom-in {
+  animation: gf-tray-zoom-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes gf-place-on-shelf {
+  0% {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.95);
+    box-shadow: 0 18px 24px rgba(18, 8, 3, 0.35), 0 0 0 4px rgba(242, 202, 126, 0.9);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.02);
+    box-shadow: 0 4px 8px rgba(18, 8, 3, 0.5), 0 0 0 4px rgba(242, 202, 126, 0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    box-shadow: 0 6px 10px rgba(18, 8, 3, 0.48), 0 2px 0 rgba(32, 16, 8, 0.55);
+  }
+}
+[data-guc-futures-pixel] .gf-card-just-placed {
+  animation: gf-place-on-shelf 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes gf-shelf-btn-pop {
+  0% { transform: scale(0.95); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+[data-guc-futures-pixel] .gf-shelf-btn-pop {
+  animation: gf-shelf-btn-pop 0.32s ease-out both;
+}
+[data-guc-futures-pixel] .gf-readable-font,
+[data-guc-futures-pixel] :is(input, select, textarea).gf-readable-font,
+[data-guc-futures-pixel] .gf-readable-font :is(input, select, textarea) {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  letter-spacing: 0;
+}
+
+/* GUC Futures staff workspaces */
+[data-guc-futures-staff] {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-width: 88rem;
+  margin-inline: auto;
+  gap: clamp(1rem, 1.3vw, 1.25rem);
+  padding-bottom: 2rem;
+  --gfs-ink: #322118;
+  --gfs-ink-soft: #543b2e;
+  --gfs-ink-muted: #6d5446;
+  --gfs-wood: #7c513b;
+  --gfs-wood-deep: #5b3d2e;
+  --gfs-wood-shadow: #8b5e43;
+  --gfs-terracotta: #c96436;
+  --gfs-terracotta-deep: #b5552b;
+  --gfs-gold: #f2ca7e;
+  --gfs-gold-soft: #fdf3d9;
+  --gfs-border: #d6c2a5;
+  --gfs-border-strong: #8b5e43;
+  --gfs-surface: #fffdf7;
+  --gfs-surface-warm: #f8efe0;
+  --gfs-surface-band: #f5ebd9;
+  --gfs-sage: #5d7357;
+  --gfs-sage-deep: #3f523a;
+  --gfs-sage-soft: #ebf3e8;
+  --gfs-sage-border: #55704e;
+  --gfs-amber: #593a0c;
+  --gfs-amber-border: #c48d32;
+  --gfs-amber-soft: #fdf3d9;
+  --gfs-teal: #254541;
+  --gfs-teal-solid: #4e7a74;
+  --gfs-teal-soft: #e7f1ef;
+  --gfs-crimson: #6e2421;
+  --gfs-crimson-solid: #b35450;
+  --gfs-crimson-soft: #fae9e7;
+  color: var(--gfs-ink);
+  font-family: var(--font-app, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+[data-guc-futures-staff] :is(.gfs-workspace, .gfs-workspace-body) {
+  min-width: 0;
+}
+[data-guc-futures-staff] .gfs-desk-note {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--muted-foreground);
+}
+
+@media (min-width: 64rem) {
+  [data-guc-futures-staff] {
+    --gfs-pad: clamp(1.125rem, 1.45vw, 1.5rem);
+  }
+  [data-guc-futures-staff] :is(.gfs-workspace-body, .gfs-station-card) {
+    padding: var(--gfs-pad);
+  }
+  [data-guc-futures-staff] .gfs-desk-note,
+  [data-guc-futures-staff] .gfs-workspace > :first-child {
+    padding: .75rem var(--gfs-pad);
+  }
+  [data-guc-futures-staff] .gfs-station-card .text-sm {
+    font-size: .9375rem;
+  }
+  [data-guc-futures-staff] :is(.gfs-station-grid, .gfs-student-layout) {
+    gap: clamp(1rem, 1.45vw, 1.5rem);
+  }
+  [data-guc-futures-staff] .gfs-student-layout {
+    grid-template-columns: clamp(17.5rem, 23%, 24rem) minmax(0, 1fr);
+  }
+}
+[data-guc-futures-staff] .gfs-frame {
+  border: 3px solid var(--gfs-wood-deep);
+  border-radius: 2px;
+  background: var(--gfs-surface-band);
+  box-shadow: 5px 5px 0 var(--gfs-wood-shadow);
+}
+[data-guc-futures-staff] .gfs-header {
+  border: 3px solid var(--gfs-wood-deep);
+  border-radius: 2px;
+  background: var(--gfs-sage);
+  color: #fffaf0;
+  box-shadow: 5px 5px 0 var(--gfs-wood-shadow);
+}
+[data-guc-futures-staff] .gfs-panel {
+  border: 3px solid var(--gfs-wood-deep);
+  border-radius: 2px;
+  background: var(--gfs-surface-band);
+  box-shadow: 5px 5px 0 var(--gfs-wood-shadow);
+}
+[data-guc-futures-staff] .gfs-panel-warm {
+  border: 2px solid var(--gfs-wood-deep);
+  border-radius: 2px;
+  background: var(--gfs-surface-warm);
+  box-shadow: 4px 4px 0 var(--gfs-wood-shadow);
+}
+[data-guc-futures-staff] .gfs-station-card {
+  border: 2px solid rgba(139, 94, 67, 0.55);
+  border-radius: 2px;
+  background: var(--gfs-surface);
+  box-shadow: 3px 3px 0 rgba(109, 68, 50, 0.22);
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+}
+[data-guc-futures-staff] .gfs-station-card:hover {
+  transform: translate(-1px, -1px);
+  border-color: var(--gfs-wood-deep);
+  box-shadow: 5px 5px 0 var(--gfs-wood);
+}
+[data-guc-futures-staff] .gfs-inner-card {
+  border: 2px solid rgba(139, 94, 67, 0.45);
+  border-radius: 2px;
+  background: var(--gfs-surface);
+  box-shadow: 2px 2px 0 rgba(109, 68, 50, 0.14);
+}
+[data-guc-futures-staff] .gfs-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gfs-wood);
+}
+[data-guc-futures-staff] .gfs-field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gfs-ink);
+}
+[data-guc-futures-staff] :is(input[type="text"], input[type="url"], input[type="number"], input[type="date"], input[type="time"], input[type="search"], select, textarea) {
+  border: 2px solid rgba(139, 94, 67, 0.65);
+  border-radius: 2px;
+  background: var(--gfs-surface);
+  color: var(--gfs-ink);
+  font-family: inherit;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+[data-guc-futures-staff] :is(input[type="text"], input[type="url"], input[type="number"], input[type="date"], input[type="time"], input[type="search"], select, textarea):focus {
+  outline: none;
+  border-color: var(--gfs-sage);
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(93, 115, 87, 0.22);
+}
+[data-guc-futures-staff] :is(input, select, textarea):disabled {
+  background: var(--gfs-surface-band);
+  color: var(--gfs-ink-muted);
+  cursor: not-allowed;
+}
+[data-guc-futures-staff] .gfs-btn-primary {
+  border: 2px solid var(--gfs-wood-deep);
+  border-radius: 2px;
+  background: #654431;
+  color: #fffaf0;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--gfs-ink);
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+[data-guc-futures-staff] .gfs-btn-primary:hover:not(:disabled) {
+  background: #503625;
+}
+[data-guc-futures-staff] .gfs-btn-terracotta {
+  border: 2px solid var(--gfs-wood-deep);
+  border-radius: 2px;
+  background: var(--gfs-terracotta);
+  color: #fffaf0;
+  font-weight: 700;
+  box-shadow: 3px 3px 0 #6d4432;
+  transition: background-color 120ms ease;
+}
+[data-guc-futures-staff] .gfs-btn-terracotta:hover:not(:disabled) {
+  background: var(--gfs-terracotta-deep);
+}
+[data-guc-futures-staff] .gfs-btn-gold {
+  border: 2px solid var(--gfs-wood-deep);
+  border-radius: 2px;
+  background: var(--gfs-gold);
+  color: var(--gfs-ink);
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--gfs-wood);
+  transition: background-color 120ms ease;
+}
+[data-guc-futures-staff] .gfs-btn-gold:hover:not(:disabled) {
+  background: #ebbc67;
+}
+[data-guc-futures-staff] .gfs-btn-secondary {
+  border: 2px solid var(--gfs-wood-shadow);
+  border-radius: 2px;
+  background: var(--gfs-surface);
+  color: var(--gfs-ink);
+  font-weight: 700;
+  box-shadow: 2px 2px 0 rgba(109, 68, 50, 0.22);
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+[data-guc-futures-staff] .gfs-btn-secondary:hover:not(:disabled) {
+  border-color: var(--gfs-wood-deep);
+  background: var(--gfs-surface-warm);
+}
+[data-guc-futures-staff] .gfs-btn-wood {
+  border: 2px solid #4a2e1d;
+  border-radius: 2px;
+  background: var(--gfs-wood);
+  color: #fffaf0;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 #4a2e1d;
+  transition: background-color 120ms ease;
+}
+[data-guc-futures-staff] .gfs-btn-wood:hover:not(:disabled) {
+  background: var(--gfs-wood-deep);
+}
+[data-guc-futures-staff] .gfs-btn-danger {
+  border: 2px solid var(--gfs-crimson-solid);
+  border-radius: 2px;
+  background: var(--gfs-crimson-soft);
+  color: var(--gfs-crimson);
+  font-weight: 700;
+  box-shadow: 2px 2px 0 rgba(179, 84, 80, 0.35);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+[data-guc-futures-staff] .gfs-btn-danger:hover:not(:disabled) {
+  background: var(--gfs-crimson-solid);
+  color: #fffaf0;
+}
+[data-guc-futures-staff] .gfs-table thead th {
+  background: #f6ecdc;
+  color: var(--gfs-wood-deep);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 2px solid rgba(139, 94, 67, 0.5);
+}
+[data-guc-futures-staff] .gfs-table tbody tr {
+  border-bottom: 1px solid #e3d2b8;
+  transition: background-color 120ms ease;
+}
+[data-guc-futures-staff] .gfs-table tbody tr:hover {
+  background: #fdf6ea;
+}
+[data-guc-futures-staff] .gfs-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 /* TeamUp work dialogs are portaled outside the workspace. Reuse the existing
    espresso palette for controls without changing other shared dialog users. */
 :root .teamup-work-dialog .action-dialog-field :is(input, .guc-course-dropdown-trigger),

@@ -12,7 +12,7 @@ const label = value => value.replace(/-/g, ' ').replace(/^\w/, c => c.toUpperCas
 
 // Owned and locked rewards across every category, with progress to the next
 // unlock. Uses the real inventory; relaxation games never earn rewards.
-export default function RewardsPanel({ refreshKey, onStudy }) {
+export default function RewardsPanel({ refreshKey, onStudy, onCollection }) {
     const [data, setData] = useState(null);
 
     useEffect(() => {
@@ -34,7 +34,7 @@ export default function RewardsPanel({ refreshKey, onStudy }) {
     const image = reward ? assetSrc(`furniture-${reward.id}`)??assetSrc(`food-${reward.id}`) : null;
     const skin = next?.kind === 'skin' ? next.id.split(':') : null;
     return (
-        <Panel title="Rewards and milestones" icon={Trophy}
+        <Panel className="mochi-journal-rewards" title="Discoveries" icon={Trophy}
             subtitle={`${companion.points} study points · ${unlocked} of ${total} rewards unlocked. Relaxation games never earn rewards.`}>
             {next ? (
                 <div className="mochi-journal-next grid gap-2">
@@ -50,8 +50,9 @@ export default function RewardsPanel({ refreshKey, onStudy }) {
                     </div>
                     {onStudy&&<Button variant="outline" size="sm" onClick={onStudy}>Study towards this reward</Button>}
                 </div>
-            ) : <p className="text-sm">You have unlocked every reward.</p>}
-            <RewardCollection companion={companion} room={room} compact />
+            ) : <div className="mochi-journal-complete"><Trophy aria-hidden="true"/><h3>Every discovery is yours.</h3><p>You have unlocked the entire current collection. Keep studying at your own pace.</p></div>}
+            <div className="mochi-journal-collection"><RewardCollection companion={companion} room={room} compact /></div>
+            <Button className="mochi-journal-open-collection" variant="outline" onClick={onCollection}>Explore your collection</Button>
         </Panel>
     );
 }

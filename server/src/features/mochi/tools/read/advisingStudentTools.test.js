@@ -12,11 +12,14 @@ function fixture() {
     let identity = { id: context.id, actor: context.actor, studentId: context.studentId };
     let balance = 100;
     let status = 'ACCEPTED';
+    let gpa = 2.3;
+    let historyCalls = 0;
     const runtime = createAdvisingStudentTools({
         resolveIdentity: async () => identity,
         getTerm: async key => key === id(4) ? term : null,
         listTerms: async () => [term], now: () => new Date('2026-12-07'),
-        readHistory: async studentId => ({ studentId, records: [{ id: id(6), academicYear: term.academicYear, season: term.season }] }),
+        readSummary: async studentId => ({ studentId, gpa, completedHours: 60, currentSemester: 3, major: 'CS' }),
+        readHistory: async studentId => { historyCalls++; return { studentId, gpa, records: [{ id: id(6), academicYear: term.academicYear, season: term.season }] }; },
         readRemaining: async studentId => ({ studentId, remainingCourses: [{ courseCode: 'CS101', name: 'Required', courseType: 'CORE', creditHours: 3 }, { courseCode: 'E1', courseType: 'ELECTIVE' }] }),
         readPreferences: async ({ studentId, termId }) => ({ studentId, termId, preferences: { id: id(5) } }),
         readRequests: async () => [{ id: id(6), courseCode: 'CS101', componentType: 'LECTURE', status: 'PENDING', submittedAt: '2026-12-06T23:00:00.000Z' }, { id: id(7), courseCode: 'CS101', componentType: 'LAB', status: 'WITHDRAWN', submittedAt: '2026-12-06T12:00:00.000Z' }],
@@ -24,13 +27,14 @@ function fixture() {
         readPlan: async () => ({ plan: { _id: id(7), status, courseAssignments: [] } }),
     });
     return { ...runtime, execute: (name, args = {}, ctx = context) => runtime.tools.find(t => t.name === name).execute(args, ctx),
+        historyCalls: () => historyCalls, changeGpa: () => { gpa = 2.5; },
         revoke: () => { identity = null; }, changeBalance: () => { balance++; }, draft: () => { status = 'DRAFT'; } };
 }
 test('student tools registered with correct actor access', () => {
     const registry = createToolRegistry(readTools);
     assert.equal(registry.listForActor('advising_student').length, 10);
     assert.equal(registry.listForActor('normal_student').length, 3);
-    assert.equal(registry.listForActor('advisor').length, 8);
+    assert.equal(registry.listForActor('advisor').length, 9);
 });
 test('advising tools return protected results and no actions', async () => {
     const f = fixture();
@@ -72,4 +76,36 @@ test('request cards preserve real status and Cairo submission date without expos
         { label: 'CS101 · LECTURE', submitted: '2026-12-07', status: 'Pending' },
         { label: 'CS101 · LAB', submitted: '2026-12-06', status: 'Withdrawn' },
     ] }, navigation: { target: 'MY_SLOT_CHANGE_REQUESTS', params: { termId: id(4) } } }]);
+});
+
+
+test('academic summary avoids full transcript and retains protected revalidation', async () => {
+    const f = fixture();
+    const result = await f.execute('get_my_academic_history');
+    assert.equal(result.success, true);
+    assert.equal(result.data.gpa, 2.3);
+    assert.equal(result.data.completedHours, 60);
+    assert.equal(Object.hasOwn(result.data, 'records'), false);
+    assert.equal(f.historyCalls(), 0);
+    assert.ok(Buffer.byteLength(JSON.stringify(result)) < 1024);
+    const ref = result.data.provenance.references[0];
+    assert.equal(ref.resource, 'mochi-advising:summary:all');
+    assert.equal(await f.revalidatePermission({ ownerId: context.id, reference: ref }), true);
+    f.changeGpa();
+    assert.equal(await f.revalidatePermission({ ownerId: context.id, reference: ref }), false);
+    f.revoke();
+    assert.equal((await f.execute('get_my_academic_history', { detail: 'summary' })).error.code, 'FORBIDDEN');
+});
+
+test('explicit records and term queries still retrieve detailed history', async () => {
+    const f = fixture();
+    for (const args of [{ detail: 'records' }, { termId: id(4) }]) {
+        const result = await f.execute('get_my_academic_history', args);
+        assert.equal(result.success, true);
+        assert.equal(result.data.records.length, 1);
+        assert.ok(result.data.provenance.references[0].resource.startsWith('mochi-advising:history:'));
+        assert.equal(await f.revalidatePermission({ ownerId: context.id, reference: result.data.provenance.references[0] }), true);
+    }
+    assert.ok(f.historyCalls() > 0);
+    assert.equal((await f.execute('get_my_academic_history', { detail: 'invalid' })).error.code, 'VALIDATION_ERROR');
 });

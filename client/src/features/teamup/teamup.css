@@ -629,7 +629,7 @@ body:has(.teamup-workspace) .winter-persistent-cat[data-advising-control-overlap
 }
 .teamup-workspace .teamup-picker-inline > input:focus-visible { outline: none; }
 .teamup-workspace .teamup-picker-inline > button { flex: none; margin-inline-start: auto; }
-.teamup-workspace .teamup-edit-fields .teamup-tags li { max-width: 100%; overflow-wrap: anywhere; }
+.teamup-workspace .teamup-picker-inline .teamup-tags li { color: var(--teamup-ink); background: var(--teamup-tint); max-width: 100%; overflow-wrap: anywhere; }
 .teamup-workspace .teamup-edit-availability { max-height: 12rem; }
 .teamup-workspace .teamup-edit-availability table { min-width: 27rem; }
 .teamup-workspace .teamup-edit-availability :is(input, [data-slot="select-trigger"]) {
@@ -646,9 +646,6 @@ body:has(.teamup-workspace) .winter-persistent-cat[data-advising-control-overlap
 .teamup-workspace .teamup-wizard-form .teamup-time-trigger { min-height: 2.55rem; padding: .5rem .65rem; font-weight: 450; }
 .teamup-workspace .teamup-wizard-form .teamup-time-trigger[aria-invalid="true"],
 .teamup-workspace .teamup-wizard-form .teamup-picker-inline:has(input[aria-invalid="true"]) { border-color: var(--destructive); }
-.teamup-workspace .teamup-wizard-form .teamup-picker-inline .teamup-tags li {
-    background: var(--teamup-tint); color: var(--teamup-ink); max-width: 100%; overflow-wrap: anywhere;
-}
 .teamup-workspace .teamup-time-trigger svg { flex: none; }
 .teamup-time-positioner { z-index: 50; }
 .teamup-time-popup {

@@ -266,7 +266,7 @@ test('simple and paraphrased requests both use dynamic tool selection', async ()
 
 test('production policy rejects unsupported prose regardless of wording or language', async () => {
     for (const message of ['What is my GPA?', 'What is my cumulative average?', 'معدلي كام؟', 'And mine?']) {
-        const s = setup([finish('Your cumulative average is 3.5.')], [read], { ...academic, enforceEvidence: true });
+        const s = setup([finish('Your cumulative average is 3.5.'), finish('Your cumulative average is 3.5.')], [read], { ...academic, enforceEvidence: true });
         const r = await s.run({ message });
         assert.equal(r.stopReason, 'unverified_academic_response');
         assert.doesNotMatch(r.content, /3.5/);
@@ -343,4 +343,113 @@ test('provider payload failure returns a safe narrowing response', async () => {
     assert.equal(r.stopReason, 'provider_payload_limit');
     assert.match(r.content, /narrow/);
     assert.doesNotMatch(r.content, /private details/);
+});
+
+ test('production retries a fresh record question with required dynamic tool selection', async () => {
+    const s = setup([finish('Unverified draft'), call(second.name), finish('Verified courses')],
+        [withReadRefs(second, [ref()])], { ...academic, enforceEvidence: true });
+    const r = await s.run({ message: 'Show me my registered courses.' });
+    assert.equal(s.requests[1].toolChoice, 'required');
+    assert.equal(s.requests[2].toolChoice, 'auto');
+    assert.equal(r.content, 'Verified courses');
+    assert.deepEqual(r.executedToolNames, [second.name]);
+});
+
+test('production capability choice returns only server-authored role-filtered help', async () => {
+    const s = setup([call('describe_mochi_capabilities')], [read, { ...second, allowedActors: ['administrator'] }], { ...academic, enforceEvidence: true });
+    const r = await s.run({ message: 'Hello Mochi, what can you help me with?' });
+    assert.match(r.content, /Your schedule/);
+    assert.doesNotMatch(r.content, /registered courses/);
+    assert.equal(r.toolCalls, 0);
+    assert.equal(r.requiresPermissionRevalidation, false);
+});
+
+
+test('production recovers a lookup-only answer without repeating the lookup', async () => {
+    for (const name of ['resolve_academic_term', 'find_advising_student']) {
+        const lookup = withReadRefs({ ...read, name }, [ref()]);
+        const s = setup([call(name), finish('Unverified old schedule'),
+            call(read.name, 'call2'), finish('Fresh schedule')],
+            [lookup, withReadRefs(read, [ref()])], { ...academic, enforceEvidence: true });
+        const r = await s.run({ message: 'Show me my weekly schedule.', publicHistory: [
+            { role: 'user', content: 'Show my schedule' },
+            { role: 'assistant', content: 'Earlier schedule' },
+        ] });
+        assert.equal(r.stopReason, 'completed');
+        assert.equal(r.content, 'Fresh schedule');
+        assert.deepEqual(r.executedToolNames, [name, read.name]);
+        assert.equal(s.requests[2].toolChoice, 'required');
+        assert.ok(s.requests[2].messages.some(m => m.role === 'tool'));
+        assert.doesNotMatch(JSON.stringify(s.requests[2].messages), /Unverified old schedule/);
+    }
+});
+
+test('lookup-only recovery remains bounded and does not imply permission denial', async () => {
+    const lookup = withReadRefs({ ...read, name: 'resolve_academic_term' }, [ref()]);
+    const s = setup([call(lookup.name), finish('Unsupported schedule'), finish('Still unsupported')],
+        [lookup, read], { ...academic, enforceEvidence: true });
+    const r = await s.run({ message: 'Show my schedule' });
+    assert.equal(r.stopReason, 'unverified_academic_response');
+    assert.equal(r.iterations, 3);
+    assert.deepEqual(r.cards, []);
+    assert.doesNotMatch(r.content, /outside your role|assigned scope|Unsupported|Still unsupported/);
+});
+
+test('general concept is a safe model-selected response, not unverified record prose', async () => {
+    const s = setup([call('explain_academic_concept', 'definition', '{"concept":"gpa"}')], [read], { ...academic, enforceEvidence: true });
+    const r = await s.run({ message: 'What is GPA?' });
+    assert.match(r.content, /Grade Point Average/);
+    assert.equal(r.toolCalls, 0);
+    assert.equal(r.requiresPermissionRevalidation, false);
+    assert.ok(!s.requests[0].tools.some(t => t.function.name === 'describe_mochi_capabilities'));
+});
+test('invalid introduction choice is not released for academic data requests', async () => {
+    const s = setup([call('describe_mochi_capabilities'), call(read.name, 'fresh'), finish('Verified schedule')], [withReadRefs(read, [ref()])], { ...academic, enforceEvidence: true });
+    const r = await s.run({ message: 'Show my schedule' });
+    assert.equal(r.content, 'Verified schedule');
+    assert.equal(s.requests[1].toolChoice, 'required');
+});
+test('draft-only failure returns a safe domain explanation', async () => {
+    const draftRead = { ...read, name: 'validate_student_schedule', execute: async () => toolFailure('DRAFT_NOT_EDITABLE', 'internal details') };
+    const s = setup([call(draftRead.name)], [draftRead], { ...academic, enforceEvidence: true });
+    const r = await s.run({ message: 'Validate the schedule' });
+    assert.equal(r.stopReason, 'safe_tool_rejection');
+    assert.equal(r.safeFailureCode, 'DRAFT_NOT_EDITABLE');
+    assert.match(r.content, /open advising draft/);
+    assert.doesNotMatch(r.content, /internal details/);
+});
+test('a mutation request continues to a proposal when the first read is insufficient', async () => {
+    const s = setup([call(read.name), finish('Here is the current tutorial.'), call(proposal.name, 'proposal'), finish()], [withReadRefs(read, [ref()]), proposal], { ...academic, enforceEvidence: true });
+    const r = await s.run({ message: 'Submit a slot-change request for my tutorial.' });
+    assert.equal(r.stopReason, 'confirmation_required');
+    assert.equal(r.pendingAction.id, preview.id);
+    assert.equal(s.requests.length, 3);
+    assert.doesNotMatch(r.content, /Proposed tutorial change/);
+});
+
+test('unavailable draft read does not discard independent protected profile evidence', async () => {
+    const draft = {...read,name:'validate_student_schedule',execute:async()=>toolFailure('DRAFT_NOT_EDITABLE','private')};
+    const profile = withReadRefs({...read,name:'get_student_academic_profile'},[ref()]);
+    const s = setup([call(draft.name),call(profile.name,'profile'),finish('Verified profile')],[draft,profile],{...academic,enforceEvidence:true});
+    const r = await s.run({message:'Analyze the student profile and validate the draft'});
+    assert.equal(r.stopReason,'partial_completed');
+    assert.match(r.content,/Verified profile/);
+    assert.match(r.content,/open advising draft/);
+    assert.doesNotMatch(r.content,/private/);
+    assert.equal(r.readProvenance.references.length,1);
+});
+test('role-qualified capabilities need no provider or records',async()=>{
+    const s=setup([], [{...read,name:'get_pending_work',allowedActors:['coordinator']}],{...academic,enforceEvidence:true});
+    const r=await s.run({message:'Hello Mochi, what can you help me with as a coordinator?',context:{id:ID,conversationId:ID,actor:'coordinator'}});
+    assert.match(r.content,/Pending academic work/);
+    assert.equal(s.requests.length,0);
+});
+test('incomplete admin term input cannot invoke a proposal with invented dates',async()=>{
+    let executed=false;
+    const adminProposal={...proposal,name:'propose_academic_term_creation',allowedActors:['administrator'],execute:async()=>{executed=true;return toolSuccess({});}};
+    const s=setup([call(adminProposal.name)], [adminProposal],{...academic,enforceEvidence:true});
+    const r=await s.run({message:'Create a Spring 2028/2029 academic term',context:{id:ID,conversationId:ID,actor:'administrator'}});
+    assert.equal(executed,false);
+    assert.equal(r.safeFailureCode,'TERM_CREATION_DETAILS_REQUIRED');
+    assert.match(r.content,/registration start and end/);
 });

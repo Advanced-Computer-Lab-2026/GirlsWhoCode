@@ -124,5 +124,5 @@ export function TeamUpSkeleton({ kind, label, ...options }) {
         case 'reschedule': content = block('65%', 18); break;
         default: content = text();
     }
-    return <div className="acl-page-skeleton teamup-loading" role="status" aria-label={label} aria-busy="true"><div aria-hidden="true">{content}</div></div>;
+    return <div className="acl-page-skeleton teamup-loading" data-skeleton={kind} role="status" aria-label={label} aria-busy="true"><div aria-hidden="true">{content}</div></div>;
 }

@@ -54,6 +54,7 @@ import usersRouter from './routes/users.js';
 import notificationsRouter from './routes/notifications.js';
 import { startProbationWarnings } from './services/probationWarningService.js';
 import { startAdvisingDeadlineReminders } from './services/advisingDeadlineReminderService.js';
+import { startGucFuturesOpportunityReminders } from './services/gucFuturesReminderService.js';
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
 import profileRoutes from './routes/profile.routes.js';
@@ -66,6 +67,7 @@ import slotChangeRequestsRouter from './routes/slotChangeRequests.js';
 import { advisorRouter } from './routes/advisorRoutes.js';
 import { advisingStudentRouter } from "./routes/advisingStudentRoutes.js";
 import extraHoursFinancialRoutes from "./routes/extraHoursFinancialRoutes.js";
+import gucFuturesRouter from './routes/gucFuturesRoutes.js';
 import { advisingConnectRouter } from './features/advising-connect/conversationRoutes.js';
 import { mochiRouter } from './features/mochi/router.js';
 import { createMochiWorld } from './features/mochi-world/index.js';
@@ -104,6 +106,7 @@ if (req92Config || req91Config) app.use((req, res, next) => {
 app.use('/api/extra-hours-payments', createStripeWebhookRouter({ runtime: () => req91Runtime }));
 // Mochi's World study material: up to 40,000 characters (any script) per upload.
 app.use('/api/mochi-world/library', express.json({ limit: '192kb' }));
+app.use('/api/guc-futures/admin/scad-booklet', express.json({ limit: '15mb' }));
 app.use(express.json());
 
 // Shared with the Mochi's World cafe socket so it authenticates with the same session.
@@ -142,6 +145,7 @@ app.use((req, res, next) => {
 app.post('/api/auth/logout', mochiWorld.onLogout);
 app.use('/api/auth', authRoutes);
 app.use('/api/notifications', notificationsRouter);
+app.use('/api/guc-futures', gucFuturesRouter);
 
 app.use('/api/profile', profileRoutes);
 app.use('/api/academic-terms', academicTermsRouter);
@@ -269,6 +273,8 @@ export async function startServer({ paymentProvider } = {}) {
         server.once('close', stopReminders);
         const stopSwapExpiry = startSwapRequestExpiry();
         server.once('close', stopSwapExpiry);
+        const stopGucFuturesReminders = startGucFuturesOpportunityReminders();
+        server.once('close', stopGucFuturesReminders);
       }
     });
     const cafeSocket = mochiWorld.attach({ httpServer: server, sessionMiddleware });

@@ -21,6 +21,7 @@ export async function sendAdvisingConnectReminders(now = new Date()) {
         const t = await AdvisingTask.findById(row._id).lean();
         const type = t && taskReminder(t,now);
         if (!type) continue;
+        if (t.appointmentId && !await AdvisingAppointment.exists({_id:t.appointmentId,conversationId:t.conversationId,status:"confirmed"})) continue;
         const c = await AdvisingConversation.findById(t.conversationId).lean();
         const participants = await notificationParticipants(c);
         if (!participants) continue;

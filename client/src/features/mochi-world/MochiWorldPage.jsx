@@ -2,10 +2,9 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner';
 import { BarChart3, BookOpen, CalendarDays, Coffee, Gamepad2, House, PawPrint, Compass, ChevronDown } from 'lucide-react';
 import { errorMessage, mochiWorldApi } from '../../api/mochiWorld.js';
-import StatsPanel from './StatsPanel.jsx';
+import StudyJournal from './StudyJournal.jsx';
 import LibraryPanel from './library/LibraryPanel.jsx';
 import HomeScreen from './home/HomeScreen.jsx';
-import RewardsPanel from './RewardsPanel.jsx';
 import RelaxationPanel from './relax/RelaxationPanel.jsx';
 import StudyWorkspace from './StudyWorkspace.jsx';
 import './mochi-world.css';
@@ -103,10 +102,7 @@ export default function MochiWorldPage() {
                 )}
                 {tab === 'relax' && <RelaxationPanel onOpenPlanner={() => setTab('planner')} />}
                 {tab === 'progress' && (
-                    <div className="mochi-progress-layout" aria-label="Personal study journal">
-                        <div className="grid min-w-0 gap-3.5"><StatsPanel refreshKey={refreshKey} /></div>
-                        <RewardsPanel refreshKey={refreshKey} onStudy={()=>setTab('planner')} />
-                    </div>
+                    <StudyJournal refreshKey={refreshKey} onStudy={() => navigate('planner')} />
                 )}
             </section>
         </div>

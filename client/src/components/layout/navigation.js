@@ -9,6 +9,7 @@ import {
     FileCheck2,
     Flag,
     GraduationCap,
+    Coffee,
     House,
     LayoutList,
     UserRoundCog,
@@ -27,6 +28,11 @@ export const navigationByRole = {
         to: '/student/registered-courses',
         label: 'Registered Courses',
         icon: BookOpen,
+    },
+    {
+        to: '/student/guc-futures',
+        label: 'GUC Futures',
+        icon: Coffee,
     },
     { to: '/student/teamup', label: 'TeamUp', icon: Users },
     { to: '/student/mochi-world', label: "Mochi's World", icon: Clock3 },
@@ -58,6 +64,11 @@ ADVISING_STUDENT: [
         label: 'Extra Hours',
         icon: ClipboardList,
     },
+    {
+        to: '/student/guc-futures',
+        label: 'GUC Futures',
+        icon: Coffee,
+    },
     { to: '/student/teamup', label: 'TeamUp', icon: Users },
     { to: '/student/mochi-world', label: "Mochi's World", icon: Clock3 },
 ],
@@ -65,6 +76,7 @@ ADVISING_STUDENT: [
 
     ADVISOR: [
         { to: "/advisor/home", label: "Home", icon: House },
+        { to: '/advisor/guc-futures', label: 'GUC Futures', icon: Coffee },
         { to: '/advisor/extra-hours', label: 'Extra Hours', icon: ClipboardList },
         {
             to: '/advisor/students',
@@ -98,12 +110,18 @@ ADVISING_STUDENT: [
 
         { to: '/coordinator/exit-exams', label: 'Exit Exams', icon: FileCheck2, group: 'Graduation' },
         { to: '/coordinator/graduation-plans', label: 'Graduation Plans', icon: GraduationCap, group: 'Graduation' },
+        { to: '/coordinator/guc-futures', label: 'GUC Futures', icon: Coffee, group: 'Graduation' },
 
         { to: '/coordinator/advisors', matchPrefix: '/coordinator/advisors', label: 'Advisor Management', icon: UserRoundCog },
         { to: '/coordinator/extra-hours-financial-records', label: 'Financial Records', icon: WalletCards },
     ],
 
     ADMINISTRATOR: [
+        {
+            to: '/admin/guc-futures',
+            label: 'GUC Futures',
+            icon: Coffee,
+        },
         {
             to: '/admin/students',
             label: 'Students',

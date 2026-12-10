@@ -18,7 +18,27 @@ export function previewNavigationState(navigation, type, role) {
     return candidate.type === type && candidate.roles.includes(role) ? 'inactive' : 'rejected';
 }
 
+const navigationPages = {
+    MY_TRANSCRIPT: ['/student/academic-records?tab=transcript', ['ADVISING_STUDENT']],
+    MY_ACADEMIC_RECORDS: ['/student/academic-records', ['ADVISING_STUDENT']],
+    MY_WEEKLY_SCHEDULE: ['/student/schedule', ['NORMAL_STUDENT','ADVISING_STUDENT']],
+    MY_REGISTERED_COURSES: ['/student/registered-courses', ['NORMAL_STUDENT','ADVISING_STUDENT']],
+    MY_PREFERENCES: ['/student/scheduling-preferences', ['ADVISING_STUDENT']],
+    MY_WALLET: ['/student/wallet', ['ADVISING_STUDENT']],
+    MY_GRADUATION_PLAN: ['/student/graduation-plan', ['ADVISING_STUDENT']],
+    ADVISOR_ASSIGNED_STUDENTS: ['/advisor/students', ['ADVISOR']],
+    COORDINATOR_STUDENT_DIRECTORY: ['/coordinator/students', ['COORDINATOR']],
+    COORDINATOR_SLOT_REQUESTS: ['/coordinator/slot-change-requests', ['COORDINATOR']],
+    ADMIN_TERMS: ['/admin/academic-terms', ['ADMINISTRATOR']],
+    ADMIN_OFFERINGS: ['/admin/course-offerings/view', ['ADMINISTRATOR']],
+};
 export function productionNavigationPath(navigation, type, role) {
+    if (type === 'navigation') {
+        if (!navigation || !Object.hasOwn(navigationPages, navigation.target) || !navigation.params
+            || typeof navigation.params !== 'object' || Array.isArray(navigation.params) || Object.keys(navigation.params).length) return null;
+        const [path, roles] = navigationPages[navigation.target];
+        return roles.includes(role) ? path : null;
+    }
     if (type === 'statistics' && navigation) {
         const { target, params } = navigation;
         if (!params || typeof params !== 'object' || Array.isArray(params)) return null;

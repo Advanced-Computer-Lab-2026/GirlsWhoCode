@@ -15,3 +15,12 @@ test('rejects ambiguous or absent terms', async () => { for (const rows of [[], 
 test('rejects partial or invalid academic year and unexpected arguments', async () => { for (const args of [{ season: 'WINTER' }, { academicYear: '2026/2028', season: 'WINTER' }, { studentId: id }]) assert.equal((await create().tool.execute(args, context)).success, false); });
 test('requires valid authenticated context', async () => { assert.equal((await create().tool.execute({}, {})).error.code, 'FORBIDDEN'); });
 test('rejects changed historical term snapshot', async () => { const result = await create().tool.execute({}, context); assert.equal(await create([{...term, termEndDate: '2027-02-01'}]).revalidate({ ownerId: id, reference: result.data.provenance.references[0] }), false); });
+
+test('coordinator can retrieve actual deadlines and old deadline snapshots are invalidated', async () => {
+    const dated = { ...term, advisingDeadline: '2027-01-20', wholeScheduleSwapDeadline: '2027-01-31' };
+    const r = await create([dated]).tool.execute({}, {id, conversationId:id, actor:'coordinator'});
+    assert.equal(r.data.term.advisingDeadline, '2027-01-20');
+    assert.equal(r.data.term.wholeScheduleSwapDeadline, '2027-01-31');
+    assert.equal(r.data.term.registrationStartDate, null);
+    assert.equal(await create([{...dated, advisingDeadline:'2027-01-21'}]).revalidate({ownerId:id, reference:r.data.provenance.references[0]}), false);
+});

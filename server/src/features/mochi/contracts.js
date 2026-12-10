@@ -12,7 +12,7 @@ export const MOCHI_ACTORS = Object.freeze([
 export const MOCHI_LIMITS = Object.freeze({
     MAX_MESSAGE_LENGTH: 4000,
     MAX_TOOL_CALLS: 8,
-    MAX_ITERATIONS: 6,
+    MAX_ITERATIONS: 9,
     MAX_HISTORY_MESSAGES: 20,
     REQUEST_TIMEOUT_MS: 90000,
     ACTION_EXPIRY_MINUTES: 10,
@@ -40,6 +40,8 @@ export const MOCHI_CARD_TYPES = Object.freeze([
     'course',
     'request',
     'statistics',
+    'academic_detail',
+    'navigation',
 ]);
 
 export const objectIdSchema = z

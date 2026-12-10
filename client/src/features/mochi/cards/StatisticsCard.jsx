@@ -20,11 +20,11 @@ export default function StatisticsCard({ metrics, students }) {
                         <li key={index}>
                             <strong>{student.fullName ?? 'Name unavailable'}</strong>
                             <p>{student.studentNumber ?? 'Student number unavailable'}</p>
-                            {student.blockingStep && <p className="mochi-card-muted">{student.blockingStep.replaceAll('_', ' ')}</p>}
+                            <p className="mochi-card-muted">{student.blockingStep ? student.blockingStep.replaceAll('_', ' ') : 'No blocking step recorded'}</p>
                         </li>
                     ))}
                 </ul>
-                {students.total > students.rows.length && <p className="mochi-card-muted">Open the related page for the remaining records.</p>}
+                {students.total > students.rows.length && <p className="mochi-card-muted">Ask for another page or a specific student to view more.</p>}
             </div>
         )}
         </>

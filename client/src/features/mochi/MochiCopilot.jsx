@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AlertCircle, History, MessageCircle, Mic, Plus, RotateCcw, Send, Square, Volume2 } from 'lucide-react';
+import { AlertCircle, ArrowUp, MessageCircle, Mic, PanelLeft, RotateCcw, Square, SquarePen, Volume2 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { createLiveSession } from './liveSession.js';
 import { Button } from '../../components/ui/button.jsx';
@@ -31,14 +31,14 @@ function createPreviewSession(role) {
     return { chat, actions };
 }
 
-function CopilotSession({ preview, role }) {
+function CopilotSession({ preview, role, accountId }) {
     const { pathname } = useLocation();
     const navigate = useNavigate();
     const [open, setOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [{ chat, actions }] = useState(() => preview
         ? createPreviewSession(role)
-        : createLiveSession(role));
+        : createLiveSession(role, accountId));
     const state = useSyncExternalStore(chat.subscribe, chat.getSnapshot);
     const actionState = useSyncExternalStore(actions.subscribe, actions.getSnapshot);
     const { draft, messages, pending, error, full, conversationLoading, conversationError } = state;
@@ -63,7 +63,7 @@ function CopilotSession({ preview, role }) {
     }, [state.accessDenied, stopAll]);
     useEffect(() => {
         const log = scrollRef.current;
-        if (open && log) log.scrollTop = historyOpen ? 0 : log.scrollHeight;
+        if (open && log) log.scrollTop = log.scrollHeight;
     }, [open, historyOpen, messages.length, pending, error]);
 
     function submit(event, retry = false) {
@@ -127,6 +127,13 @@ function CopilotSession({ preview, role }) {
                 initialFocus={inputRef}
             >
                 <header className="mochi-copilot-header">
+                    {!state.accessDenied && (
+                        <Button type="button" variant="ghost" size="icon" className="mochi-history-toggle"
+                            aria-label={historyOpen ? 'Close history' : 'Open history'} title={historyOpen ? 'Close history' : 'Open history'}
+                            aria-expanded={historyOpen} aria-controls={historyOpen ? `${inputId}-history` : undefined} onClick={toggleHistory}>
+                            <PanelLeft aria-hidden="true" />
+                        </Button>
+                    )}
                     <span className="mochi-copilot-avatar" aria-hidden="true">
                         <img
                             src={`${import.meta.env.BASE_URL}winter/mochi-copilot-avatar.png`}
@@ -139,172 +146,180 @@ function CopilotSession({ preview, role }) {
                         <DialogTitle>Mochi Copilot</DialogTitle>
                         <DialogDescription>Academic workspace assistant</DialogDescription>
                     </div>
+                    {!state.accessDenied && !historyOpen && (
+                        <Button type="button" variant="ghost" size="icon" className="mochi-header-new"
+                            aria-label="New conversation" title="New conversation" onClick={() => void openConversation()}>
+                            <SquarePen aria-hidden="true" />
+                        </Button>
+                    )}
                 </header>
-                <div className="mochi-copilot-body" ref={scrollRef}>
-                    {!state.accessDenied && (
-                        <>
-                            {preview && <p className="mochi-copilot-preview">Development preview · Synthetic history resets on reload</p>}
-                            <div className="mochi-copilot-history-toolbar">
-                                <Button type="button" size="sm" variant="outline" aria-expanded={historyOpen} onClick={toggleHistory}>
-                                    <History aria-hidden="true" /> History
-                                </Button>
-                                <Button type="button" size="sm" variant="outline" className="mochi-copilot-new" onClick={() => void openConversation()}>
-                                    <Plus aria-hidden="true" /> New conversation
-                                </Button>
-                            </div>
-                        </>
-                    )}
+                <div className="mochi-workspace" data-history-open={historyOpen && !state.accessDenied}>
                     {historyOpen && !state.accessDenied && (
-                        <MochiConversationHistory
-                            state={state}
-                            onSelect={id => void openConversation(id)}
-                            onLoad={() => void chat.loadHistory()}
-                            onMore={() => void chat.loadHistory({ more: true })}
-                        />
+                        <aside id={`${inputId}-history`} className="mochi-history-sidebar" aria-label="Chat navigation">
+                            <Button type="button" variant="ghost" className="mochi-sidebar-new" onClick={() => void openConversation()}>
+                                <SquarePen aria-hidden="true" /> New chat
+                            </Button>
+                            <MochiConversationHistory
+                                state={state}
+                                onSelect={id => void openConversation(id)}
+                                onLoad={() => void chat.loadHistory()}
+                                onMore={() => void chat.loadHistory({ more: true })}
+                                onTogglePin={chat.togglePin}
+                            />
+                        </aside>
                     )}
-                    {conversationLoading && <p role="status">Opening conversation…</p>}
-                    {conversationError && <p role="alert">{conversationError}</p>}
-                    {!historyOpen && !state.accessDenied && !conversationLoading && !conversationError && !visibleMessages.length && (
-                        <div className="mochi-copilot-welcome">
-                            <MessageCircle aria-hidden="true" />
-                            <h2>Hi, I’m Mochi.</h2>
-                            <p>{state.conversationId
-                                ? 'No messages are available in this conversation. You can send a new message.'
-                                : preview
-                                    ? 'Try the chat with a sample question.'
-                                    : 'Ask Mochi a general question or open a conversation from History.'}</p>
+                    <div className="mochi-chat-pane">
+                        <div className="mochi-copilot-body" ref={scrollRef}>
+                            {preview && !state.accessDenied && <p className="mochi-copilot-preview">Development preview · Synthetic history resets on reload</p>}
+                            {conversationLoading && <p role="status">Opening conversation…</p>}
+                            {conversationError && <p role="alert">{conversationError}</p>}
+                            {!state.accessDenied && !conversationLoading && !conversationError && !visibleMessages.length && (
+                                <div className="mochi-copilot-welcome">
+                                    <MessageCircle aria-hidden="true" />
+                                    <h2>Hi, I’m Mochi.</h2>
+                                    <p>{state.conversationId
+                                        ? 'No messages are available in this conversation. You can send a new message.'
+                                        : preview
+                                            ? 'Try the chat with a sample question.'
+                                            : 'Ask Mochi a general question or open a conversation from History.'}</p>
+                                </div>
+                            )}
+                            <ol className="mochi-copilot-thread" role="log" aria-label="Conversation">
+                                {visibleMessages.map((message, index) => {
+                                    const proposal = actionState.proposal;
+                                    const fresh = proposal && proposal.conversationId === state.conversationId
+                                        && proposal.messageId === message.id && proposal.action.id === message.pendingAction?.id
+                                        && proposal.action.type === message.pendingAction?.type
+                                        && (preview || message.pendingAction.status === 'PENDING');
+                                    return (
+                                        <li key={index} className={`mochi-copilot-message mochi-copilot-message--${message.role}`}>
+                                            <span>{message.role === 'user' ? 'You' : 'Mochi'}</span>
+                                            <p>{message.content}</p>
+                                            <MochiMessageCards key={message.id} message={message} role={role} preview={preview} onNavigate={path => { setOpen(false); navigate(path); }} />
+                                            {message.role === 'assistant' && message.pendingAction && (
+                                                <MochiActionConfirmation
+                                                    key={message.pendingAction.id}
+                                                    action={fresh ? actionState.current : message.pendingAction}
+                                                    role={role}
+                                                    preview={preview}
+                                                    actionable={Boolean(fresh && open && !historyOpen && !state.accessDenied)}
+                                                    blocked={Boolean(pending || state.sending || conversationLoading || actionState.busy)}
+                                                    phase={fresh ? actionState.phase : 'idle'}
+                                                    pastExpiry={Boolean(fresh && actionState.pastExpiry)}
+                                                    onOperate={operation => void operateAction(operation, {
+                                                        conversationId: state.conversationId, messageId: message.id,
+                                                        actionId: message.pendingAction.id,
+                                                    })}
+                                                />
+                                            )}
+                                            {message.role === 'assistant' && message.content.trim() && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="mochi-copilot-playback"
+                                                    disabled={!voice.playbackSupported}
+                                                    onClick={() => {
+                                                        if (voice.playingId === index) voice.stopPlayback();
+                                                        else if (open) voice.play(index, message.content);
+                                                    }}
+                                                >
+                                                    {voice.playingId === index
+                                                        ? <><Square aria-hidden="true" /> Stop playback</>
+                                                        : <><Volume2 aria-hidden="true" /> Read aloud</>}
+                                                </Button>
+                                            )}
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                            {pending && !error && <p className="mochi-copilot-status" role="status">Waiting for Mochi’s reply…</p>}
+                            {(error || (!state.sending && (state.retryPending || state.failedDraft))) && (!historyOpen || state.accessDenied) && (
+                                <div className="mochi-copilot-warning">
+                                    <AlertCircle size={18} aria-hidden="true" />
+                                    <div className="mochi-copilot-warning-content">
+                                        <strong>{error?.includes('usage limit') ? 'Usage limit reached' : 'Message recovery'}</strong>
+                                        <p role="alert">{error || 'The previous submission can be retried safely using its original request ID.'}</p>
+                                        {(state.retryPending || state.failedDraft) && (
+                                            <Button type="button" size="sm" variant="outline" disabled={!canRetry} onClick={event => submit(event, true)}>
+                                                <RotateCcw aria-hidden="true" /> {state.retryPending ? 'Retry original' : 'Send again'}
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                            {state.refreshError && (
+                                <div>
+                                    <p className="mochi-copilot-error" role="alert">{state.refreshError}</p>
+                                    <Button type="button" variant="outline" size="sm" disabled={Boolean(pending || conversationLoading)}
+                                        onClick={() => void chat.refreshConversation()}>
+                                        Refresh conversation
+                                    </Button>
+                                </div>
+                            )}
+                            {!voice.playbackSupported && messages.some(message => message.role === 'assistant') && (
+                                <p className="mochi-copilot-status">Read-aloud is unavailable in this browser.</p>
+                            )}
+                            {voice.playbackError && <p className="mochi-copilot-error" role="status">{voice.playbackError}</p>}
                         </div>
-                    )}
-                    <ol className="mochi-copilot-thread" hidden={historyOpen} role="log" aria-label="Conversation">
-                        {visibleMessages.map((message, index) => {
-                            const proposal = actionState.proposal;
-                            const fresh = proposal && proposal.conversationId === state.conversationId
-                                && proposal.messageId === message.id && proposal.action.id === message.pendingAction?.id
-                                && proposal.action.type === message.pendingAction?.type
-                                && (preview || message.pendingAction.status === 'PENDING');
-                            return (
-                                <li key={index} className={`mochi-copilot-message mochi-copilot-message--${message.role}`}>
-                                    <span>{message.role === 'user' ? 'You' : 'Mochi'}</span>
-                                    <p>{message.content}</p>
-                                    <MochiMessageCards key={message.id} message={message} role={role} preview={preview} onNavigate={path => { setOpen(false); navigate(path); }} />
-                                    {message.role === 'assistant' && message.pendingAction && (
-                                        <MochiActionConfirmation
-                                            key={message.pendingAction.id}
-                                            action={fresh ? actionState.current : message.pendingAction}
-                                            role={role}
-                                            preview={preview}
-                                            actionable={Boolean(fresh && open && !historyOpen && !state.accessDenied)}
-                                            blocked={Boolean(pending || state.sending || conversationLoading || actionState.busy)}
-                                            phase={fresh ? actionState.phase : 'idle'}
-                                            pastExpiry={Boolean(fresh && actionState.pastExpiry)}
-                                            onOperate={operation => void operateAction(operation, {
-                                                conversationId: state.conversationId, messageId: message.id,
-                                                actionId: message.pendingAction.id,
-                                            })}
-                                        />
-                                    )}
-                                    {message.role === 'assistant' && message.content.trim() && (
+                        <form className="mochi-copilot-composer" onSubmit={submit}>
+                            <label className="sr-only" htmlFor={inputId}>Message Mochi</label>
+                            <div className="mochi-input-shell">
+                                <Textarea
+                                    id={inputId}
+                                    ref={inputRef}
+                                    value={draft}
+                                    rows={2}
+                                    maxLength={MAX_MESSAGE_LENGTH}
+                                    disabled={!canCompose}
+                                    readOnly={Boolean(pending || state.sending || state.retryPending)}
+                                    aria-describedby={`${inputId}-hint`}
+                                    placeholder="Ask Mochi anything…"
+                                    onChange={event => chat.setDraft(event.target.value)}
+                                    onKeyDown={event => {
+                                        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing
+                                            && event.nativeEvent.keyCode !== 229) {
+                                            event.preventDefault();
+                                            if (canSendDraft) event.currentTarget.form.requestSubmit();
+                                        }
+                                    }}
+                                />
+                                <div className="mochi-copilot-controls">
+                                    <span id={`${inputId}-hint`}>{draft.length.toLocaleString('en')} / 4,000</span>
+                                    <div className="mochi-copilot-composer-actions">
                                         <Button
                                             type="button"
-                                            size="sm"
                                             variant="outline"
-                                            className="mochi-copilot-playback"
-                                            disabled={!voice.playbackSupported}
-                                            onClick={() => {
-                                                if (voice.playingId === index) voice.stopPlayback();
-                                                else if (open) voice.play(index, message.content);
-                                            }}
+                                            className="mochi-copilot-microphone"
+                                            aria-label={microphoneActive ? 'Stop listening' : 'Dictate'}
+                                            title={microphoneActive ? 'Stop listening' : 'Dictate'}
+                                            disabled={voice.recognition === 'unsupported' || (!microphoneActive && (!canCompose || Boolean(pending) || state.retryPending))}
+                                            aria-describedby={voice.recognition === 'unsupported'
+                                                ? `${inputId}-voice-status`
+                                                : `${inputId}-voice-privacy ${inputId}-voice-status`}
+                                            onClick={toggleMicrophone}
                                         >
-                                            {voice.playingId === index
-                                                ? <><Square aria-hidden="true" /> Stop playback</>
-                                                : <><Volume2 aria-hidden="true" /> Read aloud</>}
+                                            {microphoneActive
+                                                ? <Square aria-hidden="true" />
+                                                : <Mic aria-hidden="true" />}
                                         </Button>
-                                    )}
-                                </li>
-                            );
-                        })}
-                    </ol>
-                    {pending && !error && <p className="mochi-copilot-status" role="status">Waiting for Mochi’s reply…</p>}
-                    {(error || (!state.sending && (state.retryPending || state.failedDraft))) && (!historyOpen || state.accessDenied) && (
-                        <div className="mochi-copilot-warning">
-                            <AlertCircle size={18} aria-hidden="true" />
-                            <div className="mochi-copilot-warning-content">
-                                <strong>{error?.includes('usage limit') ? 'Usage limit reached' : 'Message recovery'}</strong>
-                                <p role="alert">{error || 'The previous submission can be retried safely using its original request ID.'}</p>
-                                {(state.retryPending || state.failedDraft) && (
-                                    <Button type="button" size="sm" variant="outline" disabled={!canRetry} onClick={event => submit(event, true)}>
-                                        <RotateCcw aria-hidden="true" /> {state.retryPending ? 'Retry original' : 'Send again'}
-                                    </Button>
+                                        <Button type="submit" aria-label="Send message" title="Send message" disabled={!canSendDraft}>
+                                            <ArrowUp aria-hidden="true" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="mochi-copilot-voice-info">
+                                <p id={`${inputId}-voice-status`} role="status">{recognitionMessages[voice.recognition]}</p>
+                                {voice.recognition !== 'unsupported' && (
+                                    <p id={`${inputId}-voice-privacy`}>
+                                        Dictation may send audio to your browser vendor’s online recognition service.
+                                    </p>
                                 )}
                             </div>
-                        </div>
-                    )}
-                    {state.refreshError && (
-                        <div>
-                            <p className="mochi-copilot-error" role="alert">{state.refreshError}</p>
-                            <Button type="button" variant="outline" size="sm" disabled={Boolean(pending || conversationLoading)}
-                                onClick={() => void chat.refreshConversation()}>
-                                Refresh conversation
-                            </Button>
-                        </div>
-                    )}
-                    {!voice.playbackSupported && messages.some(message => message.role === 'assistant') && (
-                        <p className="mochi-copilot-status">Read-aloud is unavailable in this browser.</p>
-                    )}
-                    {voice.playbackError && <p className="mochi-copilot-error" role="status">{voice.playbackError}</p>}
+                        </form>
+                    </div>
                 </div>
-                <form className="mochi-copilot-composer" onSubmit={submit}>
-                    <label htmlFor={inputId}>Message Mochi</label>
-                    <Textarea
-                        id={inputId}
-                        ref={inputRef}
-                        value={draft}
-                        rows={2}
-                        maxLength={MAX_MESSAGE_LENGTH}
-                        disabled={!canCompose}
-                        readOnly={Boolean(pending || state.sending || state.retryPending)}
-                        aria-describedby={`${inputId}-hint`}
-                        placeholder="Type a message…"
-                        onChange={event => chat.setDraft(event.target.value)}
-                        onKeyDown={event => {
-                            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing
-                                && event.nativeEvent.keyCode !== 229) {
-                                event.preventDefault();
-                                if (canSendDraft) event.currentTarget.form.requestSubmit();
-                            }
-                        }}
-                    />
-                    <div className="mochi-copilot-controls">
-                        <span id={`${inputId}-hint`}>{draft.length.toLocaleString('en')} / 4,000</span>
-                        <div className="mochi-copilot-composer-actions">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="mochi-copilot-microphone"
-                                disabled={voice.recognition === 'unsupported' || (!microphoneActive && (!canCompose || Boolean(pending) || state.retryPending))}
-                                aria-describedby={voice.recognition === 'unsupported'
-                                    ? `${inputId}-voice-status`
-                                    : `${inputId}-voice-privacy ${inputId}-voice-status`}
-                                onClick={toggleMicrophone}
-                            >
-                                {microphoneActive
-                                    ? <><Square aria-hidden="true" /> Stop listening</>
-                                    : <><Mic aria-hidden="true" /> Dictate</>}
-                            </Button>
-                            <Button type="submit" disabled={!canSendDraft}>
-                                <Send aria-hidden="true" /> Send
-                            </Button>
-                        </div>
-                    </div>
-                    <div className="mochi-copilot-voice-info">
-                        <p id={`${inputId}-voice-status`} role="status">{recognitionMessages[voice.recognition]}</p>
-                        {voice.recognition !== 'unsupported' && (
-                            <p id={`${inputId}-voice-privacy`}>
-                                Dictation may send audio to your browser vendor’s online recognition service.
-                            </p>
-                        )}
-                    </div>
-                </form>
             </DialogContent>
         </Dialog>
     );
@@ -316,5 +331,5 @@ export default function MochiCopilot({ preview = false }) {
     const accountId = user?.id ?? user?._id ?? user?.gucEmail;
     if (loading || !accountId) return null;
     const previewEnabled = Boolean(import.meta.env.DEV && import.meta.hot && preview === true && new URLSearchParams(search).get('mochiPreview') === '1');
-    return <CopilotSession key={`${accountId}:${user.role}:${previewEnabled}`} preview={previewEnabled} role={user.role} />;
+    return <CopilotSession key={`${accountId}:${user.role}:${previewEnabled}`} preview={previewEnabled} role={user.role} accountId={accountId} />;
 }

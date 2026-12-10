@@ -16,6 +16,7 @@ import { getAcademicTermById, getAcademicTerms } from '../../../../services/acad
 import { defineTool, toolSuccess, toolFailure, termInputSchema, toolContextSchema } from '../../toolContracts.js';
 import { objectIdSchema } from '../../contracts.js';
 import { ReadToolError, resolveTerm } from './studentScheduleCore.js';
+import { detailCard } from './detailCards.js';
 
 const fail = (code, message) => { throw new ReadToolError(code, message); };
 const validId = id => objectIdSchema.safeParse(id).success;
@@ -25,19 +26,20 @@ const digest = (identity, resource, data) => createHash('sha256').update(JSON.st
 const offeringSchema = z.strictObject({ termId: objectIdSchema.optional(),
     page: z.number().int().min(1).max(10000).default(1),
     pageSize: z.number().int().min(1).max(20).default(20) });
+const pendingSchema = termInputSchema.extend({ studentId: objectIdSchema.optional(), page: z.number().int().min(1).max(10000).default(1) });
 const termListingSchema = z.strictObject({ termId: objectIdSchema.optional(), activeOnly: z.boolean().optional() });
 const specs = [
-    ['pending', 'get_pending_work', 'coordinator', termInputSchema, 'Read pending requests for the selected term, with current student workflow statuses and blocking steps.'],
-    ['pending_slots', 'get_pending_slot_change_requests', 'coordinator', termInputSchema, 'Read the exact count and a bounded preview (up to 20 students, including names, university numbers and blocking steps) of pending slot-change requests for the selected academic term.'],
-    ['workflow', 'get_workflow_statistics', 'coordinator', termInputSchema, 'Count pending requests and current workflow statuses for the selected term.'],
+    ['pending', 'get_pending_work', 'coordinator', pendingSchema, 'Read pending requests for the selected term with each student’s current workflow status and blocking step. Optional verified studentId filters to that student; page through bounded student lists (20 per page).'],
+    ['pending_slots', 'get_pending_slot_change_requests', 'coordinator', pendingSchema, 'Read the exact count and a bounded page (20 students, including names, university numbers and blocking steps) of pending slot-change requests. Optional verified studentId filters to one student.'],
+    ['workflow', 'get_workflow_statistics', 'coordinator', termInputSchema, 'Count pending requests and workflow statuses among students with pending work for the selected term. For individual blocking reasons use get_pending_work; never treat this subset as all blocked students.'],
     ['terms', 'get_academic_terms', 'administrator', termListingSchema, 'Read academic term configuration and actual registration, teaching and advising deadlines. For the current term use activeOnly true; for one specific term use its verified termId. Omit both only to list all terms.'],
-    ['offerings', 'get_course_offerings', 'administrator', offeringSchema, 'List course offerings, real offering IDs, and publication status for a selected term.'],
+    ['offerings', 'get_course_offerings', 'administrator', offeringSchema, 'List course offerings, real offering IDs, and publication status for a selected term. Page size is at most 20; use pagination to report the displayed scope and fetch another page when needed.'],
     ['unpublished', 'get_unpublished_course_offerings', 'administrator', offeringSchema, 'List unpublished course offerings only, with accurate filtered pagination. Optional termId selects a term; otherwise use the unique active term.'],
     ['admin', 'get_admin_statistics', 'administrator', termInputSchema, 'Read term-specific offering, schedule and template counts and institution-wide student count.'],
 ];
 const byKind = new Map(specs.map(s => [s[0], s]));
 export const isOperationsResource = resource => typeof resource === 'string' &&
-    /^mochi-operations:(pending|pending_slots|workflow|terms|offerings|unpublished|admin):(all|[a-f0-9]{24}):[0-9]{1,5}:[0-9]{1,2}$/.test(resource);
+    /^mochi-operations:(pending|pending_slots|workflow|terms|offerings|unpublished|admin):(all|[a-f0-9]{24}):[0-9]{1,5}:[0-9]{1,2}(?::[a-f0-9]{24})?$/.test(resource);
 
 async function loadIdentity(id) {
     const u = await User.findById(id).select('role accountStatus').lean();
@@ -134,7 +136,7 @@ export function createOperationsTools({ resolveIdentity = loadIdentity, getTerm 
         if (kind === 'terms') {
             if (args.activeOnly && args.termId) fail('VALIDATION_ERROR', 'Use either the active term or a specific term, not both.');
             if (args.activeOnly || args.termId) {
-                const term = await resolveTerm(args.termId, { getTerm, listTerms, now });
+                const term = await resolveTerm(args.termId, { getTerm, listTerms, now, includeDeadlines: true });
                 const raw = await getTerm(term.id);
                 if (!raw || idOf(raw) !== term.id) fail('ACADEMIC_DATA_CHANGED', 'The academic term changed; retry.');
                 return { term, terms: [termView(raw)] };
@@ -143,7 +145,7 @@ export function createOperationsTools({ resolveIdentity = loadIdentity, getTerm 
             if (terms.some(t => !validId(t.id))) fail('ACADEMIC_DATA_CHANGED', 'Invalid term record.');
             return { terms };
         }
-        const term = await resolveTerm(args.termId, { getTerm, listTerms, now });
+        const term = await resolveTerm(args.termId, { getTerm, listTerms, now, includeDeadlines: true });
         if (kind === 'offerings' || kind === 'unpublished') {
             const raw = await listOfferings(term.id, args.page, args.pageSize, kind === 'unpublished' ? { isPublished: false } : undefined);
             const offerings = raw.offerings.map(o => {
@@ -156,19 +158,22 @@ export function createOperationsTools({ resolveIdentity = loadIdentity, getTerm 
         }
         if (kind === 'admin') return { term, statistics: await counts(term.id) };
         const allRecords = await pending(term.id);
-        const records = kind === 'pending_slots' ? allRecords.map(row => ({ ...row, requests: row.requests.filter(q => q.requestType === 'slot_change') })).filter(row => row.requests.length) : allRecords;
+        const scopedRecords = args.studentId ? allRecords.filter(row => row.studentId === args.studentId) : allRecords;
+        const records = kind === 'pending_slots' ? scopedRecords.map(row => ({ ...row, requests: row.requests.filter(q => q.requestType === 'slot_change') })).filter(row => row.requests.length) : scopedRecords;
         const requests = records.flatMap(r => r.requests);
         const scope = 'Selected-term requests plus term-independent exit exams; workflow status and blocking step are current student-level values, not historical term snapshots.';
         if (kind === 'pending' || kind === 'pending_slots') {
-            return { term, scope, totalStudents: records.length, totalRequests: requests.length,
-                records: records.slice(0, 20), truncated: records.length > 20, studentListDisplayedInCard: kind === 'pending_slots' };
+            const page = args.page ?? 1;
+            return { term, scope, totalStudents: records.length, totalRequests: requests.length, byRequestType: countBy(requests.map(r => r.requestType)),
+                selectedStudentId: args.studentId ?? null, pagination: { page, pageSize: 20, total: records.length, totalPages: Math.ceil(records.length / 20) },
+                records: records.slice((page - 1) * 20, page * 20), truncated: records.length > 20, studentListDisplayedInCard: true };
         }
         return { term, scope, statistics: { studentsWithPendingWork: records.length, pendingRequests: requests.length,
             byRequestType: countBy(requests.map(r => r.requestType)), byWorkflowStatus: countBy(records.map(r => r.workflowStatus)),
             byBlockingStep: countBy(records.map(r => r.blockingStep)), termIndependentExitExams: requests.filter(r => r.requestType === 'exit_exam').length } };
     }
     function references(identity, kind, args, data) {
-        const resource = 'mochi-operations:' + kind + ':' + (data.term?.id ?? 'all') + ':' + (args.page ?? 1) + ':' + (args.pageSize ?? 20);
+        const resource = 'mochi-operations:' + kind + ':' + (data.term?.id ?? 'all') + ':' + (args.page ?? 1) + ':' + (args.pageSize ?? 20) + (args.studentId ? ':' + args.studentId : '');
         // Aggregate results are scoped to the actual term (or authenticated admin for the all-term list).
         const recordIds = ['pending', 'pending_slots'].includes(kind) ? data.records.flatMap(r => r.requests.map(q => q.requestId)) :
             ['offerings', 'unpublished'].includes(kind) ? data.offerings.map(o => o.offeringId) : kind === 'terms' ? data.terms.map(t => t.id) : [];
@@ -202,13 +207,27 @@ export function createOperationsTools({ resolveIdentity = loadIdentity, getTerm 
                     : { target: 'ADMIN_COURSE_OFFERINGS', params: { termId: data.term.id } };
                 if (kind === 'terms') metrics.push({ label: 'Academic terms', value: data.terms.length });
                 if (['offerings','unpublished'].includes(kind)) metrics.push({ label: kind === 'unpublished' ? 'Unpublished offerings' : 'Course offerings', value: data.pagination.total });
-                if (['pending','pending_slots'].includes(kind)) metrics.push({ label: 'Pending requests', value: data.totalRequests });
-                const students = kind === 'pending_slots' ? { total: data.totalStudents, rows: data.records.map(row => ({
+                if (['pending','pending_slots'].includes(kind)) metrics.push({ label: 'Students with pending work', value: data.totalStudents }, { label: 'Pending requests', value: data.totalRequests });
+                const breakdown = kind === 'workflow' ? data.statistics.byRequestType : data.byRequestType;
+                if (Array.isArray(breakdown)) for (const row of breakdown) {
+                    if (metrics.length < 12) metrics.push({ label: `Pending ${String(row.status).replaceAll('_', ' ')}`.slice(0, 100), value: row.count });
+                }
+                const students = ['pending','pending_slots'].includes(kind) ? { total: data.totalStudents, rows: data.records.map(row => ({
                     fullName: row.fullName ?? null, studentNumber: row.studentNumber == null ? null : String(row.studentNumber),
                     blockingStep: row.blockingStep ?? null,
                 })) } : undefined;
-                const cards = [{ type: 'statistics', title: kind === 'pending_slots' ? 'Pending slot-change requests' : 'Academic operations',
-                    data: { metrics, ...(students ? { students } : {}) }, ...(navigation ? { navigation } : {}) }];
+                const termLabel = data.term ? `${data.term.academicYear} ${data.term.season}` : '';
+                const scopedTitle = data.selectedStudentId ? ` — ${data.records[0]?.fullName ?? data.records[0]?.studentNumber ?? 'Selected student'}` : '';
+                const title = `${kind === 'pending_slots' ? 'Pending slot-change requests' : 'Academic operations'}${termLabel ? ` — ${termLabel}` : ''}${scopedTitle}`.slice(0, 200);
+                const cards = [{ type: 'statistics', title, data: { metrics, ...(students ? { students } : {}) }, ...(navigation ? { navigation } : {}) }];
+                if (['offerings','unpublished'].includes(kind)) {
+                    const page = detailCard('offerings', `${kind === 'unpublished' ? 'Unpublished offerings' : 'Course offerings'} — ${termLabel} (page ${data.pagination.page} of ${Math.max(1, data.pagination.totalPages)})`, data.offerings.map(row => ({
+                        label: [row.courseCode, row.courseName].filter(Boolean).join(' — ') || 'Course',
+                        detail: `${row.isPublished ? 'Published' : 'Unpublished'} · ${row.creditHours ?? 'Unknown'} credits`,
+                    })));
+                    page.data.total = data.pagination.total;
+                    cards.push(page);
+                }
                 const output = toolSuccess({ ...data, provenance: { kind: 'protected', references: refs } }, { cards });
                 if (Buffer.byteLength(JSON.stringify(output)) > 24 * 1024)
                     return toolFailure('RESULT_TOO_LARGE', 'Narrow the query or use a smaller page size.');
@@ -223,17 +242,24 @@ export function createOperationsTools({ resolveIdentity = loadIdentity, getTerm 
         try {
             if (!validId(ownerId) || !validId(ref?.recordId) || !isOperationsResource(ref.resource) ||
                 !/^[a-f0-9]{64}$/.test(ref.permission)) return false;
-            const [, kind, term, page, size] = ref.resource.split(':');
+            const [, kind, term, page, size, studentId] = ref.resource.split(':');
             const [,,actor,schema] = byKind.get(kind);
-            const identity = await authorize({ id: ownerId, actor }, actor);
             const args = schema.parse({ ...(term === 'all' ? {} : { termId: term }),
-                ...(['offerings', 'unpublished'].includes(kind) ? { page: Number(page), pageSize: Number(size) } : {}) });
-            const cacheKey = JSON.stringify(['operations-snapshot', ownerId, ref.resource]);
-            const read = async () => json(await load(kind, args));
+                ...(['offerings', 'unpublished'].includes(kind) ? { page: Number(page), pageSize: Number(size) } : {}),
+                ...(['pending','pending_slots'].includes(kind) ? { page: Number(page), ...(studentId ? { studentId } : {}) } : {}) });
+            // The cache belongs to one owner-scoped history operation only. Recheck
+            // the active role before and after loading each distinct snapshot, then
+            // compare every reference against that authorized snapshot without N+1 DB reads.
+            const cacheKey = JSON.stringify(['operations-authorized-snapshot', ownerId, ref.resource]);
+            const read = async () => {
+                const identity = await authorize({ id: ownerId, actor }, actor);
+                const data = json(await load(kind, args));
+                const current = references(identity, kind, args, data);
+                await authorize(identity, actor);
+                return current;
+            };
             if (requestCache && !requestCache.has(cacheKey)) requestCache.set(cacheKey, read());
-            const data = requestCache ? await requestCache.get(cacheKey) : await read();
-            const current = references(identity, kind, args, data);
-            await authorize(identity, actor);
+            const current = requestCache ? await requestCache.get(cacheKey) : await read();
             return current.some(r => r.recordId === ref.recordId && r.resource === ref.resource && r.permission === ref.permission);
         } catch { return false; }
     }

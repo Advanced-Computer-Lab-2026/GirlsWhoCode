@@ -71,3 +71,14 @@ test('empty history is distinct from unresolved current/curriculum data', () => 
     assert.deepEqual(history.currentCourses, []);
     assert.equal(history.remainingCourses, null);
 });
+
+test('canonical MongoDB fields preserve course codes, student number and lowercase completion status', () => {
+    const input = fixture();
+    input.student.studentNumber = '61-12345';
+    input.student.courseRecords[2].status = 'completed';
+    input.courses[0].courseCode = 'CSEN501';
+    const result = buildAcademicRecords(input);
+    assert.equal(result.studentNumber, '61-12345');
+    assert.equal(result.completedCourses[0].courseCode, 'CSEN501');
+    assert.equal(result.completedCourses.length, 3);
+});

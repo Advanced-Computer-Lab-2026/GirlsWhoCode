@@ -1,18 +1,18 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Circle, Flag, ListTodo, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
-import { Select, SelectContent, SelectItem, SelectTrigger } from '../../components/ui/select.jsx';
+import { Select, SelectItem, SelectTrigger } from '../../components/ui/select.jsx';
 import { Input } from '../../components/ui/input.jsx';
 import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
-import SearchableDropdown from '../../components/shared/SearchableDropdown.jsx';
+import { TeamUpOptionPicker, TeamUpSelectContent } from './Inputs.jsx';
 import AdminDatePicker from '../../components/shared/AdminDatePicker.jsx';
 import { State } from './shared.jsx';
 import { errorMessage, formatDate, fromCairoInput, toCairoInput, teamUp, useTeamUp } from './resources.js';
 
 const labels = { TODO: 'To do', IN_PROGRESS: 'In progress', DONE: 'Done' };
 
-export function ProjectWork({ project }) {
+export function ProjectWork({ project, anchor }) {
     const formId = useId();
     const [refresh, setRefresh] = useState(0);
     const path = `/teams/${project.id}/work-items`;
@@ -33,6 +33,13 @@ export function ProjectWork({ project }) {
     const [error, setError] = useState('');
     const overrides = statusOverrides.source === result.data ? statusOverrides.values : {};
     const items = (result.data ?? []).map(item => Object.hasOwn(overrides, item.id) ? { ...item, status: overrides[item.id] } : item);
+    const loaded = Boolean(result.data);
+    useEffect(() => {
+        if (!loaded || !['teamup-project-tasks', 'teamup-project-milestones'].includes(anchor)) return;
+        const target = document.getElementById(anchor) ?? document.getElementById('teamup-project-tasks');
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: 'nearest' });
+    }, [anchor, loaded]);
     const milestones = items.filter(item => item.kind === 'MILESTONE');
     const tasks = items.filter(item => item.kind === 'TASK');
     const today = toCairoInput(new Date()).slice(0, 10);
@@ -103,7 +110,7 @@ export function ProjectWork({ project }) {
                 <div className="teamup-task-title"><strong>{task.title}</strong><span><CalendarDays size={14} aria-hidden="true" />{formatDate(task.deadline)}</span></div>
                 {(project.isOwner || task.assignedToMe) ? <Select value={task.status} onValueChange={value => saveStatus(task, value)} disabled={statusBusy.includes(task.id) || busy}>
                     <SelectTrigger size="sm" className="teamup-task-status" data-status={task.status} aria-label={`Status for ${task.title}`}>{labels[task.status]}</SelectTrigger>
-                    <SelectContent align="end" alignItemWithTrigger={false}>{Object.entries(labels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
+                    <TeamUpSelectContent align="end">{Object.entries(labels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</TeamUpSelectContent>
                 </Select> : <span className="teamup-task-status" data-status={task.status}>{labels[task.status]}</span>}
                 <AssigneeElement className="teamup-task-assignee" title={canReassign ? 'Reassign task' : assigneeLabel}
                     aria-label={canReassign ? `Reassign ${task.title}, currently ${assigneeLabel}` : assigneeLabel}
@@ -116,11 +123,11 @@ export function ProjectWork({ project }) {
             </li>;
         })}</ul>;
     }
-    function workGroup(item, group, allGroup) {
+    function workGroup(item, group, allGroup, anchorId) {
         const key = item?.id ?? 'standalone';
         const expanded = !collapsed[key];
         const Icon = item ? Flag : ListTodo;
-        return <section className="teamup-task-group" key={key}>
+        return <section className="teamup-task-group" key={key} id={anchorId} tabIndex={anchorId ? -1 : undefined}>
             <button type="button" className="teamup-task-group-heading" aria-expanded={expanded}
                 onClick={() => setCollapsed(previous => ({ ...previous, [key]: expanded }))}>
                 {expanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
@@ -137,7 +144,7 @@ export function ProjectWork({ project }) {
         </section>;
     }
     return <section>
-        <div className="teamup-section-head"><h3>Tasks &amp; milestones</h3>{project.isOwner && <div className="teamup-actions">
+        <div className="teamup-section-head"><div><span className="village-eyebrow">The Advent Planner</span><h3>Tasks &amp; milestones</h3></div>{project.isOwner && <div className="teamup-actions">
             <Button variant="outline" disabled={!result.data || statusBusy.length > 0} onClick={() => open('MILESTONE')}>Create milestone</Button>
             <Button disabled={!result.data || !roster.data?.length || statusBusy.length > 0} onClick={() => open('TASK')}>Create task</Button>
         </div>}</div>
@@ -148,7 +155,7 @@ export function ProjectWork({ project }) {
                 {!!tasks.length && <progress className="teamup-work-progress" aria-label="Task completion" value={tasks.filter(task => task.status === 'DONE').length} max={tasks.length} />}
                 <p>{tasks.filter(task => task.status === 'DONE').length} of {tasks.length} tasks complete · {tasks.filter(task => task.assignedToMe && task.status !== 'DONE').length} assigned to you remaining</p>
             </div>
-            <div className="teamup-task-toolbar">
+            <div className="teamup-task-toolbar" id="teamup-project-tasks" tabIndex={-1}>
                 <div className="teamup-task-filter" role="group" aria-label="Filter tasks">
                     <Button size="sm" variant={mineOnly ? 'ghost' : 'outline'} aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>All tasks</Button>
                     <Button size="sm" variant={mineOnly ? 'outline' : 'ghost'} aria-pressed={mineOnly} onClick={() => setMineOnly(true)}>My tasks</Button>
@@ -156,8 +163,8 @@ export function ProjectWork({ project }) {
             </div>
             {!items.length && <p>No tasks or milestones yet.</p>}
             {mineOnly && !visibleTasks.length && <p>No tasks assigned to you.</p>}
-            {milestones.filter(item => !mineOnly || visibleTasks.some(task => task.milestoneId === item.id)).map(item =>
-                workGroup(item, visibleTasks.filter(task => task.milestoneId === item.id), tasks.filter(task => task.milestoneId === item.id)))}
+            {milestones.filter(item => !mineOnly || visibleTasks.some(task => task.milestoneId === item.id)).map((item, index) =>
+                workGroup(item, visibleTasks.filter(task => task.milestoneId === item.id), tasks.filter(task => task.milestoneId === item.id), index === 0 ? 'teamup-project-milestones' : undefined))}
             {visibleTasks.some(task => !task.milestoneId) && workGroup(null, visibleTasks.filter(task => !task.milestoneId), tasks.filter(task => !task.milestoneId))}
         </div>}
         {reassignTask && <ActionDialog open className="teamup-work-dialog" busy={busy}
@@ -167,7 +174,7 @@ export function ProjectWork({ project }) {
                 <Button type="submit" form={formId} className="action-dialog-submit" disabled={busy || !assignee || statusBusy.length > 0}>{busy ? 'Saving…' : 'Reassign task'}</Button></>}>
             <form id={formId} onSubmit={submitReassignment} className="grid gap-3">
                 <div className="action-dialog-context"><h3>{reassignTask.title}</h3><p>Previous assignee: {reassignTask.assigneeName} (former member)</p></div>
-                <div className="action-dialog-field"><label htmlFor={`${formId}-assignee`}>New assignee</label><SearchableDropdown inlineMenu id={`${formId}-assignee`} value={assignee} onChange={setAssignee} disabled={busy} allowEmpty={false} placeholder="Select a team member" options={(roster.data ?? []).map(member => ({ value: member.id, label: `${member.name} · ${member.roleTitle}` }))} /></div>
+                <div className="action-dialog-field"><label htmlFor={`${formId}-assignee`}>New assignee</label><TeamUpOptionPicker id={`${formId}-assignee`} value={assignee} onChange={setAssignee} disabled={busy} allowEmpty={false} placeholder="Select a team member" options={(roster.data ?? []).map(member => ({ value: member.id, label: `${member.name} · ${member.roleTitle}` }))} /></div>
                 {error && <p className="action-dialog-field-error" role="alert">{error}</p>}
             </form>
         </ActionDialog>}
@@ -179,8 +186,8 @@ export function ProjectWork({ project }) {
                 <div className="action-dialog-context"><h3>{project.title}</h3><p>{kind === 'TASK' ? 'Assign work to an accepted team member.' : 'Define a shared team goal.'}</p></div>
                 <div className="action-dialog-field"><label htmlFor={`${formId}-title`}>Title</label><Input id={`${formId}-title`} value={title} maxLength={120} required disabled={busy} onChange={event => setTitle(event.target.value)} /></div>
                 {kind === 'TASK' && <>
-                    <div className="action-dialog-field"><label htmlFor={`${formId}-assignee`}>Assignee</label><SearchableDropdown inlineMenu id={`${formId}-assignee`} value={assignee} onChange={setAssignee} disabled={busy} allowEmpty={false} placeholder="Select a team member" options={(roster.data ?? []).map(member => ({ value: member.id, label: `${member.name} · ${member.roleTitle}` }))} /></div>
-                    <div className="action-dialog-field"><label htmlFor={`${formId}-milestone`}>Milestone (optional)</label><SearchableDropdown inlineMenu id={`${formId}-milestone`} value={milestone} onChange={setMilestone} disabled={busy} placeholder="No milestone" options={milestones.map(item => ({ value: item.id, label: item.title }))} /></div>
+                    <div className="action-dialog-field"><label htmlFor={`${formId}-assignee`}>Assignee</label><TeamUpOptionPicker id={`${formId}-assignee`} value={assignee} onChange={setAssignee} disabled={busy} allowEmpty={false} placeholder="Select a team member" options={(roster.data ?? []).map(member => ({ value: member.id, label: `${member.name} · ${member.roleTitle}` }))} /></div>
+                    <div className="action-dialog-field"><label htmlFor={`${formId}-milestone`}>Milestone (optional)</label><TeamUpOptionPicker id={`${formId}-milestone`} value={milestone} onChange={setMilestone} disabled={busy} placeholder="No milestone" options={milestones.map(item => ({ value: item.id, label: item.title }))} /></div>
                 </>}
                 <div className="action-dialog-field"><label htmlFor={`${formId}-deadline`}>Deadline</label><AdminDatePicker id={`${formId}-deadline`} value={deadline} min={today} required disabled={busy} onChange={event => setDeadline(event.target.value)} /><span className="action-dialog-helper">Due at 23:59 Cairo time.</span></div>
                 {error && <p className="action-dialog-field-error" role="alert">{error}</p>}

@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, Lock, Plus, ShieldCheck, X } from 'lucide-react';
+import { Snowflake, Eye, Lock, Plus, ShieldCheck, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog.jsx';
-import { Select, SelectTrigger, SelectContent, SelectItem } from '../../components/ui/select.jsx';
+import { Select, SelectTrigger, SelectItem } from '../../components/ui/select.jsx';
 import { Button } from '../../components/ui/button.jsx';
 import { useAuth } from '../../context/useAuth.js';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table.jsx';
 import campus from './winter-campus.jpg';
 import { profilePresentation } from '../profile/profilePresentation.js';
 import ProfilePicture from '../profile/ProfilePicture.jsx';
-import { ChipPicker, TimePicker } from './Inputs.jsx';
+import { ChipPicker, TimePicker, TeamUpSelectContent } from './Inputs.jsx';
 import { Confirm, Field, LinkButton, Panel, State, SuccessMark, Tags } from './shared.jsx';
-import { base, errorMessage, interestSuggestions, profileProgress, roleSuggestions, skillSuggestions, teamUp, useTeamUp, weekdays } from './resources.js';
+import { errorMessage, interestSuggestions, profileProgress, roleSuggestions, skillSuggestions, teamUp, useTeamUp, weekdays, discoverPath } from './resources.js';
 
 const empty = { skills: [], experience: '', interests: [], preferredRoles: [], recruiting: false, discoverable: false, availability: [] };
 
@@ -132,10 +132,10 @@ function ProfileForm({ profile, onSaved }) {
                         <TableBody>{form.availability.map((window, index) => ({ window, index })).sort((a, b) => a.window.day - b.window.day || a.window.start.localeCompare(b.window.start))
                             .map(({ window, index }) => <TableRow key={index}>
                                 <TableCell><Select value={String(window.day)} onValueChange={value => { if (value) updateWindow(index, 'day', Number(value)); }}>
-                                    <SelectTrigger type="button" aria-label={`Day for window ${index + 1}`}>{weekdays[window.day - 1]}</SelectTrigger>
-                                    <SelectContent className="acl-academic-term-dropdown teamup-choice-popup" align="start" alignItemWithTrigger={false}>
+                                    <SelectTrigger className="teamup-category-trigger" type="button" aria-label={`Day for window ${index + 1}`}>{weekdays[window.day - 1]}</SelectTrigger>
+                                    <TeamUpSelectContent>
                                         {weekdays.map((day, position) => <SelectItem key={day} value={String(position + 1)}>{day}</SelectItem>)}
-                                    </SelectContent>
+                                    </TeamUpSelectContent>
                                 </Select></TableCell>
                                 <TableCell><TimePicker label={`Start of window ${index + 1}`} value={window.start} onChange={value => updateWindow(index, 'start', value)} /></TableCell>
                                 <TableCell><TimePicker label={`End of window ${index + 1}`} value={window.end} invalid={Boolean(window.start && window.end && window.start >= window.end)} onChange={value => updateWindow(index, 'end', value)} /></TableCell>
@@ -164,7 +164,9 @@ function ProfileSummary({ profile, onEdit, heading }) {
     const windows = [...profile.availability].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
     const PrivacyIcon = profile.discoverable ? Eye : Lock;
     return <div className="teamup-profile teamup-profile-summary">
+        <header className="village-passport-heading"><div className="village-room-sign"><span className="village-eyebrow">The Passport Office</span><h2>My Collaboration Profile</h2></div></header>
         <aside className="teamup-panel teamup-profile-aside teamup-summary-aside" aria-label="Profile overview">
+            <div className="village-passport-emblem"><Snowflake size={42} strokeWidth={1.3} aria-hidden="true" /><span>Winter Collaboration Passport</span></div>
             <div className="teamup-summary-identity">
                 <img className="teamup-summary-cover" src={campus} alt="" />
                 <span className="teamup-profile-avatar" data-profile-picture={user?.profilePicture ? true : undefined}>
@@ -220,6 +222,7 @@ function ProfileSummary({ profile, onEdit, heading }) {
                 </div> : <p className="teamup-muted">No declared time windows.</p>}
                 <p className="teamup-muted">Declared availability, not confirmed meetings.</p>
             </section>
+            <span className="village-passport-seal" aria-hidden="true"><Snowflake size={22} strokeWidth={1.4} /></span>
         </Panel>
         <Panel className="teamup-summary-privacy">
             <ShieldCheck size={17} aria-hidden="true" />
@@ -253,7 +256,7 @@ export default function ProfilePage() {
                 <DialogDescription>Your collaboration profile has been successfully saved.</DialogDescription>
                 <p>You're one step closer to finding your next great team.</p>
                 <div className="teamup-actions"><Button variant="outline" onClick={() => setSuccess(false)}>View my profile</Button>
-                    <LinkButton to={base} variant="default">Discover projects</LinkButton></div>
+                    <LinkButton to={discoverPath} variant="default">Discover projects</LinkButton></div>
             </DialogContent>
         </Dialog>
     </>;

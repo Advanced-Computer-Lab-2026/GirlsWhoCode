@@ -19,6 +19,7 @@ import { createHistoryPermissionCheck } from './history/permission.js';
 import { createTermLookup, TERM_RESOURCE } from './agent/termLookup.js';
 import { readTools, revalidateReadPermission } from './tools/read/index.js';
 import { createLLMProvider } from './agent/providerFactory.js';
+import { createNavigationTool, isNavigationResource } from './tools/read/navigationTool.js';
 
 // The HTTP envelope extends the shared agent input. The client must keep this
 // ID unchanged when retrying the same submission. The persistence layer will
@@ -103,16 +104,17 @@ export function createMochiRouter({
 // carries permission references into derived replies and validated cards.
 const actions = createActionRuntime();
 const termLookup = createTermLookup({ listTerms: getAcademicTerms, getTerm: getAcademicTermById });
+const navigation = createNavigationTool();
 const history = createMochiHistoryService({
     revalidatePermission: createHistoryPermissionCheck({ actionResource: ACTION_RESOURCE,
         revalidateAction: actions.revalidatePermission, revalidateRead: input => input?.reference?.resource === TERM_RESOURCE
-            ? termLookup.revalidate(input) : revalidateReadPermission(input) }),
+            ? termLookup.revalidate(input) : isNavigationResource(input?.reference?.resource) ? navigation.revalidatePermission(input) : revalidateReadPermission(input) }),
     readCurrentAction: actions.readCurrentAction,
     includeProtectedAgentHistory: true,
     includeAgentProvenance: true,
     renderActionContent: actionMessageContent,
 });
-const registry = createToolRegistry([termLookup.tool, ...readTools, ...actions.tools]);
+const registry = createToolRegistry([termLookup.tool, ...readTools, navigation.tool, ...actions.tools]);
 const providerRateLimitState = { until: 0 };
 export const mochiRouter = createMochiRouter({
     history, rateLimit: createMochiRateLimiter(),

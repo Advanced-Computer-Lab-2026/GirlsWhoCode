@@ -8,6 +8,8 @@ import { SkeletonRows, SkeletonLine } from '../components/shared/ApprovedSkeleto
 import { deskRequestTime } from '../features/staff-home/deskPresentation.js';
 import StaffNotebook from '../features/staff-home/StaffNotebook.jsx';
 import StaffAcademicCalendar from '../features/staff-home/StaffAcademicCalendar.jsx';
+import {ac} from '../api/advisingConnect.js';
+import AdvisorOfficeHours from '../features/staff-home/AdvisorOfficeHours.jsx';
 import useStaffDesk from '../features/staff-home/useStaffDesk.js';
 import '../features/staff-home/staff-home.css';
 
@@ -66,6 +68,17 @@ async function loadAssigned(signal) {
 }
 export default function AdvisorHomePage() {
   const desk=useStaffDesk();
+  const [meetings,setMeetings]=useState(null);
+  const [meetingError,setMeetingError]=useState(false);
+  useEffect(()=>{
+    let active=true,running=false;
+    const controller=new AbortController();
+    const refresh=async()=>{if(running||!active)return;running=true;try{const data=await ac('/advisor-appointments','get',undefined,{signal:controller.signal});if(active){setMeetings(data);setMeetingError(false);}}catch{if(active)setMeetingError(true);}finally{running=false;}};
+    refresh();const timer=setInterval(refresh,15000);window.addEventListener('focus',refresh);
+    return()=>{active=false;controller.abort();clearInterval(timer);window.removeEventListener('focus',refresh);};
+  },[]);
+  const pending=(meetings??[]).filter(a=>a.status==='pending'&&+new Date(a.end)>Date.now()).sort((a,b)=>+new Date(a.start)-+new Date(b.start));
+
   const [term,setTerm]=useState('');
   const [attention,setAttention]=useState(null);
   const [students,setStudents]=useState(null);
@@ -83,11 +96,14 @@ export default function AdvisorHomePage() {
     <header className="staff-desk-page-heading"><h1>Home</h1><time>{new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',dateStyle:'full'}).format(new Date())}{term&&` · ${term}`}</time></header>
     <div className="staff-desk-layout"><div className="staff-desk-main"><div className="staff-desk-top">
       <section className="staff-desk-panel"><div className="staff-desk-heading"><h2>Needs your attention</h2><Link className="staff-destinations-trigger" to={mine}>View all <ArrowUpRight size={15}/></Link></div>
+        {meetingError&&<p role="alert">Appointments could not be refreshed. Retrying automatically.</p>}
+        {meetings===null&&!meetingError&&<SkeletonRows count={1} label="Loading appointment requests"/>}
+        {pending.map(a=><Link key={a._id} to={`/advisor/advising-connect?conversation=${encodeURIComponent(a.conversationId)}`} className="staff-inbox-row"><span className="staff-inbox-icon"><CalendarDays size={19}/></span><span><strong>Respond to appointment request</strong><small>{a.studentName}</small></span><small>{deskRequestTime(a.start)}</small><ArrowUpRight size={15}/></Link>)}
         {error.attention?<p role="alert">Unable to refresh priorities. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>:null}
-        {!attention&&!error.attention?<SkeletonRows count={4} label="Loading assigned student priorities"/>:attention?.data?.length?attention.data.map(s=><Link key={s.id} to={s.blockingStep==='ADVISOR_CHANGE_REVIEW_REQUIRED'?'/advisor/slot-change-requests':studentPath(s)} className="staff-inbox-row"><span className="staff-inbox-icon">{s.blockingStep==='ADVISOR_DRAFT_REQUIRED'?<CalendarDays size={19}/>:s.blockingStep==='ADVISOR_CHANGE_REVIEW_REQUIRED'?<ClipboardList size={19}/>:<FileText size={19}/>}</span><span><strong>{actionCopy[s.blockingStep]??workflowNextStep(s).text}</strong><small>{s.fullName||s.studentNumber} · {s.studentNumber}</small></span><small>{s.workflowUpdatedAt?deskRequestTime(s.workflowUpdatedAt):'Date unavailable'}</small><ArrowUpRight size={15}/></Link>):attention?<p>No assigned students currently have an Advisor-owned blocker.</p>:null}
+        {!attention&&!error.attention?<SkeletonRows count={4} label="Loading assigned student priorities"/>:attention?.data?.length?attention.data.map(s=><Link key={s.id} to={s.blockingStep==='ADVISOR_CHANGE_REVIEW_REQUIRED'?'/advisor/slot-change-requests':studentPath(s)} className="staff-inbox-row"><span className="staff-inbox-icon">{s.blockingStep==='ADVISOR_DRAFT_REQUIRED'?<CalendarDays size={19}/>:s.blockingStep==='ADVISOR_CHANGE_REVIEW_REQUIRED'?<ClipboardList size={19}/>:<FileText size={19}/>}</span><span><strong>{actionCopy[s.blockingStep]??workflowNextStep(s).text}</strong><small>{s.fullName||s.studentNumber} · {s.studentNumber}</small></span><small>{s.workflowUpdatedAt?deskRequestTime(s.workflowUpdatedAt):'Date unavailable'}</small><ArrowUpRight size={15}/></Link>):attention&&!pending.length&&meetings!==null&&!meetingError?<p>No items currently need your attention.</p>:null}
       </section><StaffNotebook desk={desk}/></div>
       {error.students&&<p role="alert">Unable to refresh workload. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
       {students?<Workload students={students}/>:<section className="staff-desk-panel"><h2>Workload distribution</h2>{error.students?<p>Workload unavailable.</p>:<div className="staff-distribution" role="status" aria-label="Loading workload"><SkeletonLine width={180} height={180} style={{borderRadius:'50%'}}/><SkeletonRows count={3} label="Loading categories"/></div>}</section>}
-    </div><StaffAcademicCalendar desk={desk} onActiveTerm={setTerm} advisingPath={mine} swapPath={null}/></div>
+    </div><StaffAcademicCalendar desk={desk} onActiveTerm={setTerm} advisingPath={mine} swapPath={null} appointments={meetings} appointmentError={meetingError} headerAction={<AdvisorOfficeHours/>}/></div>
   </main>;
 }

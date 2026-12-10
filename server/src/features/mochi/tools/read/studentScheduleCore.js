@@ -26,7 +26,7 @@ const cairoDate = now => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Ca
 const clock = minute => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 const boundedText = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 
-export async function resolveTerm(termId, { getTerm, listTerms, now }) {
+export async function resolveTerm(termId, { getTerm, listTerms, now, includeDeadlines = false }) {
     let term;
     if (termId) {
         term = await getTerm(termId);
@@ -42,7 +42,8 @@ export async function resolveTerm(termId, { getTerm, listTerms, now }) {
         || !['WINTER', 'SPRING', 'SUMMER'].includes(term.season)) inconsistent();
     return { id: String(term._id), academicYear: term.academicYear, season: term.season,
         termStartDate: dayDate(term.termStartDate), termEndDate: dayDate(term.termEndDate),
-        teachingStartDate: dayDate(term.teachingStartDate), teachingEndDate: dayDate(term.teachingEndDate) };
+        teachingStartDate: dayDate(term.teachingStartDate), teachingEndDate: dayDate(term.teachingEndDate),
+        ...(includeDeadlines ? Object.fromEntries(['registrationStartDate', 'registrationEndDate', 'advisingDeadline', 'wholeScheduleSwapDeadline'].map(key => [key, term[key] == null ? null : dayDate(term[key])])) : {}) };
 }
 
 // Re-read the account/profile on every invocation, even though the registry

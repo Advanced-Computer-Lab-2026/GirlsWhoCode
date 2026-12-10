@@ -2,15 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpenCheck,
   CheckCircle2,
-  Compass,
-  Eye,
   GraduationCap,
   LoaderCircle,
   LockKeyhole,
   RefreshCw,
   Search,
   Sparkles,
-  Users,
   X,
 } from 'lucide-react';
 import api from '../lib/api.js';
@@ -117,55 +114,56 @@ function ElectiveRelevancePanel({ studentId, pathway, terms = [], onAccessRevoke
       )}
 
       {result && (
-        <div className="mt-3 space-y-3 border-2 border-[#8b5e43]/55 bg-[#f8efe0] p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#322118]">
+        <div className="mt-3 space-y-3 bg-[#f8efe0] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-[#322118]">
               {result.term.season} {result.term.academicYear}
             </span>
-            <span className="bg-[#4e7a74] px-2 py-0.5 text-[11px] font-bold text-[#fffaf0]">
+            <span className="font-bold text-[#3b605b]">
               {result.courses.length} of {result.totalEligibleElectives ?? result.courses.length} eligible electives align
             </span>
           </div>
 
           {totalSkills > 0 && (
             <div>
-              <div className="flex items-baseline justify-between text-[11px] font-bold text-[#466141]">
-                <span>Pathway skills covered by eligible electives</span>
+              <div className="flex items-baseline justify-between text-[11px] font-semibold text-[#466141]">
+                <span>Pathway skills covered</span>
                 <span>{coveredCount}/{totalSkills} ({coveragePct}%)</span>
               </div>
-              <div className="mt-1 h-2 w-full overflow-hidden border border-[#5d7357]/40 bg-[#dde9d8]">
+              <div className="mt-1 h-2 w-full overflow-hidden bg-[#dde9d8]">
                 <div className="h-full bg-[#5d7357] transition-all duration-300" style={{ width: `${coveragePct}%` }} />
               </div>
             </div>
           )}
 
           {result.courses.length > 0 ? (
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="divide-y divide-[#e2d1b8] bg-[#fffdf7] px-3.5">
               {result.courses.map((course) => (
-                <li key={course.courseOfferingId} className="border-2 border-[#c9b496] border-l-[4px] border-l-[#5d7357] bg-[#fffdf7] p-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="gfs-mono bg-[#5d7357] px-1.5 py-0.5 text-[11px] font-bold text-[#fffaf0]">
-                      {course.courseCode}
-                    </span>
-                    <span className="text-[11px] font-semibold text-[#6d5446]">
-                      {course.creditHours ? `${course.creditHours} CH` : 'Elective'}
-                      {course.recommendedSemester ? ` · Sem ${course.recommendedSemester}` : ''}
-                    </span>
+                <li key={course.courseOfferingId} className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#322118]">
+                      <span className="gfs-mono text-[#5d7357]">{course.courseCode}</span>
+                      {' — '}
+                      {course.name}
+                    </p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#3b605b]">
+                      {course.relevantCompetencyKeys.map((key) => (
+                        <span key={key} className="inline-flex items-center gap-1 font-semibold">
+                          <CheckCircle2 size={11} />
+                          {labelByKey.get(key) ?? readableKey(key)}
+                        </span>
+                      ))}
+                    </p>
                   </div>
-                  <p className="mt-1 text-xs font-bold text-[#322118]">{course.name}</p>
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    {course.relevantCompetencyKeys.map((key) => (
-                      <span key={key} className="inline-flex items-center gap-1 border border-[#4e7a74] bg-[#e7f1ef] px-1.5 py-0.5 text-[10px] font-bold text-[#254541]">
-                        <CheckCircle2 size={10} />
-                        {labelByKey.get(key) ?? readableKey(key)}
-                      </span>
-                    ))}
-                  </div>
+                  <span className="shrink-0 text-[11px] font-semibold text-[#6d5446]">
+                    {course.creditHours ? `${course.creditHours} CH` : 'Elective'}
+                    {course.recommendedSemester ? ` · Sem ${course.recommendedSemester}` : ''}
+                  </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="border-2 border-dashed border-[#c9b496] bg-[#fffdf7] px-3 py-3 text-center text-xs font-semibold text-[#543b2e]">
+            <p className="bg-[#fffdf7] px-3 py-3 text-center text-xs font-semibold text-[#543b2e]">
               {(result.totalEligibleElectives ?? 0) === 0
                 ? 'This student has no officially eligible electives for the chosen term.'
                 : `None of this student’s ${result.totalEligibleElectives} eligible elective(s) are currently mapped to this pathway.`}
@@ -174,12 +172,12 @@ function ElectiveRelevancePanel({ studentId, pathway, terms = [], onAccessRevoke
 
           {result.uncoveredCompetencyKeys?.length > 0 && (
             <p className="text-[11px] text-[#543b2e]">
-              <strong>Uncovered skills this term:</strong>{' '}
-              {result.uncoveredCompetencyKeys.map((key) => labelByKey.get(key) ?? readableKey(key)).join(', ')}
+              <strong>Not covered by electives this term:</strong>{' '}
+              {result.uncoveredCompetencyKeys.map((key) => labelByKey.get(key) ?? readableKey(key)).join(' · ')}
             </p>
           )}
 
-          <p className="border-t border-dashed border-[#c9b496] pt-2 text-[11px] font-semibold text-[#6d5446]">
+          <p className="text-[11px] text-[#6d5446]">
             {result.note}
           </p>
         </div>
@@ -251,9 +249,8 @@ export default function AdvisorGucFuturesPage() {
 
   return (
     <main data-guc-futures-staff className="mx-auto max-w-6xl space-y-5 pb-12">
-      {/* Unified Framed Workspace — Exact Student / Admin / Coordinator Component Style */}
+      {/* Card 1: Warm Sage Header & Privacy Boundary */}
       <section className="gfs-frame overflow-hidden">
-        {/* Warm Sage Header Bar */}
         <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#5b3d2e] bg-[#5d7357] px-5 py-4 sm:px-6">
           <div>
             <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#f6deb0]">
@@ -276,19 +273,22 @@ export default function AdvisorGucFuturesPage() {
           </button>
         </header>
 
-        {/* Warm Wood Summary & Search Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#5b3d2e] bg-[#7c513b] px-4 py-3 sm:px-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 border-2 border-[#4a2e1d] bg-[#f2ca7e] px-3 py-1 text-xs font-bold text-[#322118] shadow-[2px_2px_0_#4a2e1d]">
-              <Users size={13} /> {items.length} Student{items.length === 1 ? '' : 's'} Sharing
-            </span>
-            <span className="inline-flex items-center gap-1.5 border-2 border-[#d6b898]/50 bg-[#8f6249] px-3 py-1 text-xs font-bold text-[#fff8ee]">
-              <Compass size={13} /> {totalSharedPathways} Shared Pathway{totalSharedPathways === 1 ? '' : 's'}
-            </span>
-            <span className="inline-flex items-center gap-1.5 border-2 border-[#d6b898]/50 bg-[#8f6249] px-3 py-1 text-xs font-bold text-[#f6deb0]">
-              <Eye size={13} /> Strictly Read-Only
-            </span>
-          </div>
+        {/* Strict Privacy Boundary Strip (Req 212) */}
+        <div className="flex items-start gap-2.5 bg-[#ebf3e8] px-5 py-3 text-xs font-semibold text-[#283b24] sm:px-6">
+          <LockKeyhole size={15} className="mt-0.5 shrink-0" />
+          <p>
+            <strong>Student-controlled privacy boundary:</strong> You see only pathways and goals a student explicitly chose to share. Advisors cannot message, create tasks, edit preferences, or modify schedules, graduation plans, or applications through GUC Futures.
+          </p>
+        </div>
+      </section>
+
+      {/* Card 2: Shared Student Briefs Workspace */}
+      <section className="gfs-frame overflow-hidden">
+        {/* Warm Wood Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#5b3d2e] bg-[#7c513b] px-4 py-2.5 sm:px-5">
+          <p className="text-xs font-semibold text-[#f8dfb5]">
+            {items.length} student{items.length === 1 ? '' : 's'} sharing · {totalSharedPathways} shared pathway{totalSharedPathways === 1 ? '' : 's'}
+          </p>
 
           <div className="relative min-w-[220px]">
             <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6d5446]" />
@@ -304,13 +304,6 @@ export default function AdvisorGucFuturesPage() {
 
         {/* Workspace Body */}
         <div className="space-y-4 p-4 sm:p-5">
-          {/* Strict Privacy Boundary Strip (Req 212) */}
-          <div className="flex items-start gap-2.5 border-2 border-[#55704e] bg-[#ebf3e8] px-4 py-3 text-xs font-semibold text-[#283b24]">
-            <LockKeyhole size={15} className="mt-0.5 shrink-0" />
-            <p>
-              <strong>Student-controlled privacy boundary:</strong> You see only pathways and goals a student explicitly chose to share. Advisors cannot message, create tasks, edit preferences, or modify schedules, graduation plans, or applications through GUC Futures.
-            </p>
-          </div>
 
           {error && (
             <div role="alert" className="flex items-start justify-between gap-3 border-2 border-[#b35450] bg-[#fae9e7] px-4 py-2.5 text-sm font-semibold text-[#6e2421]">
@@ -413,43 +406,33 @@ export default function AdvisorGucFuturesPage() {
                           key={pathway.id}
                           className={`gfs-inner-card border-t-[4px] ${meta.topBorder} p-4 sm:p-5`}
                         >
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <span className={`px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${meta.badge}`}>
-                              {meta.label}
-                            </span>
-                            <span className="inline-flex items-center gap-1 border border-[#c9b496] bg-[#fdf6ea] px-2 py-0.5 text-[11px] font-bold text-[#543b2e]">
-                              <Eye size={11} /> Shared by student
-                            </span>
-                          </div>
+                          <span className={`inline-block px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${meta.badge}`}>
+                            {meta.label}
+                          </span>
 
                           <h3 className="mt-2 text-lg font-bold text-[#322118]">{pathway.title}</h3>
                           {pathway.summary && (
                             <p className="mt-1 text-xs leading-5 text-[#4a3226]">{pathway.summary}</p>
                           )}
 
-                          {/* Student's Shared Preparation Goal */}
+                          {/* Student's Shared Preparation Goal (clean accent quote, no heavy box) */}
                           {pathway.preparationGoal && (
-                            <div className="mt-3 border-2 border-[#d6c2a5] border-l-[4px] border-l-[#5d7357] bg-[#f8efe0] px-3.5 py-2.5 text-xs">
-                              <p className="font-bold uppercase tracking-wider text-[#4e6448]">Shared Preparation Goal</p>
-                              <p className="mt-1 text-sm font-semibold text-[#322118]">{pathway.preparationGoal}</p>
+                            <div className="mt-3.5 border-l-[3px] border-[#5d7357] pl-3">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-[#4e6448]">
+                                Student’s Preparation Goal
+                              </p>
+                              <p className="mt-0.5 text-sm font-semibold text-[#322118]">
+                                “{pathway.preparationGoal}”
+                              </p>
                             </div>
                           )}
 
-                          {/* Pathway Competencies */}
+                          {/* Pathway Skills (clean plain text list — no extra boxes or raw DB keys) */}
                           {pathway.competencies?.length > 0 && (
-                            <div className="mt-3">
-                              <p className="text-[11px] font-bold uppercase tracking-wider text-[#7c513b]">Pathway Skills</p>
-                              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                {pathway.competencies.map((comp) => (
-                                  <span
-                                    key={comp.key}
-                                    className="border border-[#4e7a74] bg-[#e7f1ef] px-2 py-0.5 text-[11px] font-bold text-[#254541]"
-                                  >
-                                    {comp.label} <span className="gfs-mono text-[10px] opacity-75">({comp.key})</span>
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
+                            <p className="mt-3 text-xs leading-5 text-[#543b2e]">
+                              <span className="font-bold uppercase tracking-wider text-[#7c513b]">Skills: </span>
+                              {pathway.competencies.map((comp) => comp.label).join(' · ')}
+                            </p>
                           )}
 
                           {/* Read-Only Elective Relevance Panel (Req 219) */}

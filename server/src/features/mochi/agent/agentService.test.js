@@ -363,3 +363,34 @@ test('production capability choice returns only server-authored role-filtered he
     assert.equal(r.toolCalls, 0);
     assert.equal(r.requiresPermissionRevalidation, false);
 });
+
+
+test('production recovers a lookup-only answer without repeating the lookup', async () => {
+    for (const name of ['resolve_academic_term', 'find_advising_student']) {
+        const lookup = withReadRefs({ ...read, name }, [ref()]);
+        const s = setup([call(name), finish('Unverified old schedule'),
+            call(read.name, 'call2'), finish('Fresh schedule')],
+            [lookup, withReadRefs(read, [ref()])], { ...academic, enforceEvidence: true });
+        const r = await s.run({ message: 'Show me my weekly schedule.', publicHistory: [
+            { role: 'user', content: 'Show my schedule' },
+            { role: 'assistant', content: 'Earlier schedule' },
+        ] });
+        assert.equal(r.stopReason, 'completed');
+        assert.equal(r.content, 'Fresh schedule');
+        assert.deepEqual(r.executedToolNames, [name, read.name]);
+        assert.equal(s.requests[2].toolChoice, 'required');
+        assert.ok(s.requests[2].messages.some(m => m.role === 'tool'));
+        assert.doesNotMatch(JSON.stringify(s.requests[2].messages), /Unverified old schedule/);
+    }
+});
+
+test('lookup-only recovery remains bounded and does not imply permission denial', async () => {
+    const lookup = withReadRefs({ ...read, name: 'resolve_academic_term' }, [ref()]);
+    const s = setup([call(lookup.name), finish('Unsupported schedule'), finish('Still unsupported')],
+        [lookup, read], { ...academic, enforceEvidence: true });
+    const r = await s.run({ message: 'Show my schedule' });
+    assert.equal(r.stopReason, 'unverified_academic_response');
+    assert.equal(r.iterations, 3);
+    assert.deepEqual(r.cards, []);
+    assert.doesNotMatch(r.content, /outside your role|assigned scope|Unsupported|Still unsupported/);
+});

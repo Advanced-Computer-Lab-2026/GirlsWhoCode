@@ -39,6 +39,7 @@ export const navigationByRole = {
 ],
 
 ADVISING_STUDENT: [
+    { to: '/student/home', label: 'Home', icon: House },
     {
         to: '/student/academic-records',
         label: 'Academic Records',
@@ -70,7 +71,6 @@ ADVISING_STUDENT: [
         icon: Coffee,
     },
     { to: '/student/teamup', label: 'TeamUp', icon: Users },
-    { to: '/student/mochi-world', label: "Mochi's World", icon: Clock3 },
 ],
 
 

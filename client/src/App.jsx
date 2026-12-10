@@ -170,6 +170,7 @@ const CoordinatorGraduationPlansPage = lazyRoute(() =>
 const CoordinatorHomePage = lazyRoute(() => import('./pages/CoordinatorHomePage.jsx'), ['/coordinator/home']);
 const CoordinatorGucFuturesPage = lazyRoute(() => import('./pages/CoordinatorGucFuturesPage.jsx'), ['/coordinator/guc-futures']);
 const AdvisorHomePage = lazyRoute(() => import('./pages/AdvisorHomePage.jsx'), ['/advisor/home']);
+const StudentHomePage = lazyRoute(() => import('./pages/StudentHomePage.jsx'), ['/student/home']);
 const AdvisorGucFuturesPage = lazyRoute(() => import('./pages/AdvisorGucFuturesPage.jsx'), ['/advisor/guc-futures']);
 
 function LegacyPendingWorkRedirect() {
@@ -372,6 +373,7 @@ export default function App() {
                                     />
                                 }
                             >
+                                <Route path="/student/home" element={<StudentHomePage />} />
                                 <Route
                                     path="/student/scheduling-preferences"
                                     element={<StudentPreferencesPage />}

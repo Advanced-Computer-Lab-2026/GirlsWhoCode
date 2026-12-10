@@ -112,12 +112,6 @@ const formatEnum = (value) => String(value ?? '')
   .replaceAll('_', ' ')
   .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-function addDaysIso(days) {
-  const date = new Date();
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
 const REASON_LABELS = {
   DRAFT: 'Draft — needs first verification',
   EXPIRED: 'Expired — hidden from students',
@@ -158,9 +152,11 @@ export default function AdminGucFuturesPage() {
   // Slide-over drawer ('opportunity' | 'pathway' | 'competency' | 'scad' | null)
   const [drawer, setDrawer] = useState(null);
 
-  // Opportunities filters
+  // Opportunities filters & pagination
+  const OPP_PAGE_SIZE = 4;
   const [oppView, setOppView] = useState('NEEDS_REVIEW');
   const [oppSearch, setOppSearch] = useState('');
+  const [oppPage, setOppPage] = useState(1);
   const [customDateOpenId, setCustomDateOpenId] = useState(null);
   const [extendDates, setExtendDates] = useState({});
   const [extendDeadlines, setExtendDeadlines] = useState({});
@@ -173,16 +169,21 @@ export default function AdminGucFuturesPage() {
   const [showScheduleSection, setShowScheduleSection] = useState(false);
 
   // Pathway state
+  const PATHWAY_PAGE_SIZE = 4;
   const [editingPathwayId, setEditingPathwayId] = useState(null);
   const [pathway, setPathway] = useState(pathwayInitial);
   const [pathwaySearch, setPathwaySearch] = useState('');
   const [pathwayCategoryFilter, setPathwayCategoryFilter] = useState('ALL');
+  const [pathwayPage, setPathwayPage] = useState(1);
 
   // Competency state
+  const COMP_PAGE_SIZE = 4;
   const [editingCompetencyKey, setEditingCompetencyKey] = useState(null);
   const [compForm, setCompForm] = useState(competencyInitial);
   const [compSearch, setCompSearch] = useState('');
   const [compFilter, setCompFilter] = useState('ACTIVE');
+  const [compCategoryFilter, setCompCategoryFilter] = useState('ALL');
+  const [compPage, setCompPage] = useState(1);
 
   // Confirmation modal
   const [confirmState, setConfirmState] = useState(null);
@@ -241,8 +242,6 @@ export default function AdminGucFuturesPage() {
     () => (insights.opportunities ?? []).filter((item) => item.studentCount >= 5),
     [insights.opportunities],
   );
-  const maxPathwayCount = Math.max(5, ...safePathwayInsights.map((i) => i.studentCount));
-  const maxOppCount = Math.max(5, ...safeOpportunityInsights.map((i) => i.studentCount));
 
   const stats = useMemo(() => {
     const needsReview = catalog.opportunities.filter((o) => o.awaitingVerification).length;
@@ -276,6 +275,13 @@ export default function AdminGucFuturesPage() {
     });
   }, [catalog.opportunities, oppView, oppSearch]);
 
+  const totalOppPages = Math.max(1, Math.ceil(filteredOpportunities.length / OPP_PAGE_SIZE));
+  const safeOppPage = Math.min(oppPage, totalOppPages);
+  const pagedOpportunities = useMemo(() => {
+    const start = (safeOppPage - 1) * OPP_PAGE_SIZE;
+    return filteredOpportunities.slice(start, start + OPP_PAGE_SIZE);
+  }, [filteredOpportunities, safeOppPage]);
+
   const filteredPathways = useMemo(() => {
     const q = pathwaySearch.trim().toLowerCase();
     return catalog.pathways.filter((item) => {
@@ -288,28 +294,48 @@ export default function AdminGucFuturesPage() {
     });
   }, [catalog.pathways, pathwaySearch, pathwayCategoryFilter]);
 
-  const groupedCompetencies = useMemo(() => {
-    const q = compSearch.trim().toLowerCase();
-    const filtered = catalog.competencies.filter((item) => {
-      if (compFilter === 'ACTIVE' && item.retiredAt) return false;
-      if (compFilter === 'RETIRED' && !item.retiredAt) return false;
-      if (q) {
-        const hay = `${item.key} ${item.label} ${item.description} ${item.category}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-    const map = new Map();
-    for (const item of filtered) {
-      const cat = item.category || 'General';
-      if (!map.has(cat)) map.set(cat, []);
-      map.get(cat).push(item);
+  const totalPathwayPages = Math.max(1, Math.ceil(filteredPathways.length / PATHWAY_PAGE_SIZE));
+  const safePathwayPage = Math.min(pathwayPage, totalPathwayPages);
+  const pagedPathways = useMemo(() => {
+    const start = (safePathwayPage - 1) * PATHWAY_PAGE_SIZE;
+    return filteredPathways.slice(start, start + PATHWAY_PAGE_SIZE);
+  }, [filteredPathways, safePathwayPage]);
+
+  const competencyCategories = useMemo(() => {
+    const set = new Set();
+    for (const item of catalog.competencies) {
+      set.add(item.category || 'General');
     }
-    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [catalog.competencies, compSearch, compFilter]);
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }, [catalog.competencies]);
+
+  const filteredCompetencies = useMemo(() => {
+    const q = compSearch.trim().toLowerCase();
+    return catalog.competencies
+      .filter((item) => {
+        if (compFilter === 'ACTIVE' && item.retiredAt) return false;
+        if (compFilter === 'RETIRED' && !item.retiredAt) return false;
+        const cat = item.category || 'General';
+        if (compCategoryFilter !== 'ALL' && cat !== compCategoryFilter) return false;
+        if (q) {
+          const hay = `${item.key} ${item.label} ${item.description} ${cat}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => (a.category || 'General').localeCompare(b.category || 'General') || a.label.localeCompare(b.label));
+  }, [catalog.competencies, compSearch, compFilter, compCategoryFilter]);
+
+  const totalCompPages = Math.max(1, Math.ceil(filteredCompetencies.length / COMP_PAGE_SIZE));
+  const safeCompPage = Math.min(compPage, totalCompPages);
+  const pagedCompetencies = useMemo(() => {
+    const start = (safeCompPage - 1) * COMP_PAGE_SIZE;
+    return filteredCompetencies.slice(start, start + COMP_PAGE_SIZE);
+  }, [filteredCompetencies, safeCompPage]);
 
   function openOpportunities(view = 'NEEDS_REVIEW') {
     setOppView(view === 'NEEDS_REVIEW' && stats.needsReview === 0 ? 'LIVE' : view);
+    setOppPage(1);
     setSection('opportunities');
   }
 
@@ -712,10 +738,9 @@ export default function AdminGucFuturesPage() {
 
   return (
     <main data-guc-futures-staff className="mx-auto max-w-6xl space-y-5 pb-12">
-      {/* Unified Framed Workspace — Exact Student ScadGuideView / FutureStudentModals Visual Language */}
+      {/* Card 1: Warm Sage Header */}
       <section className="gfs-frame overflow-hidden">
-        {/* Warm Sage Header Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#5b3d2e] bg-[#5d7357] px-5 py-4 sm:px-6">
+        <header className="flex flex-wrap items-center justify-between gap-4 bg-[#5d7357] px-5 py-4 sm:px-6">
           <div>
             <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#f6deb0]">
               <Sparkles size={13} /> GUC Futures · Administrator
@@ -736,8 +761,11 @@ export default function AdminGucFuturesPage() {
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
         </header>
+      </section>
 
-        {/* Warm Wood Tab Bar (Exact ScadGuideView Tab Strip Style) */}
+      {/* Card 2: Warm Wood Navigation & Workspace */}
+      <section className="gfs-frame overflow-hidden">
+        {/* Warm Wood Tab Bar */}
         <nav
           aria-label="Admin sections"
           role="tablist"
@@ -803,7 +831,7 @@ export default function AdminGucFuturesPage() {
                       </p>
                       <p className="text-xs text-[#593a0c]">
                         {stats.expired > 0
-                          ? `${stats.expired} expired (hidden from students) — extend or archive in one click.`
+                          ? `${stats.expired} expired (hidden from students) — extend with new dates or archive.`
                           : 'Draft, expiring, or stale listings waiting for a quick check.'}
                       </p>
                     </div>
@@ -938,7 +966,7 @@ export default function AdminGucFuturesPage() {
                     <button
                       key={key}
                       type="button"
-                      onClick={() => setOppView(key)}
+                      onClick={() => { setOppView(key); setOppPage(1); }}
                       className={`border-2 px-3 py-1.5 text-xs font-bold transition ${
                         oppView === key
                           ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
@@ -956,7 +984,7 @@ export default function AdminGucFuturesPage() {
                     <input
                       type="search"
                       value={oppSearch}
-                      onChange={(e) => setOppSearch(e.target.value)}
+                      onChange={(e) => { setOppSearch(e.target.value); setOppPage(1); }}
                       placeholder="Search title, country, major…"
                       className="w-full py-1.5 pl-8 pr-3 text-xs"
                     />
@@ -981,14 +1009,14 @@ export default function AdminGucFuturesPage() {
                     {oppView === 'NEEDS_REVIEW' ? 'Everything is verified — nothing waiting in your queue.' : 'No opportunities match your search.'}
                   </p>
                   {oppView !== 'ALL' && (
-                    <button type="button" onClick={() => setOppView('ALL')} className="gfs-btn-secondary mt-3 px-4 py-1.5 text-xs">
+                    <button type="button" onClick={() => { setOppView('ALL'); setOppPage(1); }} className="gfs-btn-secondary mt-3 px-4 py-1.5 text-xs">
                       Show all opportunities
                     </button>
                   )}
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {filteredOpportunities.map((item) => {
+                  {pagedOpportunities.map((item) => {
                     const isBusy = busyId === item.id;
                     const customOpen = customDateOpenId === item.id;
                     const accent = item.status === 'ARCHIVED'
@@ -1006,13 +1034,12 @@ export default function AdminGucFuturesPage() {
                             <div className="flex flex-wrap items-center gap-2">
                               <h3 className="text-base font-bold text-[#322118]">{item.title}</h3>
                               <StatusTag status={item.verificationStatus} />
-                              <span className="border border-[#c9b496] bg-[#fdf6ea] px-1.5 py-0.5 text-[11px] font-bold text-[#4a3226]">
-                                {formatEnum(item.type)}
-                              </span>
                             </div>
 
                             <p className="mt-1.5 text-xs text-[#4a3226]">
-                              <strong>{[item.city, item.country].filter(Boolean).join(', ')}</strong>
+                              <strong>{formatEnum(item.type)}</strong>
+                              {' · '}
+                              {[item.city, item.country].filter(Boolean).join(', ')}
                               {' · '}
                               {formatEnum(item.gucRelationship)}
                               {item.expiresAt ? ` · Expires ${formatDate(item.expiresAt)}` : ''}
@@ -1032,21 +1059,19 @@ export default function AdminGucFuturesPage() {
                             </p>
 
                             {item.verificationReasons?.length > 0 && (
-                              <div className="mt-2 flex flex-wrap gap-1.5">
+                              <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold">
                                 {item.verificationReasons.map((reason) => (
                                   <span
                                     key={reason}
-                                    className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[11px] font-bold ${
-                                      reason === 'EXPIRED'
-                                        ? 'border-[#b35450] bg-[#fae9e7] text-[#6e2421]'
-                                        : 'border-[#c48d32] bg-[#fdf3d9] text-[#593a0c]'
+                                    className={`inline-flex items-center gap-1 ${
+                                      reason === 'EXPIRED' ? 'text-[#9e3834]' : 'text-[#8c5a0d]'
                                     }`}
                                   >
-                                    {reason === 'EXPIRED' ? <ShieldAlert size={11} /> : <Clock size={11} />}
+                                    {reason === 'EXPIRED' ? <ShieldAlert size={12} /> : <Clock size={12} />}
                                     {REASON_LABELS[reason] ?? formatEnum(reason)}
                                   </span>
                                 ))}
-                              </div>
+                              </p>
                             )}
                           </div>
 
@@ -1057,9 +1082,24 @@ export default function AdminGucFuturesPage() {
                                 <RotateCcw size={13} /> Restore to Draft
                               </button>
                             ) : item.isExpired ? (
-                              <button type="button" disabled={isBusy} onClick={() => reverifyOpportunity(item, { expiresAt: addDaysIso(60) })} className="gfs-btn-terracotta inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs disabled:opacity-50">
-                                <CheckCircle2 size={13} /> Extend +60d &amp; Verify
-                              </button>
+                              <div className="flex flex-wrap items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => setCustomDateOpenId(customOpen ? null : item.id)}
+                                  className="gfs-btn-terracotta inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs disabled:opacity-50"
+                                >
+                                  <CalendarClock size={13} /> Extend &amp; Re-verify
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => requestArchiveOpportunity(item)}
+                                  className="gfs-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-50"
+                                >
+                                  <Archive size={13} /> Archive
+                                </button>
+                              </div>
                             ) : (
                               <button type="button" disabled={isBusy} onClick={() => reverifyOpportunity(item)} className="gfs-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs disabled:opacity-50">
                                 <CheckCircle2 size={13} /> {item.status === 'DRAFT' ? 'Verify & Publish' : 'Re-verify'}
@@ -1067,7 +1107,7 @@ export default function AdminGucFuturesPage() {
                             )}
 
                             <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-[#7c513b]">
-                              {item.status !== 'ARCHIVED' && (
+                              {item.status !== 'ARCHIVED' && !item.isExpired && (
                                 <button type="button" onClick={() => setCustomDateOpenId(customOpen ? null : item.id)} className="inline-flex items-center gap-1 hover:text-[#322118] hover:underline">
                                   <CalendarClock size={12} /> Dates
                                 </button>
@@ -1075,7 +1115,7 @@ export default function AdminGucFuturesPage() {
                               <button type="button" onClick={() => startEditOpportunity(item)} className="inline-flex items-center gap-1 hover:text-[#322118] hover:underline">
                                 <Pencil size={12} /> Edit
                               </button>
-                              {item.status !== 'ARCHIVED' && (
+                              {item.status !== 'ARCHIVED' && !item.isExpired && (
                                 <button type="button" disabled={isBusy} onClick={() => requestArchiveOpportunity(item)} className="inline-flex items-center gap-1 hover:text-[#322118] hover:underline">
                                   <Archive size={12} /> Archive
                                 </button>
@@ -1108,6 +1148,35 @@ export default function AdminGucFuturesPage() {
                       </article>
                     );
                   })}
+
+                  {totalOppPages > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#d6c2a5] pt-3">
+                      <p className="text-xs font-semibold text-[#6d5446]">
+                        Showing {(safeOppPage - 1) * OPP_PAGE_SIZE + 1}–{Math.min(safeOppPage * OPP_PAGE_SIZE, filteredOpportunities.length)} of {filteredOpportunities.length} opportunities
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safeOppPage <= 1}
+                          onClick={() => setOppPage(safeOppPage - 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Previous
+                        </button>
+                        <span className="px-2 text-xs font-bold text-[#322118]">
+                          Page {safeOppPage} of {totalOppPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safeOppPage >= totalOppPages}
+                          onClick={() => setOppPage(safeOppPage + 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1122,7 +1191,7 @@ export default function AdminGucFuturesPage() {
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setPathwayCategoryFilter('ALL')}
+                    onClick={() => { setPathwayCategoryFilter('ALL'); setPathwayPage(1); }}
                     className={`border-2 px-3 py-1 text-xs font-bold transition ${
                       pathwayCategoryFilter === 'ALL'
                         ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
@@ -1138,7 +1207,7 @@ export default function AdminGucFuturesPage() {
                       <button
                         key={cat}
                         type="button"
-                        onClick={() => setPathwayCategoryFilter(cat)}
+                        onClick={() => { setPathwayCategoryFilter(cat); setPathwayPage(1); }}
                         className={`border-2 px-3 py-1 text-xs font-bold transition ${
                           pathwayCategoryFilter === cat
                             ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
@@ -1153,7 +1222,7 @@ export default function AdminGucFuturesPage() {
                 <div className="flex items-center gap-2">
                   <div className="relative min-w-[190px]">
                     <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6d5446]" />
-                    <input type="search" value={pathwaySearch} onChange={(e) => setPathwaySearch(e.target.value)} placeholder="Search pathways…" className="w-full py-1.5 pl-8 pr-3 text-xs" />
+                    <input type="search" value={pathwaySearch} onChange={(e) => { setPathwaySearch(e.target.value); setPathwayPage(1); }} placeholder="Search pathways…" className="w-full py-1.5 pl-8 pr-3 text-xs" />
                   </div>
                   <button type="button" onClick={openNewPathway} className="gfs-btn-terracotta inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
                     <Plus size={14} /> New Pathway
@@ -1170,63 +1239,93 @@ export default function AdminGucFuturesPage() {
                   No pathways match this filter.
                 </div>
               ) : (
-                <div className="grid gap-4 md:grid-cols-2">
-                  {filteredPathways.map((item) => {
-                    const meta = PATHWAY_CATEGORY_META[item.category] ?? PATHWAY_CATEGORY_META.CAREER;
-                    const isBusy = busyId === item.id;
-                    return (
-                      <article key={item.id} className={`gfs-inner-card flex flex-col justify-between border-t-[4px] ${meta.topBorder} p-4`}>
-                        <div>
-                          <div className="flex items-start justify-between gap-2">
-                            <span className={`px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${meta.badge}`}>
-                              {meta.label}
-                            </span>
-                            <StatusTag status={item.status} />
-                          </div>
-                          <h3 className="mt-2 text-base font-bold text-[#322118]">{item.title}</h3>
-                          <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#4a3226]">{item.summary}</p>
-                          <div className="mt-3 flex flex-wrap gap-1.5">
-                            {(item.competencyKeys ?? []).map((key) => {
-                              const def = competencyByKey.get(key);
-                              return (
-                                <span
-                                  key={key}
-                                  title={def?.label ?? key}
-                                  className={`gfs-mono border px-1.5 py-0.5 text-[11px] font-bold ${
-                                    def?.retiredAt
-                                      ? 'border-[#c48d32] bg-[#fdf3d9] text-[#593a0c]'
-                                      : 'border-[#4e7a74] bg-[#e7f1ef] text-[#254541]'
-                                  }`}
-                                >
-                                  {key}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        <div className="mt-4 flex items-center justify-between gap-2 border-t border-dashed border-[#c9b496] pt-3">
-                          <span className="text-xs font-semibold text-[#6d5446]">
-                            {(item.suggestedExperiences ?? []).length} experiences · {(item.futureRoutes ?? []).length} routes
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <button type="button" onClick={() => startEditPathway(item)} className="gfs-btn-secondary inline-flex items-center gap-1 px-2.5 py-1 text-xs">
-                              <Pencil size={12} /> Edit
-                            </button>
-                            {item.status !== 'PUBLISHED' ? (
-                              <button type="button" disabled={isBusy} onClick={() => changeStatus(item, 'pathway', 'PUBLISHED')} className="gfs-btn-primary px-2.5 py-1 text-xs">
-                                Publish
-                              </button>
-                            ) : (
-                              <button type="button" disabled={isBusy} onClick={() => changeStatus(item, 'pathway', 'RETIRED')} className="gfs-btn-secondary px-2.5 py-1 text-xs">
-                                Retire
-                              </button>
+                <div className="space-y-4">
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {pagedPathways.map((item) => {
+                      const meta = PATHWAY_CATEGORY_META[item.category] ?? PATHWAY_CATEGORY_META.CAREER;
+                      const isBusy = busyId === item.id;
+                      return (
+                        <article key={item.id} className={`gfs-inner-card flex flex-col justify-between border-t-[4px] ${meta.topBorder} p-4`}>
+                          <div>
+                            <div className="flex items-start justify-between gap-2">
+                              <span className={`px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${meta.badge}`}>
+                                {meta.label}
+                              </span>
+                              <StatusTag status={item.status} />
+                            </div>
+                            <h3 className="mt-2 text-base font-bold text-[#322118]">{item.title}</h3>
+                            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#4a3226]">{item.summary}</p>
+                            {(item.competencyKeys ?? []).length > 0 && (
+                              <p className="mt-2.5 text-xs leading-5 text-[#543b2e]">
+                                <span className="font-bold uppercase tracking-wider text-[#7c513b]">Skills: </span>
+                                {(item.competencyKeys ?? []).map((key, idx) => {
+                                  const def = competencyByKey.get(key);
+                                  return (
+                                    <span key={key} title={key}>
+                                      {idx > 0 ? ' · ' : ''}
+                                      <span className={def?.retiredAt ? 'font-semibold text-[#8c5a0d]' : ''}>
+                                        {def?.label ?? formatEnum(key)}
+                                        {def?.retiredAt ? ' (Retired)' : ''}
+                                      </span>
+                                    </span>
+                                  );
+                                })}
+                              </p>
                             )}
                           </div>
-                        </div>
-                      </article>
-                    );
-                  })}
+
+                          <div className="mt-4 flex items-center justify-between gap-2 border-t border-dashed border-[#c9b496] pt-3">
+                            <span className="text-xs font-semibold text-[#6d5446]">
+                              {(item.suggestedExperiences ?? []).length} experiences · {(item.futureRoutes ?? []).length} routes
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <button type="button" onClick={() => startEditPathway(item)} className="gfs-btn-secondary inline-flex items-center gap-1 px-2.5 py-1 text-xs">
+                                <Pencil size={12} /> Edit
+                              </button>
+                              {item.status !== 'PUBLISHED' ? (
+                                <button type="button" disabled={isBusy} onClick={() => changeStatus(item, 'pathway', 'PUBLISHED')} className="gfs-btn-primary px-2.5 py-1 text-xs">
+                                  Publish
+                                </button>
+                              ) : (
+                                <button type="button" disabled={isBusy} onClick={() => changeStatus(item, 'pathway', 'RETIRED')} className="gfs-btn-secondary px-2.5 py-1 text-xs">
+                                  Retire
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+
+                  {totalPathwayPages > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#d6c2a5] pt-3">
+                      <p className="text-xs font-semibold text-[#6d5446]">
+                        Showing {(safePathwayPage - 1) * PATHWAY_PAGE_SIZE + 1}–{Math.min(safePathwayPage * PATHWAY_PAGE_SIZE, filteredPathways.length)} of {filteredPathways.length} pathways
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safePathwayPage <= 1}
+                          onClick={() => setPathwayPage(safePathwayPage - 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Previous
+                        </button>
+                        <span className="px-2 text-xs font-bold text-[#322118]">
+                          Page {safePathwayPage} of {totalPathwayPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safePathwayPage >= totalPathwayPages}
+                          onClick={() => setPathwayPage(safePathwayPage + 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1247,7 +1346,7 @@ export default function AdminGucFuturesPage() {
                     <button
                       key={key}
                       type="button"
-                      onClick={() => setCompFilter(key)}
+                      onClick={() => { setCompFilter(key); setCompPage(1); }}
                       className={`border-2 px-3 py-1.5 text-xs font-bold transition ${
                         compFilter === key
                           ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
@@ -1258,10 +1357,21 @@ export default function AdminGucFuturesPage() {
                     </button>
                   ))}
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="relative min-w-[200px]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Filter by skill category"
+                    value={compCategoryFilter}
+                    onChange={(e) => { setCompCategoryFilter(e.target.value); setCompPage(1); }}
+                    className="px-2.5 py-1.5 text-xs font-semibold"
+                  >
+                    <option value="ALL">All categories</option>
+                    {competencyCategories.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                  <div className="relative min-w-[180px]">
                     <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6d5446]" />
-                    <input type="search" value={compSearch} onChange={(e) => setCompSearch(e.target.value)} placeholder="Search skills…" className="w-full py-1.5 pl-8 pr-3 text-xs" />
+                    <input type="search" value={compSearch} onChange={(e) => { setCompSearch(e.target.value); setCompPage(1); }} placeholder="Search skills…" className="w-full py-1.5 pl-8 pr-3 text-xs" />
                   </div>
                   <button type="button" onClick={openNewCompetency} className="gfs-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs">
                     <Plus size={14} /> Add Competency
@@ -1273,58 +1383,82 @@ export default function AdminGucFuturesPage() {
                 Competencies use immutable stable keys. Retiring a competency preserves all historical mappings and student evidence.
               </p>
 
-              {groupedCompetencies.length === 0 ? (
+              {filteredCompetencies.length === 0 ? (
                 <div className="border-2 border-dashed border-[#c9b496] bg-[#fffdf7] px-6 py-10 text-center text-sm font-semibold text-[#543b2e]">
                   No competencies match this filter.
                 </div>
               ) : (
-                <div className="space-y-5">
-                  {groupedCompetencies.map(([category, items]) => (
-                    <div key={category}>
-                      <h3 className="mb-2.5 inline-block bg-[#7c513b] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#fffaf0]">
-                        {category} ({items.length})
-                      </h3>
-                      <div className="grid gap-3 md:grid-cols-2">
-                        {items.map((item) => {
-                          const u = item.usage ?? { pathwayCount: 0, opportunityCount: 0, courseMappingCount: 0, milestoneMappingCount: 0 };
-                          const isBusy = busyId === item.key;
-                          return (
-                            <article key={item.key} className="gfs-inner-card flex flex-col justify-between border-l-[4px] border-l-[#4e7a74] p-4">
-                              <div>
-                                <div className="flex items-start justify-between gap-2">
-                                  <span className="gfs-mono border border-[#4e7a74] bg-[#e7f1ef] px-2 py-0.5 text-xs font-bold text-[#254541]">
-                                    {item.key}
-                                  </span>
-                                  {item.retiredAt && <StatusTag status="RETIRED" />}
-                                </div>
-                                <p className="mt-2 text-sm font-bold text-[#322118]">{item.label}</p>
-                                <p className="mt-1 text-xs leading-5 text-[#4a3226]">{item.description}</p>
-                              </div>
-                              <div className="mt-3 flex items-center justify-between gap-2 border-t border-dashed border-[#c9b496] pt-2.5">
-                                <span className="text-[11px] font-semibold text-[#6d5446]">
-                                  {u.pathwayCount} pathways · {u.courseMappingCount} courses
-                                </span>
-                                <div className="flex items-center gap-3 text-xs font-bold">
-                                  <button type="button" onClick={() => startEditCompetency(item)} className="text-[#7c513b] hover:underline">
-                                    Edit
-                                  </button>
-                                  {item.retiredAt ? (
-                                    <button type="button" disabled={isBusy} onClick={() => reactivateCompetency(item)} className="text-[#466141] hover:underline">
-                                      Reactivate
-                                    </button>
-                                  ) : (
-                                    <button type="button" disabled={isBusy} onClick={() => requestRetireCompetency(item)} className="text-[#b35450] hover:underline">
-                                      Retire
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            </article>
-                          );
-                        })}
+                <div className="space-y-4">
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {pagedCompetencies.map((item) => {
+                      const u = item.usage ?? { pathwayCount: 0, opportunityCount: 0, courseMappingCount: 0, milestoneMappingCount: 0 };
+                      const isBusy = busyId === item.key;
+                      return (
+                        <article key={item.key} className="gfs-inner-card flex flex-col justify-between border-l-[4px] border-l-[#4e7a74] p-4">
+                          <div>
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-[#3b605b]">
+                                {item.category || 'General'}
+                              </span>
+                              {item.retiredAt && <StatusTag status="RETIRED" />}
+                            </div>
+                            <p title={item.key} className="mt-1 text-base font-bold text-[#322118]">
+                              {item.label}
+                            </p>
+                            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#4a3226]">{item.description}</p>
+                          </div>
+                          <div className="mt-3 flex items-center justify-between gap-2 border-t border-dashed border-[#c9b496] pt-2.5">
+                            <span className="text-[11px] font-semibold text-[#6d5446]">
+                              {u.pathwayCount} pathways · {u.courseMappingCount} courses
+                            </span>
+                            <div className="flex items-center gap-3 text-xs font-bold">
+                              <button type="button" onClick={() => startEditCompetency(item)} className="text-[#7c513b] hover:underline">
+                                Edit
+                              </button>
+                              {item.retiredAt ? (
+                                <button type="button" disabled={isBusy} onClick={() => reactivateCompetency(item)} className="text-[#466141] hover:underline">
+                                  Reactivate
+                                </button>
+                              ) : (
+                                <button type="button" disabled={isBusy} onClick={() => requestRetireCompetency(item)} className="text-[#b35450] hover:underline">
+                                  Retire
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+
+                  {totalCompPages > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#d6c2a5] pt-3">
+                      <p className="text-xs font-semibold text-[#6d5446]">
+                        Showing {(safeCompPage - 1) * COMP_PAGE_SIZE + 1}–{Math.min(safeCompPage * COMP_PAGE_SIZE, filteredCompetencies.length)} of {filteredCompetencies.length} competencies
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safeCompPage <= 1}
+                          onClick={() => setCompPage(safeCompPage - 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Previous
+                        </button>
+                        <span className="px-2 text-xs font-bold text-[#322118]">
+                          Page {safeCompPage} of {totalCompPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safeCompPage >= totalCompPages}
+                          onClick={() => setCompPage(safeCompPage + 1)}
+                          className="gfs-btn-secondary px-3 py-1 text-xs disabled:opacity-45"
+                        >
+                          Next
+                        </button>
                       </div>
                     </div>
-                  ))}
+                  )}
                 </div>
               )}
             </div>
@@ -1335,74 +1469,82 @@ export default function AdminGucFuturesPage() {
              =============================================================== */}
           {section === 'insights' && (
             <div className="space-y-4">
-              <div className="border-2 border-[#55704e] bg-[#ebf3e8] px-4 py-3 text-xs font-semibold text-[#283b24]">
-                <p className="flex items-center gap-2">
-                  <Lock size={14} className="shrink-0" />
-                  <span>
-                    <strong>Privacy-safe aggregation:</strong> Only pathways and opportunities with at least <strong>{insights.minimumDistinctStudents ?? 5} distinct students</strong> appear below. No student drill-down, grades, or private preferences are revealed.
-                  </span>
+              <div className="flex items-start gap-2.5 border-l-[4px] border-l-[#5d7357] bg-[#ebf3e8] px-4 py-3 text-xs font-semibold text-[#283b24]">
+                <Lock size={14} className="mt-0.5 shrink-0" />
+                <p>
+                  <strong>Anonymized demand only (minimum {insights.minimumDistinctStudents ?? 5} distinct students):</strong> Any pathway or opportunity with fewer than {insights.minimumDistinctStudents ?? 5} students is automatically hidden. No individual students, grades, or preferences are ever shown.
                 </p>
               </div>
 
               <div className="grid gap-4 lg:grid-cols-2">
-                <section className="overflow-hidden border-2 border-[#5b3d2e] bg-[#fffdf7] shadow-[3px_3px_0_#8b5e43]">
-                  <div className="flex items-center justify-between border-b-2 border-[#5b3d2e] bg-[#5d7357] px-4 py-2.5 text-[#fffaf0]">
-                    <h2 className="text-sm font-bold uppercase tracking-wider">Trending Pathways</h2>
-                    <span className="bg-[#f2ca7e] px-2 py-0.5 text-[11px] font-bold text-[#322118]">≥ 5 students</span>
+                <section className="gfs-inner-card border-t-[4px] border-t-[#5d7357] p-4 sm:p-5">
+                  <div className="border-b border-[#e2d1b8] pb-3">
+                    <h2 className="text-base font-bold text-[#322118]">Most Saved Pathways</h2>
+                    <p className="mt-0.5 text-xs text-[#6d5446]">
+                      Ranked by distinct students who saved each pathway to explore.
+                    </p>
                   </div>
-                  <div className="p-4">
-                    {safePathwayInsights.length === 0 ? (
-                      <p className="py-8 text-center text-xs font-semibold text-[#6d5446]">No pathway has reached 5 distinct students yet.</p>
-                    ) : (
-                      <ul className="space-y-3">
-                        {safePathwayInsights.map((item) => (
-                          <li key={item.pathway} className="border-2 border-[#d6c2a5] bg-[#f8efe0] px-3.5 py-2.5">
-                            <div className="flex items-baseline justify-between gap-2">
-                              <div>
-                                <p className="text-sm font-bold text-[#322118]">{item.pathway}</p>
-                                {item.category && <p className="text-xs text-[#6d5446]">{PATHWAY_CATEGORY_META[item.category]?.label ?? formatEnum(item.category)}</p>}
-                              </div>
-                              <span className="text-sm font-bold text-[#466141]">{item.studentCount} students</span>
+                  {safePathwayInsights.length === 0 ? (
+                    <p className="py-8 text-center text-xs font-semibold text-[#6d5446]">
+                      No pathway has reached {insights.minimumDistinctStudents ?? 5} distinct students yet.
+                    </p>
+                  ) : (
+                    <ol className="divide-y divide-[#e2d1b8]">
+                      {safePathwayInsights.map((item, idx) => (
+                        <li key={item.pathway} className="flex items-center justify-between gap-3 py-3">
+                          <div className="flex min-w-0 items-baseline gap-3">
+                            <span className="w-5 shrink-0 text-xs font-bold text-[#7c513b]">#{idx + 1}</span>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-[#322118]">{item.pathway}</p>
+                              {item.category && (
+                                <p className="text-xs text-[#6d5446]">
+                                  {PATHWAY_CATEGORY_META[item.category]?.label ?? formatEnum(item.category)}
+                                </p>
+                              )}
                             </div>
-                            <div className="mt-2 h-2.5 w-full overflow-hidden border border-[#5d7357]/40 bg-[#dde9d8]">
-                              <div className="h-full bg-[#5d7357]" style={{ width: `${Math.max(12, Math.round((item.studentCount / maxPathwayCount) * 100))}%` }} />
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="text-base font-bold leading-tight text-[#466141]">{item.studentCount}</p>
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#6d5446]">students</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                 </section>
 
-                <section className="overflow-hidden border-2 border-[#5b3d2e] bg-[#fffdf7] shadow-[3px_3px_0_#8b5e43]">
-                  <div className="flex items-center justify-between border-b-2 border-[#5b3d2e] bg-[#7c513b] px-4 py-2.5 text-[#fffaf0]">
-                    <h2 className="text-sm font-bold uppercase tracking-wider">Trending Opportunities</h2>
-                    <span className="bg-[#f2ca7e] px-2 py-0.5 text-[11px] font-bold text-[#322118]">≥ 5 students</span>
+                <section className="gfs-inner-card border-t-[4px] border-t-[#c96436] p-4 sm:p-5">
+                  <div className="border-b border-[#e2d1b8] pb-3">
+                    <h2 className="text-base font-bold text-[#322118]">Most Tracked Opportunities</h2>
+                    <p className="mt-0.5 text-xs text-[#6d5446]">
+                      Ranked by distinct students saving or preparing for each listing.
+                    </p>
                   </div>
-                  <div className="p-4">
-                    {safeOpportunityInsights.length === 0 ? (
-                      <p className="py-8 text-center text-xs font-semibold text-[#6d5446]">No opportunity has reached 5 distinct students yet.</p>
-                    ) : (
-                      <ul className="space-y-3">
-                        {safeOpportunityInsights.map((item) => (
-                          <li key={item.opportunity} className="border-2 border-[#d6c2a5] bg-[#f8efe0] px-3.5 py-2.5">
-                            <div className="flex items-baseline justify-between gap-2">
-                              <div>
-                                <p className="text-sm font-bold text-[#322118]">{item.opportunity}</p>
-                                <p className="text-xs text-[#6d5446]">
-                                  {[item.type ? formatEnum(item.type) : null, item.country].filter(Boolean).join(' · ')}
-                                </p>
-                              </div>
-                              <span className="text-sm font-bold text-[#c96436]">{item.studentCount} students</span>
+                  {safeOpportunityInsights.length === 0 ? (
+                    <p className="py-8 text-center text-xs font-semibold text-[#6d5446]">
+                      No opportunity has reached {insights.minimumDistinctStudents ?? 5} distinct students yet.
+                    </p>
+                  ) : (
+                    <ol className="divide-y divide-[#e2d1b8]">
+                      {safeOpportunityInsights.map((item, idx) => (
+                        <li key={item.opportunity} className="flex items-center justify-between gap-3 py-3">
+                          <div className="flex min-w-0 items-baseline gap-3">
+                            <span className="w-5 shrink-0 text-xs font-bold text-[#7c513b]">#{idx + 1}</span>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-[#322118]">{item.opportunity}</p>
+                              <p className="text-xs text-[#6d5446]">
+                                {[item.type ? formatEnum(item.type) : null, item.country].filter(Boolean).join(' · ')}
+                              </p>
                             </div>
-                            <div className="mt-2 h-2.5 w-full overflow-hidden border border-[#8b5e43]/40 bg-[#efe2cc]">
-                              <div className="h-full bg-[#c96436]" style={{ width: `${Math.max(12, Math.round((item.studentCount / maxOppCount) * 100))}%` }} />
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="text-base font-bold leading-tight text-[#b5552b]">{item.studentCount}</p>
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#6d5446]">students</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                 </section>
               </div>
             </div>
@@ -1560,19 +1702,55 @@ export default function AdminGucFuturesPage() {
                 <label className="gfs-field-label">SCAD Source Label<input type="text" value={opportunity.scadSource} onChange={(e) => setOpportunity((c) => ({ ...c, scadSource: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm font-normal" /></label>
                 <label className="gfs-field-label sm:col-span-2">External Application Instructions<textarea rows={2} value={opportunity.applicationInstructions} onChange={(e) => setOpportunity((c) => ({ ...c, applicationInstructions: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm font-normal" /></label>
                 {catalog.pathways.length > 0 && (
-                  <div className="sm:col-span-2">
-                    <span className="gfs-field-label mb-1.5">Linked Pathways</span>
-                    <div className="flex flex-wrap gap-1.5 text-xs">
-                      {catalog.pathways.filter((p) => p.status !== 'RETIRED' || (opportunity.pathwayIds ?? []).includes(p.id)).map((p) => {
-                        const checked = (opportunity.pathwayIds ?? []).includes(p.id);
+                  <div className="space-y-2 sm:col-span-2">
+                    <span className="gfs-field-label">Linked Pathways</span>
+                    {(opportunity.pathwayIds ?? []).length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {(opportunity.pathwayIds ?? []).map((pid) => {
+                          const p = catalog.pathways.find((item) => item.id === pid);
+                          if (!p) return null;
+                          return (
+                            <span
+                              key={pid}
+                              className="inline-flex items-center gap-1.5 border-2 border-[#55704e] bg-[#ebf3e8] px-2.5 py-1 text-xs font-semibold text-[#283b24]"
+                            >
+                              <span>{p.title}</span>
+                              <button
+                                type="button"
+                                onClick={() => toggleOppListValue('pathwayIds', pid)}
+                                aria-label={`Unlink ${p.title}`}
+                                className="ml-0.5 p-0.5 hover:bg-[#322118]/10"
+                              >
+                                <X size={12} />
+                              </button>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <select
+                      aria-label="Link a pathway"
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value) toggleOppListValue('pathwayIds', e.target.value);
+                      }}
+                      className="w-full px-3 py-2 text-sm font-normal"
+                    >
+                      <option value="">+ Link a pathway…</option>
+                      {PATHWAY_CATEGORIES.map((cat) => {
+                        const available = catalog.pathways.filter(
+                          (p) => p.category === cat && p.status !== 'RETIRED' && !(opportunity.pathwayIds ?? []).includes(p.id),
+                        );
+                        if (available.length === 0) return null;
                         return (
-                          <label key={p.id} className={`inline-flex cursor-pointer items-center gap-1.5 border-2 px-2.5 py-1 font-bold ${checked ? 'border-[#55704e] bg-[#ebf3e8] text-[#283b24]' : 'border-[#c9b496] bg-[#fffdf7] text-[#543b2e]'}`}>
-                            <input type="checkbox" checked={checked} onChange={() => toggleOppListValue('pathwayIds', p.id)} />
-                            {p.title}
-                          </label>
+                          <optgroup key={cat} label={PATHWAY_CATEGORY_META[cat].label}>
+                            {available.map((p) => (
+                              <option key={p.id} value={p.id}>{p.title}</option>
+                            ))}
+                          </optgroup>
                         );
                       })}
-                    </div>
+                    </select>
                   </div>
                 )}
               </div>
@@ -1586,7 +1764,7 @@ export default function AdminGucFuturesPage() {
             </label>
           )}
 
-          <div className="sticky bottom-0 flex justify-end gap-2 border-t-2 border-[#d6c2a5] bg-[#fffdf7] pt-4">
+          <div className="sticky -bottom-5 -mx-5 flex justify-end gap-2 border-t-2 border-[#d6c2a5] bg-[#fffdf7] px-5 py-3.5 sm:-mx-6 sm:px-6">
             <button type="button" onClick={() => setDrawer(null)} className="gfs-btn-secondary px-4 py-1.5 text-xs">Cancel</button>
             <button type="submit" disabled={submitting} className="gfs-btn-primary inline-flex items-center gap-1.5 px-5 py-1.5 text-xs disabled:opacity-60">
               {submitting ? <LoaderCircle size={14} className="animate-spin" /> : null}
@@ -1597,10 +1775,12 @@ export default function AdminGucFuturesPage() {
       </StaffSlideOver>
 
       {/* ===================================================================
-          SLIDE-OVER 2: PATHWAY CREATE / EDIT (Req 199)
+          MODAL: PATHWAY CREATE / EDIT (Req 199)
          =================================================================== */}
       <StaffSlideOver
         open={drawer === 'pathway'}
+        mode="modal"
+        wide
         title={editingPathwayId ? 'Edit Pathway' : 'New Pathway'}
         subtitle="Guidance direction for student exploration — not a degree plan."
         onClose={() => setDrawer(null)}
@@ -1640,7 +1820,7 @@ export default function AdminGucFuturesPage() {
             <input type="text" value={pathway.futureRoutes} onChange={(e) => setPathway((c) => ({ ...c, futureRoutes: e.target.value }))} className="mt-1 w-full px-3 py-2 text-sm font-normal" placeholder="Data Engineer, M.Sc. Machine Learning" />
           </label>
 
-          <div className="sticky bottom-0 flex justify-end gap-2 border-t-2 border-[#d6c2a5] bg-[#fffdf7] pt-4">
+          <div className="flex justify-end gap-2 border-t-2 border-[#d6c2a5] pt-4">
             <button type="button" onClick={() => setDrawer(null)} className="gfs-btn-secondary px-4 py-1.5 text-xs">Cancel</button>
             <button type="submit" disabled={submitting} className="gfs-btn-primary inline-flex items-center gap-1.5 px-5 py-1.5 text-xs disabled:opacity-60">
               {submitting ? <LoaderCircle size={14} className="animate-spin" /> : null}
@@ -1651,10 +1831,11 @@ export default function AdminGucFuturesPage() {
       </StaffSlideOver>
 
       {/* ===================================================================
-          SLIDE-OVER 3: COMPETENCY CREATE / EDIT (Req 214)
+          MODAL: COMPETENCY CREATE / EDIT (Req 214)
          =================================================================== */}
       <StaffSlideOver
         open={drawer === 'competency'}
+        mode="modal"
         title={editingCompetencyKey ? `Edit ${editingCompetencyKey}` : 'Add Controlled Competency'}
         subtitle={editingCompetencyKey ? 'Stable key stays locked so historical mappings and student evidence remain linked.' : 'Define a shared skill key used across pathways, courses, and evidence.'}
         onClose={() => setDrawer(null)}

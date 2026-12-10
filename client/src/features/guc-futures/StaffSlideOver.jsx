@@ -6,6 +6,7 @@ export function StaffSlideOver({
   subtitle,
   onClose,
   wide = false,
+  mode = 'drawer',
   children,
 }) {
   useEffect(() => {
@@ -19,18 +20,28 @@ export function StaffSlideOver({
 
   if (!open) return null;
 
+  const isModal = mode === 'modal';
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 flex justify-end bg-[#2c201b]/55"
+      className={`fixed inset-0 z-50 flex bg-[#2c201b]/55 ${
+        isModal ? 'items-center justify-center p-4' : 'justify-end'
+      }`}
       onClick={onClose}
     >
       <div
-        className={`flex h-full w-full flex-col border-l-[3px] border-[#5b3d2e] bg-[#fffdf7] shadow-[-7px_0_0_#7c513b] ${
-          wide ? 'max-w-3xl' : 'max-w-xl'
-        }`}
+        className={
+          isModal
+            ? `flex max-h-[90vh] w-full flex-col overflow-hidden border-[3px] border-[#5b3d2e] bg-[#fffdf7] shadow-[6px_6px_0_#7c513b] ${
+                wide ? 'max-w-2xl' : 'max-w-lg'
+              }`
+            : `flex h-full w-full flex-col border-l-[3px] border-[#5b3d2e] bg-[#fffdf7] shadow-[-7px_0_0_#7c513b] ${
+                wide ? 'max-w-3xl' : 'max-w-xl'
+              }`
+        }
         onClick={(event) => event.stopPropagation()}
       >
         {/* Matches student PreparationTicket / FutureSimulatorModal sage header */}

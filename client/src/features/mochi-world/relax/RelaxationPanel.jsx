@@ -5,6 +5,7 @@ import { mochiWorldApi } from '../../../api/mochiWorld.js';
 import Panel from '../Panel.jsx';
 import WordPuzzle from './WordPuzzle.jsx';
 import { createMemoryDeck, flipCard, isSolved, memoryWon, shuffleBoard, slideTile } from './games.js';
+import MochiSkeleton from '../MochiSkeleton.jsx';
 
 // Three relaxation games. Memory and sliding run in the browser; the daily word
 // puzzle keeps its progress on the server. None of them counts as
@@ -80,7 +81,7 @@ export default function RelaxationPanel({ onOpenPlanner }) {
         return () => { live = false; };
     }, []);
 
-    if (session === undefined) return <p className="mochi-muted">Loading…</p>;
+    if (session === undefined) return <MochiSkeleton variant="games" label="Loading games" />;
     // A running focus session counts as study time, so games wait until the student pauses or takes a break.
     if (session?.state === 'ACTIVE') {
         return (

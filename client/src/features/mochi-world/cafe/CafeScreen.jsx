@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Coffee, Flag, Headphones, HeadphoneOff, LogOut, Mail, Mic, MicOff, PhoneOff,
+import { Coffee, Flag, Headphones, HeadphoneOff, LogOut, Mail, Mic, MicOff, PhoneOff,
     Settings2, Timer, UserPlus, Users, UserX, Volume2, X } from 'lucide-react';
 import { Button } from '../../../components/ui/button.jsx';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../../components/ui/dialog.jsx';
@@ -17,8 +17,10 @@ import { drawCafe } from './renderer.js';
 import { useTableVoice } from './useTableVoice.js';
 import { bandOf, tableAtTile, tableBounds, tableNear } from './sprites.js';
 import { useTileFit } from './useTileFit.js';
+import './cafe-layout.css';
 import FocusTimer, { TimerChip } from './FocusTimer.jsx';
 import CatPreview from '../home/CatPreview.jsx';
+import MochiSkeleton from '../MochiSkeleton.jsx';
 
 const KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
 const STEP_MS = 140;
@@ -64,6 +66,11 @@ export default function CafeScreen({ courses }) {
     // The table being inspected (chosen in the directory or in the world).
     const [selectedTableId, setSelectedTableId] = useState(null);
     const [hoverTableId, setHoverTableId] = useState(null);
+    // Table details appear on hover; a short grace period lets the pointer reach the card.
+    const hoverTimer = useRef(null);
+    const holdHover = id => { clearTimeout(hoverTimer.current); setHoverTableId(id); };
+    const releaseHover = () => { clearTimeout(hoverTimer.current); hoverTimer.current = setTimeout(() => setHoverTableId(null), 250); };
+    useEffect(() => () => clearTimeout(hoverTimer.current), []);
     const focus = useFocusSession();
 
     useEffect(() => {
@@ -77,7 +84,7 @@ export default function CafeScreen({ courses }) {
     const seats = useMemo(() => map?.tables.flatMap(t => t.seats) ?? [], [map]);
     const band = map ? bandOf(map.id) : 0;
     const rows = geometry ? cafeViewRows(map,band) : 0;
-    const { cssTile, renderTile } = useTileFit(wrapRef, geometry?.width ?? 0, rows, { min: 20, max: 76, heightFraction: 0.64 });
+    const { cssTile, renderTile } = useTileFit(wrapRef, geometry?.width ?? 0, rows, { min: 20, max: 76, heightFraction: 0.64, bottomReserve: 44 });
 
     // Client-side motion timing for walk animation (presence data has no timing).
     const lastPositions = useRef(new Map());
@@ -97,7 +104,8 @@ export default function CafeScreen({ courses }) {
     const myTable = state.tables.find(t => t.id === self?.tableId);
     const nearTable = map && self && !self.tableId ? tableNear(map, self.x, self.y) : null;
     const inspected = state.tables.find(t => t.id === selectedTableId && t.id !== myTable?.id) ?? null;
-    const promptTableId = selectedTableId ?? nearTable?.id ?? null;
+    const actionTableId = selectedTableId ?? nearTable?.id ?? null;
+    const promptTableId = selectedTableId ?? hoverTableId ?? nearTable?.id ?? null;
     const highlightId = hoverTableId ?? promptTableId;
 
     const paint = useCallback(() => {
@@ -161,9 +169,9 @@ export default function CafeScreen({ courses }) {
     // Keyboard movement and table interaction while the world has focus.
     const onKeyDown = event => {
         if (event.key === 'Escape') { setSelectedTableId(null); return; }
-        if ((event.key === 'e' || event.key === 'E' || event.key === 'Enter') && promptTableId && !self?.tableId) {
+        if ((event.key === 'e' || event.key === 'E' || event.key === 'Enter') && actionTableId && !self?.tableId) {
             event.preventDefault();
-            joinTable(promptTableId);
+            joinTable(actionTableId);
             return;
         }
         const delta = KEYS[event.key];
@@ -203,7 +211,7 @@ export default function CafeScreen({ courses }) {
         if (!geometry) return;
         const { x, y } = tileFromEvent(event);
         const id = tableAtTile(map, x, y)?.id ?? null;
-        if (id !== hoverTableId) setHoverTableId(id);
+        if (id) { if (id !== hoverTableId || hoverTimer.current) holdHover(id); } else if (hoverTableId) releaseHover();
     };
 
     const isHost = myTable && myTable.hostParticipantId === self?.participantId;
@@ -282,13 +290,14 @@ export default function CafeScreen({ courses }) {
                 <div className="mochi-stage min-w-0">
                     <div className="mochi-world-frame">
                         <div ref={wrapRef} className="mochi-world-scroll">
+                            {!(map && geometry) && <MochiSkeleton variant="art" label="Loading the café" />}
                             {map && geometry && (
                                 <div className="relative mx-auto" style={{ width: geometry.width * cssTile, height: rows * cssTile }}>
                                     <canvas ref={canvasRef} tabIndex={0} onKeyDown={onKeyDown} onClick={onCanvasClick} onMouseMove={onCanvasMove}
-                                        onMouseLeave={() => setHoverTableId(null)}
+                                        onMouseLeave={releaseHover}
                                         style={{ width: geometry.width * cssTile, height: rows * cssTile, cursor: hoverTableId ? 'pointer' : 'default' }}
                                         className="mochi-canvas"
-                                        aria-label="Study cafe map. Arrow keys or WASD move one tile; E sits at the table next to you; click a table to inspect it. Every action is also available in the table list." />
+                                        aria-label="Study cafe map. Arrow keys or WASD move one tile; E sits at the table next to you; hover or click a table to see it. Every action is also available in the table list." />
                                     {!entered && (
                                         <div className="mochi-world-entry">
                                             <div className="mochi-world-entry__panel">
@@ -299,11 +308,20 @@ export default function CafeScreen({ courses }) {
                                             </div>
                                         </div>
                                     )}
+                                    {entered && (
+                                        <p className="mochi-cafe-hint" role="status">
+                                            {myTable ? `Seated at ${myTable.label}` : nearTable ? `Press E to sit at ${nearTable.label}` : 'Click the floor to walk · hover a table to see it'}
+                                        </p>
+                                    )}
                                     {entered && promptStyle && promptTable && promptTable.id !== myTable?.id && (
                                         <div role="dialog" aria-label={`${promptTable.label} details`} style={promptStyle}
-                                            className={`absolute z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-popover py-1 pl-3 pr-1 text-sm text-popover-foreground shadow-md ${promptAbove ? '-translate-y-full' : ''}`}>
-                                            <span className="font-semibold">{promptTable.label}</span>
-                                            <span className="text-xs text-muted-foreground">{promptTable.seatsTaken}/{promptTable.capacity}</span>
+                                            onMouseEnter={() => holdHover(promptTable.id)} onMouseLeave={releaseHover}
+                                            className={`mochi-cafe-table-card absolute z-10 flex -translate-x-1/2 items-center gap-2 rounded-xl border bg-popover py-1.5 pl-3 pr-1.5 text-sm text-popover-foreground shadow-md ${promptAbove ? '-translate-y-full' : ''}`}>
+                                            <span className="grid leading-tight">
+                                                <span className="flex items-baseline gap-2"><span className="font-semibold">{promptTable.label}</span>
+                                                    <span className="text-xs text-muted-foreground tabular-nums">{promptTable.seatsTaken}/{promptTable.capacity} seats</span></span>
+                                                <TableFacts table={promptTable} />
+                                            </span>
                                             <Button size="sm" disabled={isFull(promptTable)} onClick={() => joinTable(promptTable.id)}>Sit here</Button>
                                             {selectedTableId && (
                                                 <button type="button" className="rounded-full p-1 text-muted-foreground hover:text-foreground" aria-label="Close table details"
@@ -315,19 +333,6 @@ export default function CafeScreen({ courses }) {
                             )}
                         </div>
                     </div>
-                    {entered && (
-                        <div className="mochi-world-bar">
-                            <p className="mochi-muted" role="status">
-                                {myTable ? `Seated at ${myTable.label}.` : nearTable ? `Press E to sit at ${nearTable.label}.` : 'Click the floor to walk, or choose a table.'}
-                            </p>
-                            <div className="flex items-center gap-1" role="group" aria-label="Move your companion">
-                                <Button size="icon" variant="outline" aria-label="Move left" onClick={() => step(-1, 0)}><ArrowLeft /></Button>
-                                <Button size="icon" variant="outline" aria-label="Move up" onClick={() => step(0, -1)}><ArrowUp /></Button>
-                                <Button size="icon" variant="outline" aria-label="Move down" onClick={() => step(0, 1)}><ArrowDown /></Button>
-                                <Button size="icon" variant="outline" aria-label="Move right" onClick={() => step(1, 0)}><ArrowRight /></Button>
-                            </div>
-                        </div>
-                    )}
 
                 </div>
 

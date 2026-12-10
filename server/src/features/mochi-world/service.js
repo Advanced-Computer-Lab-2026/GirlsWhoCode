@@ -184,6 +184,15 @@ export function createMochiWorldService({
             }
             let goalId = input.goalId ?? null;
             let courseOfferingId = input.courseOfferingId ?? null;
+            let planItemId = null;
+            if (input.planItemId) {
+                // Starting from the plan: the accepted item decides the goal and course.
+                const item = await store.plans.get(identity.studentId, input.planItemId);
+                if (!item || item.status !== 'PLANNED') notFound('The plan item');
+                planItemId = String(item._id);
+                goalId = item.goalId ? String(item.goalId) : null;
+                courseOfferingId = item.courseOfferingId ? String(item.courseOfferingId) : null;
+            }
             if (goalId) {
                 const goal = await store.goals.get(identity.studentId, goalId);
                 if (!goal) notFound('The study goal');
@@ -197,7 +206,7 @@ export function createMochiWorldService({
             }
             const course = await courseFor(identity, courseOfferingId, now);
             const doc = newSession({ studentId: identity.studentId, plannedMinutes: input.plannedMinutes, now,
-                goalId, startRequestId: input.requestId, sharedSessionId: input.sharedSessionId ?? null, ...course });
+                goalId, planItemId, startRequestId: input.requestId, sharedSessionId: input.sharedSessionId ?? null, ...course });
             try {
                 const inserted = present(await store.sessions.insertOpen(doc), now);
                 onSessionChanged(identity.studentId, inserted);

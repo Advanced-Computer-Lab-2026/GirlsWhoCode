@@ -3,7 +3,7 @@ import {z} from 'zod';
 import {requireFeatureUser, requireFeatureActors} from '../middleware/requireFeatureUser.js';
 import {StaffDeskItem} from '../models/StaffDeskItem.js';
 const router=Router();
-router.use(requireFeatureUser,requireFeatureActors('coordinator','administrator','advisor'));
+router.use(requireFeatureUser,requireFeatureActors('coordinator','administrator','advisor','advising_student'));
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(s=>{const d=new Date(s+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===s;});
 const title=z.string().trim().min(1).max(160);
 const input=z.discriminatedUnion('kind',[z.object({kind:z.literal('task'),title,done:z.boolean().default(false)}).strict(),z.object({kind:z.literal('event'),title,date,time:z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$|^$/).default('')}).strict()]);

@@ -378,3 +378,74 @@ body:has(.teamup-village) :is(.village-action-dialog, .teamup-work-dialog, .team
 @media (prefers-reduced-motion: reduce) {
     .teamup-village .teamup-loading .acl-skeleton-line { animation: none; }
 }
+
+.teamup-village .village-project-room .teamup-project-tabs {
+    position: relative;
+    z-index: 2;
+}
+.teamup-village .village-project-room .teamup-project-menu { position: relative; }
+.teamup-village .village-project-room .teamup-project-menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .55rem .85rem;
+    border-radius: var(--radius-md);
+    color: var(--teamup-ink);
+    font-weight: 600;
+}
+.teamup-village .village-project-room .teamup-project-menu-trigger:hover:not([aria-current="page"]) {
+    background: var(--teamup-hover);
+}
+.teamup-village .village-project-room .teamup-project-menu-trigger[aria-current="page"] {
+    background: var(--festive-burgundy);
+    color: var(--festive-cream);
+}
+.teamup-village .village-project-room .teamup-project-menu-options {
+    position: absolute;
+    inset-block-start: calc(100% + .15rem);
+    inset-inline-start: 0;
+    inline-size: max-content;
+    max-inline-size: calc(100vw - 5rem);
+    padding: .3rem;
+    border: 1px solid #d8c3a4;
+    border-radius: .75rem;
+    background: #fff9ed;
+    box-shadow: 0 .35rem .9rem #4b2e2029;
+    transition: opacity 130ms ease-out, transform 130ms ease-out, display 130ms allow-discrete;
+}
+.teamup-village .village-project-room .teamup-project-menu-options[hidden] {
+    display: none;
+    opacity: 0;
+    transform: translateY(-.2rem);
+    pointer-events: none;
+}
+@starting-style {
+    .teamup-village .village-project-room .teamup-project-menu-options:not([hidden]) {
+        opacity: 0;
+        transform: translateY(-.2rem);
+    }
+}
+.teamup-village .village-project-room .teamup-project-menu-options a {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .5rem .65rem;
+    color: #4b2e20;
+}
+.teamup-village .village-project-room .teamup-project-menu-options a svg { flex: none; }
+.teamup-village .village-project-room .teamup-project-menu-options a[aria-current="location"] {
+    color: var(--festive-burgundy);
+    background: #f3ded9;
+}
+@media (max-width: 680px) {
+    .teamup-village .village-project-room .teamup-project-menu { position: static; }
+    .teamup-village .village-project-room .teamup-project-menu-options {
+        inset-block-start: auto;
+        inset-inline-start: auto;
+        inset-inline-end: .25rem;
+        margin-block-start: .15rem;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .teamup-village .village-project-room .teamup-project-menu-options { transition: none; }
+}

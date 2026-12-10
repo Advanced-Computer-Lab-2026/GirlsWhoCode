@@ -16,7 +16,7 @@ const staffNav = z.discriminatedUnion('target', [
 ]);
 const studentList = z.strictObject({ total: z.number().int().nonnegative().max(1_000_000), rows: z.array(z.strictObject({ fullName: z.string().max(200).nullable(), studentNumber: z.string().max(50).nullable(), blockingStep: z.string().max(100).nullable() })).max(20) }).refine(value => value.total >= value.rows.length);
 const title = z.string().trim().min(1).max(200);
-const detailKind = z.enum(['history','remaining','graduation','alternatives']);
+const detailKind = z.enum(['history','remaining','graduation','alternatives','offerings']);
 const schema = z.discriminatedUnion('type', [
     z.strictObject({ type: z.literal('navigation'), title, data: z.strictObject({}), navigation: z.strictObject({ target: z.enum(Object.keys(NAVIGATION_TARGETS)), params: z.strictObject({}) }) }),
     z.strictObject({ type: z.literal('academic_detail'), title, data: z.strictObject({ kind: detailKind, total: z.number().int().nonnegative(), rows: z.array(z.strictObject({ label: z.string().min(1).max(400), detail: z.string().max(800) })).max(100) }).refine(d => d.total >= d.rows.length) }),
@@ -37,10 +37,11 @@ export function academicCards(cards, provenance, actor, sourceTermId) {
         const card = parsed.data;
         // When collecting a fresh tool result, its navigation must match that result’s term.
         if (actor && card.navigation?.params.termId && sourceTermId !== undefined && card.navigation.params.termId !== sourceTermId) return [];
-        if (card.type === 'statistics' && card.data.students && card.navigation?.target !== 'COORDINATOR_SLOT_CHANGE_REQUESTS') return [];
+        if (card.type === 'statistics' && card.data.students && card.navigation && card.navigation.target !== 'COORDINATOR_SLOT_CHANGE_REQUESTS') return [];
         const resourceAllowed = refs.some(ref => {
             if (card.type === 'navigation') return card.title === NAVIGATION_TARGETS[card.navigation.target].title && navigationReferenceAllows(ref, actor, card.navigation.target);
             if (card.type === 'academic_detail') {
+                if (card.data.kind === 'offerings') return (!actor || actor === 'administrator') && /^mochi-operations:(offerings|unpublished):/.test(ref.resource);
                 if (actor && actor !== 'advising_student') return false;
                 if (card.data.kind === 'alternatives') return /^slot-alternatives:[a-f0-9]{24}:[a-f0-9]{24}$/.test(ref.resource);
                 return new RegExp(`^mochi-advising:${card.data.kind}:(all|[a-f0-9]{24})$`).test(ref.resource);
@@ -48,7 +49,7 @@ export function academicCards(cards, provenance, actor, sourceTermId) {
             if (card.type === 'statistics' && card.navigation) {
                 const { target, params } = card.navigation;
                 if (target === 'STUDENT_ACADEMIC_RECORDS') return (!actor || ['advisor','coordinator'].includes(actor))
-                    && /^mochi-staff-student:(profile|current|history|eligible|validation|graduation):/.test(ref.resource)
+                    && /^mochi-staff-student:(profile|current|history|eligible|validation|graduation|navigation):/.test(ref.resource)
                     && ref.recordId === params.studentId;
                 if (target === 'COORDINATOR_SLOT_CHANGE_REQUESTS') return (!actor || actor === 'coordinator')
                     && ref.resource.startsWith('mochi-operations:pending_slots:');
@@ -65,6 +66,7 @@ export function academicCards(cards, provenance, actor, sourceTermId) {
                 && (!actor || ref.permission.startsWith(`own:${actor}:`));
             if (card.type === 'request') return (!actor || actor === 'advising_student')
                 && ref.resource === `mochi-advising:requests:${card.navigation.params.termId}`;
+            if (card.type === 'statistics' && card.data.students) return (!actor || actor === 'coordinator') && ref.resource.startsWith('mochi-operations:pending:');
             return (/^mochi-operations:(pending|workflow):/.test(ref.resource) && (!actor || actor === 'coordinator'))
                 || (ref.resource.startsWith('mochi-operations:admin:') && (!actor || actor === 'administrator'));
         });

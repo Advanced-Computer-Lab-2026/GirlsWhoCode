@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import mongoose from 'mongoose';
+import { Schedule } from '../../../../models/Schedule.js';
 import { createHash } from 'node:crypto';
 import { User } from '../../../../models/User.js';
 import { Student } from '../../../../models/Student.js';
@@ -35,15 +37,32 @@ async function loadStudent(id) {
         .select('_id studentType userId studentNumber major assignedAdvisorId faculty currentSemester gpa completedHours academicStanding workflowStatus blockingStep enrollmentStatus')
         .populate('userId', 'fullName').lean();
 }
+// Find actual editable schedules, not guesses based on workflow labels. The query
+// applies the advisor assignment filter before limiting results.
+async function findOpenDrafts({ termId, advisorId, limit }) {
+    const cast = id => new mongoose.Types.ObjectId(id);
+    return Schedule.aggregate([
+        { $match: { academicTermId: cast(termId), scheduleType: 'ADVISING', state: 'DRAFT' } },
+        { $lookup: { from: Student.collection.name, localField: 'studentId', foreignField: '_id', as: 'student' } },
+        { $unwind: '$student' },
+        { $match: { 'student.studentType': 'ADVISING', ...(advisorId ? { 'student.assignedAdvisorId': cast(advisorId) } : {}) } },
+        { $sort: { studentId: 1 } }, { $limit: limit }, { $project: { _id: 0, studentId: 1 } },
+    ]);
+}
+async function readOpenDraft(studentId, termId) {
+    return Boolean(await Schedule.exists({ studentId, academicTermId: termId, scheduleType: 'ADVISING', state: 'DRAFT' }));
+}
 export const isStaffStudentResource = resource => typeof resource === 'string' &&
-    /^(?:mochi-staff-student:(match|history|eligible|validation|graduation|profile|current|directory):(all|[a-f0-9]{24})|mochi-staff-student:directory:all:(assigned|attention):[1-9][0-9]{0,4})$/.test(resource);
+    /^(?:mochi-staff-student:(match|draft_match|history|eligible|validation|graduation|profile|navigation|current|directory):(all|[a-f0-9]{24})|mochi-staff-student:directory:all:(assigned|attention):[1-9][0-9]{0,4})$/.test(resource);
 const lookupSchema = z.strictObject({ studentId: objectIdSchema.optional(), query: z.string().trim().min(1).max(200).optional(), termId: objectIdSchema.optional(), expectedName: z.string().trim().min(1).max(200).optional() });
+const staffSearchSchema = studentSearchSchema.extend({ query: studentSearchSchema.shape.query.optional(), openDraftOnly: z.boolean().default(false), termId: objectIdSchema.optional() });
 const directorySchema = z.strictObject({ attentionOnly: z.boolean().default(false), page: z.number().int().min(1).max(10000).default(1) });
 const specs = [
     ['profile', 'get_student_academic_profile', 'Read compact academic profile and workflow for an authorized advising student. Provide either university student number/name as query or an internal studentId, not both.'],
     ['current', 'get_student_current_courses', 'Read current or planned courses for an authorized advising student. Provide query (name/student number) or internal studentId; optional termId.'],
     ['directory', 'get_assigned_students', 'Read assigned advising students, workflow status, and blocking steps (advisor only). For students requiring advisor action set attentionOnly true. Page through results using page (10 students per page); total is the count within the selected scope.'],
-    ['match', 'find_advising_student', 'Find advising students by name or student number within your authorized scope.'],
+    ['match', 'find_advising_student', 'Find advising students by name or student number within your authorized scope. To discover students who actually have an open advising draft, use openDraftOnly=true with optional termId and limit; omit query. Results are a bounded list of verified candidates, not a complete count.'],
+    ['navigation', 'open_student_academic_records', 'Open the academic records page of one named/identified authorized advising student. Use this for student-specific navigation, not the generic student directory.'],
     ['history', 'get_student_academic_records', 'Read academic records, standing, and transcript for an authorized advising student.'],
     ['eligible', 'get_student_eligible_courses', 'Read eligible additional courses and credit-hour allowance for an open advising draft. If the draft is missing or closed, report that state; never imply a draft is editable. Optional termId defaults to active term.'],
     ['validation', 'validate_student_schedule', 'Read existing validation issues for an open advising draft without modifying the schedule. Optional termId defaults to active term. If no editable draft exists, explain that limitation.'],
@@ -52,7 +71,7 @@ const specs = [
 export function createStaffStudentTools({
     resolveIdentity = loadIdentity, readStudent = loadStudent, searchDirectory = readAdvisingDirectory,
     readHistory = readAcademicHistory, readYear = readTranscript, readEligible = getAdvisingEligibleCourses,
-    readCreditHours = getAdvisingCreditHours, validateDraft = validateAdvisingDraft, readPlan = getGraduationPlanContext,
+    readCreditHours = getAdvisingCreditHours, findDrafts = findOpenDrafts, hasOpenDraft = readOpenDraft, validateDraft = validateAdvisingDraft, readPlan = getGraduationPlanContext,
     getTerm = getAcademicTermById, listTerms = getAcademicTerms, now = () => new Date(),
 } = {}) {
     async function authorize(context) {
@@ -88,13 +107,14 @@ export function createStaffStudentTools({
             return { snapshot, reference: { resource, recordId: identity.id, permission: digest(identity, resource, snapshot) } };
         }
         const student = await owned(identity, studentId);
-        const term = termId || ['eligible', 'validation', 'current'].includes(kind)
+        const term = termId || ['eligible', 'validation', 'current', 'draft_match'].includes(kind)
             ? await resolveTerm(termId, { getTerm, listTerms, now }) : null;
         let data;
-        if (kind === 'match') {
-            data = matchView(student, student.userId?.fullName ?? null);
+        if (['match', 'navigation', 'draft_match'].includes(kind)) {
+            if (kind === 'draft_match' && !await hasOpenDraft(studentId, term.id)) fail('DRAFT_NOT_EDITABLE', 'The advising draft is no longer open.');
+            data = { ...matchView(student, student.userId?.fullName ?? null), ...(kind === 'draft_match' ? { scheduleState: 'DRAFT' } : {}) };
         } else if (kind === 'profile') {
-            data = { ...matchView(student, student.userId?.fullName ?? null), ...pick(student, ['faculty', 'currentSemester', 'gpa', 'completedHours', 'academicStanding', 'workflowStatus', 'blockingStep', 'enrollmentStatus']) };
+            data = { ...matchView(student, student.userId?.fullName ?? null), ...pick(student, ['faculty', 'currentSemester', 'gpa', 'completedHours', 'academicStanding', 'workflowStatus', 'blockingStep', 'enrollmentStatus']), gpaComparison: 'lower_is_better' };
         } else if (kind === 'current') {
             const raw = await readHistory(studentId, term?.id, { includePlannedCourses: true });
             if (raw?.studentId !== studentId) fail('NOT_FOUND', 'Current courses unavailable.');
@@ -140,7 +160,7 @@ export function createStaffStudentTools({
         return { snapshot, reference: { resource, recordId: studentId, permission: digest(identity, resource, snapshot) } };
     }
     const tools = specs.map(([kind, name, description]) => {
-        const schema = kind === 'match' ? studentSearchSchema : kind === 'directory' ? directorySchema : lookupSchema;
+        const schema = kind === 'match' ? staffSearchSchema : kind === 'directory' ? directorySchema : lookupSchema;
         return defineTool({ name, description: ['match', 'directory'].includes(kind) ? description : `${description} Supply a student number/name in query or a verified studentId; exactly one is required.`, kind: 'read', allowedActors: kind === 'directory' ? ['advisor'] : [...ACADEMIC_STAFF_ACTORS], inputSchema: schema,
             async execute(args, context, { signal } = {}) {
                 try {
@@ -150,7 +170,17 @@ export function createStaffStudentTools({
                     if (signal?.aborted) return toolFailure('LLM_UNAVAILABLE', 'Tool cancelled.');
                     const identity = await authorize(auth.data);
                     let data, references;
-                    if (kind === 'match') {
+                    if (kind === 'match' && input.data.openDraftOnly) {
+                        if (input.data.query) return toolFailure('VALIDATION_ERROR', 'Omit the name query when discovering open drafts.');
+                        const term = await resolveTerm(input.data.termId, { getTerm, listTerms, now });
+                        const candidates = await findDrafts({ termId: term.id, ...(identity.actor === 'advisor' ? { advisorId: identity.id } : {}), limit: input.data.limit });
+                        if (!Array.isArray(candidates) || candidates.length > input.data.limit) return toolFailure('INTERNAL_ERROR', 'Invalid draft lookup result.');
+                        if (!candidates.length) return toolFailure('NO_OPEN_ADVISING_DRAFTS', 'No open draft found within the authorized scope.');
+                        const records = await Promise.all(candidates.map(row => load(identity, 'draft_match', String(row.studentId), term.id)));
+                        data = { term, matches: records.map(r => r.snapshot), returnedCount: records.length, scope: 'bounded verified open advising draft candidates; not a complete count' };
+                        references = records.map(r => r.reference);
+                    } else if (kind === 'match') {
+                        if (!input.data.query || input.data.termId) return toolFailure('VALIDATION_ERROR', 'Provide a name or number, or use openDraftOnly for term-specific discovery.');
                         const raw = await searchDirectory({ search: input.data.query, page: 1, pageSize: input.data.limit,
                             ...(identity.actor === 'advisor' ? { advisorId: identity.id } : {}) });
                         const records = await Promise.all(raw.data.map(row => load(identity, kind, String(row._id))));
@@ -180,15 +210,18 @@ export function createStaffStudentTools({
                         references = [result.reference];
                     }
                     await authorize(identity);
-                    if (kind !== 'directory') for (const reference of references) await owned(identity, reference.recordId);
+                    if (kind !== 'directory') for (const reference of references) {
+                        await owned(identity, reference.recordId);
+                        if (input.data.openDraftOnly && !await hasOpenDraft(reference.recordId, data.term.id)) return toolFailure('ACADEMIC_DATA_CHANGED', 'An open draft changed during discovery.');
+                    }
                     if (signal?.aborted) return toolFailure('LLM_UNAVAILABLE', 'Tool cancelled.');
                     // Empty searches disclose no student record. Nonempty searches carry a reference per match.
                     const output = toolSuccess({ ...data, provenance: references.length ?
                         { kind: 'protected', references } : { kind: 'public' } }, { cards: !['match','directory'].includes(kind) ? [{
-                        type: 'statistics', title: 'Student academic records', data: { metrics: [
+                        type: 'statistics', title: `${String(data.fullName ?? 'Student').slice(0, 160)} — academic records`, data: { metrics: [
                             ...(kind === 'profile' ? [{ label: 'Cumulative GPA', value: data.gpa }, { label: 'Completed credit hours', value: data.completedHours }] : []),
                             ...(kind === 'eligible' && Array.isArray(data.courses) ? [{ label: 'Eligible additional courses', value: data.courses.length }] : []),
-                            ...(kind === 'validation' && Number.isSafeInteger(data.issueCount) ? [{ label: 'Validation issues', value: data.issueCount }] : []),
+                            ...(kind === 'validation' && Array.isArray(data.issues) ? [{ label: 'Validation issues', value: data.issues.length }] : []),
                         ].filter(m => typeof m.value === 'number' && Number.isFinite(m.value) && m.value >= 0) },
                         navigation: { target: 'STUDENT_ACADEMIC_RECORDS', params: { studentId: data.studentId } },
                     }] : [] });

@@ -34,7 +34,7 @@ test('student tools registered with correct actor access', () => {
     const registry = createToolRegistry(readTools);
     assert.equal(registry.listForActor('advising_student').length, 10);
     assert.equal(registry.listForActor('normal_student').length, 3);
-    assert.equal(registry.listForActor('advisor').length, 8);
+    assert.equal(registry.listForActor('advisor').length, 9);
 });
 test('advising tools return protected results and no actions', async () => {
     const f = fixture();

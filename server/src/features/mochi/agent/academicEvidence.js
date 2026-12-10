@@ -19,6 +19,9 @@ export function unverifiedAcademicReply(message, actor) {
 
 // Only these server-defined failure codes are allowed to produce public explanations.
 const safeToolMessages = Object.freeze({
+    TERM_CREATION_DETAILS_REQUIRED: 'To prepare an academic term, please supply the academic year (YYYY/YYYY), season (Winter, Spring or Summer), registration start and end, term start and end, teaching start and end, advising deadline, and whole-schedule swap deadline. Use YYYY-MM-DD for any missing or ambiguous dates. I will prepare a preview only after all required details are valid. No term has been created.',
+    PUBLICATION_DETAILS_REQUIRED: 'Please choose the exact course offering (course code or name), academic year and season, and whether to publish or unpublish it. I will verify the offering and prepare a confirmation preview. No offering has been changed.',
+    NO_OPEN_ADVISING_DRAFTS: 'No open advising draft was found in your authorized scope for the selected term. No schedule was reopened or changed.',
     ADVISING_DRAFT_REQUIRED: 'There is no advising draft for the selected student and term. Create or select an open draft in the advising workspace before requesting eligibility or draft validation.',
     DRAFT_NOT_EDITABLE: 'The student’s schedule is not an open advising draft. Eligible-course planning and draft validation require an open draft. I cannot reopen or modify it for you.',
     SCHEDULE_NOT_VISIBLE: 'No authorized visible schedule is available for this term. An incomplete advising draft is not a published timetable.',

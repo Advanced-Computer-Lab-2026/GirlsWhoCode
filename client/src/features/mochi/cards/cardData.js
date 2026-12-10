@@ -66,7 +66,7 @@ const staffNavigation = z.strictObject({ target: z.string(), params: z.strictObj
 const studentList = z.strictObject({ total: z.number().int().nonnegative().max(1_000_000), rows: z.array(z.strictObject({ fullName: z.string().max(200).nullable(), studentNumber: z.string().max(50).nullable(), blockingStep: z.string().max(100).nullable() })).max(20) }).refine(value => value.total >= value.rows.length);
 const liveCard = z.discriminatedUnion('type', [
     z.strictObject({ type: z.literal('navigation'), title: z.string().trim().min(1).max(200), data: z.strictObject({}), navigation: z.strictObject({ target: z.string(), params: z.strictObject({}) }) }),
-    z.strictObject({ type: z.literal('academic_detail'), title: z.string().trim().min(1).max(200), data: z.strictObject({ kind: z.enum(['history','remaining','graduation','alternatives']), total: z.number().int().nonnegative(), rows: z.array(z.strictObject({ label: z.string().min(1).max(400), detail: z.string().max(800) })).max(100) }).refine(d => d.total >= d.rows.length) }),
+    z.strictObject({ type: z.literal('academic_detail'), title: z.string().trim().min(1).max(200), data: z.strictObject({ kind: z.enum(['history','remaining','graduation','alternatives','offerings']), total: z.number().int().nonnegative(), rows: z.array(z.strictObject({ label: z.string().min(1).max(400), detail: z.string().max(800) })).max(100) }).refine(d => d.total >= d.rows.length) }),
     fixtureCard('schedule', { sessions: z.array(z.strictObject({ day: z.enum(['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']), start: clock, end: clock, course: label, location: label }).refine(row => row.end > row.start)).max(60) }).extend({ navigation: liveNavigation }),
     fixtureCard('course', { courses: z.array(z.strictObject({ code: z.string().trim().min(1).max(24), name: label, credits: z.number().int().min(0).max(30) })).max(12) }).extend({ navigation: liveNavigation }),
     fixtureCard('request', { requests: z.array(z.strictObject({ label, submitted: z.string().date(), status: z.enum(['Pending','Approved','Declined','Rejected','Withdrawn']) })).max(60) }).extend({ navigation: liveNavigation }),
@@ -78,9 +78,9 @@ export function readLiveCards(cards, role) {
         const parsed = liveCard.safeParse(raw);
         if (!parsed.success) return [];
         const { navigation, ...card } = parsed.data;
-        if (card.type === 'academic_detail') return role === 'ADVISING_STUDENT' ? [card] : [];
+        if (card.type === 'academic_detail') return (card.data.kind === 'offerings' ? role === 'ADMINISTRATOR' : role === 'ADVISING_STUDENT') ? [card] : [];
         if (card.type === 'statistics') {
-            if (card.data.students && (role !== 'COORDINATOR' || navigation?.target !== 'COORDINATOR_SLOT_CHANGE_REQUESTS')) return [];
+            if (card.data.students && (role !== 'COORDINATOR' || (navigation && navigation.target !== 'COORDINATOR_SLOT_CHANGE_REQUESTS'))) return [];
             if (navigation?.target === 'COORDINATOR_PENDING_WORK' && role === 'COORDINATOR' && !Object.keys(navigation.params).length) return [card];
             if (navigation) {
                 const path = productionNavigationPath(navigation, card.type, role);

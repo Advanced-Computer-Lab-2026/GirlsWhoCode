@@ -70,3 +70,13 @@ test('non-JSON quota errors retain retry header and are never retried', async ()
     await assert.rejects(provider.complete({ messages: initial }), error => error.code === 'RATE_LIMITED' && error.retryAfterSeconds === 5);
     assert.equal(calls, 1);
 });
+
+test('transient network failure retries only once before tool execution', async () => {
+    let attempts = 0;
+    const provider = createGeminiProvider(config, { fetchImpl: async () => {
+        if (++attempts === 1) throw new TypeError('fetch failed');
+        return json({ candidates: [{ content: { role: 'model', parts: [{ text: 'Ready' }] }, finishReason: 'STOP' }] });
+    } });
+    assert.equal((await provider.complete({ messages: initial })).content, 'Ready');
+    assert.equal(attempts, 2);
+});

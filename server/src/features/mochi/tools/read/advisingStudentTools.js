@@ -83,6 +83,11 @@ export function createAdvisingStudentTools({
             data = { ...fields(raw, ['studentId', 'studentNumber', 'major', 'gpa', 'completedHours', 'currentSemester']),
                 records: raw.records.filter(r => !term || (r.academicYear === term.academicYear && r.season === term.season))
                     .map(r => fields(r, ['courseCode','name','creditHours','academicYear','season','attemptType','status','grade'])) };
+            data.attemptSummary = { totalAttempts: data.records.length,
+                completedAttempts: data.records.filter(r => String(r.status).toLowerCase() === 'completed').length,
+                failedAttempts: data.records.filter(r => String(r.status).toLowerCase() === 'failed').length,
+                unattendedAttempts: data.records.filter(r => String(r.status).toLowerCase() === 'unattended').length,
+                scope: term ? 'selected academic term' : 'all recorded terms' };
         } else if (kind === 'preferences') {
             const raw = await readPreferences({ actor, currentStudentId: studentId, studentId, termId: term.id });
             if (raw?.studentId !== studentId || raw.termId !== term.id) fail('FORBIDDEN', 'Preferences unavailable.');

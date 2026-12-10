@@ -41,6 +41,7 @@ export function createGroqProvider(
         messages,
         tools = [],
         historyMessageCount = 0,
+        toolChoice = 'auto',
         signal,
     }) {
         // Bound recovery to the original deadline and never repeat local tools.
@@ -67,7 +68,7 @@ export function createGroqProvider(
 
         if (tools.length > 0) {
             body.tools = tools;
-            body.tool_choice = 'auto';
+            body.tool_choice = toolChoice === 'required' ? 'required' : 'auto';
             body.parallel_tool_calls = false;
         }
 

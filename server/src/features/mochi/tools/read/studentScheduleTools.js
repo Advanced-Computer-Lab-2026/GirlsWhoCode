@@ -91,7 +91,7 @@ export function createStudentScheduleTools({
             cards: scheduleCard(schedule, term) }));
 
     const getMyRegisteredCourses = create('get_my_registered_courses',
-        'Retrieve the authenticated student’s registered courses, actual offering IDs, and total registered credit hours from a visible schedule.',
+        'Retrieve the authenticated student’s registered courses, course names and codes, actual offering IDs, and total registered credit hours from a visible schedule. Omit termId for the unique active term.',
         async ({ identity, term, schedule }) => {
             const result = await readRegistered(identity.studentId, term.id);
             const courses = result.courses.map(course => ({ courseId: String(course.courseId),

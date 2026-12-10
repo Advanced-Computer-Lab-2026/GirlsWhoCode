@@ -266,7 +266,7 @@ test('simple and paraphrased requests both use dynamic tool selection', async ()
 
 test('production policy rejects unsupported prose regardless of wording or language', async () => {
     for (const message of ['What is my GPA?', 'What is my cumulative average?', 'معدلي كام؟', 'And mine?']) {
-        const s = setup([finish('Your cumulative average is 3.5.')], [read], { ...academic, enforceEvidence: true });
+        const s = setup([finish('Your cumulative average is 3.5.'), finish('Your cumulative average is 3.5.')], [read], { ...academic, enforceEvidence: true });
         const r = await s.run({ message });
         assert.equal(r.stopReason, 'unverified_academic_response');
         assert.doesNotMatch(r.content, /3.5/);
@@ -343,4 +343,23 @@ test('provider payload failure returns a safe narrowing response', async () => {
     assert.equal(r.stopReason, 'provider_payload_limit');
     assert.match(r.content, /narrow/);
     assert.doesNotMatch(r.content, /private details/);
+});
+
+ test('production retries a fresh record question with required dynamic tool selection', async () => {
+    const s = setup([finish('Unverified draft'), call(second.name), finish('Verified courses')],
+        [withReadRefs(second, [ref()])], { ...academic, enforceEvidence: true });
+    const r = await s.run({ message: 'Show me my registered courses.' });
+    assert.equal(s.requests[1].toolChoice, 'required');
+    assert.equal(s.requests[2].toolChoice, 'auto');
+    assert.equal(r.content, 'Verified courses');
+    assert.deepEqual(r.executedToolNames, [second.name]);
+});
+
+test('production capability choice returns only server-authored role-filtered help', async () => {
+    const s = setup([call('describe_mochi_capabilities')], [read, { ...second, allowedActors: ['administrator'] }], { ...academic, enforceEvidence: true });
+    const r = await s.run({ message: 'Hello Mochi, what can you help me with?' });
+    assert.match(r.content, /my schedule/);
+    assert.doesNotMatch(r.content, /registered courses/);
+    assert.equal(r.toolCalls, 0);
+    assert.equal(r.requiresPermissionRevalidation, false);
 });

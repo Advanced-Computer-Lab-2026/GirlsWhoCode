@@ -78,7 +78,15 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
         const input = sendMessageSchema.safeParse({ message, pageContext });
         if (!input.success) throw new AgentError('Invalid chat message.', 'VALIDATION_ERROR', 400);
         const actor = identity.data.actor;
-        const tools = registry.listForActor(actor);
+        const authorizedTools = registry.listForActor(actor);
+        // This virtual, record-free choice returns server-authored capability text only.
+        // It cannot execute a database operation or publish model-generated claims.
+        const capabilityName = 'describe_mochi_capabilities';
+        const tools = academicMode && enforceEvidence ? [...authorizedTools, {
+            type: 'function', function: { name: capabilityName,
+                description: 'Introduce Mochi or explain what it can help with. Use only for greetings, help and capability questions, never to answer a request for actual records or actions.',
+                parameters: { type: 'object', properties: {}, additionalProperties: false } },
+        }] : authorizedTools;
         if (publicChatOnly && tools.length !== 0) {
             throw new AgentError('Academic tools are not available in public-context mode.');
         }
@@ -91,7 +99,7 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                 && entry.content.length <= 20000).map(({ role, content }) => ({ role, content }))
             : [];
         const system = buildSystemPrompt({ actor, limitedMode: publicChatOnly || proposalOnly || academicMode }) + (publicChatOnly
-            ? '\nAcademic record tools are currently unavailable. Explicitly say so when asked for university records or actions. Only general conversation is supported; do not invent or claim verified academic information.' : proposalOnly ? '\nOnly the listed proposal tools are available. Academic read tools are not available. When introducing yourself or describing your capabilities, explicitly distinguish general conversation and the currently listed proposal tools from unavailable academic read features. If no proposal tools are listed, only general conversation is supported. Ask for missing real IDs and dates instead of guessing. Never claim an action was executed or attempt to confirm it in chat.' : academicMode ? '\nOnly the supplied tools are available. Retrieve current authorized records before answering academic questions. Use actual IDs from read results for proposals. When resolve_academic_term is available, use it to resolve a named term or the unique active term before calling tools that require termId. Never ask users for internal database IDs when a lookup tool can resolve them. Ask for the academic year and season if ambiguous; never claim to list terms unless an authorized listing tool is available. Use internal database IDs only in tool arguments, not in user-facing replies. Never invent IDs or claim an action was executed. Resolve implicit references in follow-up questions using prior conversation (including the student, course, term or set of records already discussed). Even if the answer seems obvious from prior messages, call the appropriate authorized read tool again before answering a record-dependent follow-up. Prior conversation is context only, not current academic evidence. For multi-part requests retrieve each necessary dataset. A result with uiCardsContainSummaryOnly true has metrics but no displayed record list: include requested verified names and university numbers in the text, and disclose truncation. Some statistics cards also include an explicitly indicated student list. Never claim a list is in a card unless its actual content supports that claim. For current academic term configuration, use get_academic_terms with activeOnly true when that tool is supplied. Do not retrieve all terms unless asked.' : '');
+            ? '\nAcademic record tools are currently unavailable. Explicitly say so when asked for university records or actions. Only general conversation is supported; do not invent or claim verified academic information.' : proposalOnly ? '\nOnly the listed proposal tools are available. Academic read tools are not available. When introducing yourself or describing your capabilities, explicitly distinguish general conversation and the currently listed proposal tools from unavailable academic read features. If no proposal tools are listed, only general conversation is supported. Ask for missing real IDs and dates instead of guessing. Never claim an action was executed or attempt to confirm it in chat.' : academicMode ? '\nOnly the supplied tools are available. For greetings or questions about what you can help with, use describe_mochi_capabilities if supplied. Retrieve current authorized records before answering academic questions. Use actual IDs from read results for proposals. When resolve_academic_term is available, use it to resolve a named term or the unique active term before calling tools that require termId. Never ask users for internal database IDs when a lookup tool can resolve them. Ask for the academic year and season if ambiguous; never claim to list terms unless an authorized listing tool is available. Use internal database IDs only in tool arguments, not in user-facing replies. Never invent IDs or claim an action was executed. Resolve implicit references in follow-up questions using prior conversation (including the student, course, term or set of records already discussed). Even if the answer seems obvious from prior messages, call the appropriate authorized read tool again before answering a record-dependent follow-up. Prior conversation is context only, not current academic evidence. For multi-part requests retrieve each necessary dataset. A result with uiCardsContainSummaryOnly true has metrics but no displayed record list: include requested verified names and university numbers in the text, and disclose truncation. Some statistics cards also include an explicitly indicated student list. Never claim a list is in a card unless its actual content supports that claim. For current academic term configuration, use get_academic_terms with activeOnly true when that tool is supplied. Do not retrieve all terms unless asked.' : '');
         let historyCount = prior.length;
         const messages = [
             { role: 'system', content: system },
@@ -122,6 +130,7 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
         let iterations = 0;
         let hadToolFailure = false;
         let retriedMissingEvidence = false;
+        let requireNextTool = false;
         // Conservative classification for future persistence. No protected turn may be
         // replayed until the team agrees on record-specific provenance and revalidation.
         function result(content, pendingAction = null, stopReason = 'completed') {
@@ -145,7 +154,8 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
             }
             let response;
             try {
-                response = await timed('provider', iterations + 1, () => provider.complete({ messages: structuredClone(messages), tools: structuredClone(tools), historyMessageCount: historyCount, signal }), signal);
+                response = await timed('provider', iterations + 1, () => provider.complete({ messages: structuredClone(messages), tools: structuredClone(tools), historyMessageCount: historyCount, toolChoice: requireNextTool ? 'required' : 'auto', signal }), signal);
+                requireNextTool = false;
             } catch (error) {
                 if (error?.payloadTooLarge === true && !signal.aborted) {
                     cards.length = 0;
@@ -182,10 +192,11 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                     // Retry once when a contextual draft lacks fresh evidence.
                     // Never trust the rejected prose or old conversation text as evidence.
                     if (enforceEvidence && !retriedMissingEvidence && calls === 0
-                        && prior.length > 0 && messages.length > 2 && tools.length > 0
+                        && tools.length > 0
                         && iterations + 1 < settings.MAX_ITERATIONS) {
                         retriedMissingEvidence = true;
-                        messages[0] = { ...messages[0], content: `${messages[0].content}\n\nThe previous attempt did not retrieve verified records in this turn. Resolve references in the latest user message using the conversation context, then call the appropriate authorized tool now to retrieve fresh records. Do not answer from earlier assistant text alone. If no appropriate tool exists, do not guess.` };
+                        requireNextTool = true;
+                        messages[0] = { ...messages[0], content: `${messages[0].content}\n\nThe previous attempt did not retrieve verified records in this turn. Resolve references in the latest user message using the conversation context, then call the appropriate authorized tool now to retrieve fresh records. Do not answer from earlier assistant text alone. For a greeting or capability question, select describe_mochi_capabilities instead. If no appropriate tool exists, do not guess.` };
                         continue;
                     }
                     cards.length = 0;
@@ -204,6 +215,16 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                 || typeof call.name !== 'string' || !call.name || call.name.length > 64
                 || typeof call.arguments !== 'string' || seenIds.has(call.id)) {
                 throw new AgentError('The LLM returned an invalid or duplicate tool call.');
+            }
+            if (academicMode && enforceEvidence && call.name === capabilityName) {
+                let args;
+                try { args = JSON.parse(call.arguments); } catch { args = null; }
+                if (calls !== 0 || !args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).length !== 0) {
+                    cards.length = 0;
+                    return result(unverifiedAcademicReply(input.data.message, actor), null, 'unverified_academic_response');
+                }
+                const labels = authorizedTools.map(tool => tool.function.name.replace(/^get_/, '').replaceAll('_', ' '));
+                return result(`Hello! I’m Mochi, your academic assistant. I can help with the following features available to your role:\n${labels.map(label => `• ${label}`).join('\n')}\nAny proposed changes require your explicit confirmation. Ask me what you would like to check.`);
             }
             seenIds.add(call.id);
             calls += 1;

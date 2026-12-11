@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowUpFromLine, Bookmark, Briefcase, Check, ChevronLeft, ChevronRight, Coffee, Copy, ExternalLink, FlaskConical, Globe2, GraduationCap, Landmark, LoaderCircle, Mail, Pencil, Scale, Search, ShieldCheck, Wrench } from 'lucide-react';
 import api from '../lib/api.js';
 import { useAuth } from '../context/useAuth.js';
@@ -2154,15 +2154,6 @@ function MyOrderAndMug({ mug, savingMug, mugNotice, onSaveMug, preferences, setP
   const [draftName, setDraftName] = useState(mug?.name ?? '');
   const [draftDesign, setDraftDesign] = useState(mug?.design ?? 'CLASSIC');
 
-  const prevMugRef = useRef(mug);
-  if (mug !== prevMugRef.current) {
-    prevMugRef.current = mug;
-    if (!editingMug) {
-      setDraftName(mug?.name ?? '');
-      setDraftDesign(mug?.design ?? 'CLASSIC');
-    }
-  }
-
   const displayImage = MUG_IMAGES_MAP[mug?.design] ?? classicMugImg;
   const displayName  = mug?.name?.trim() || 'My future mug';
   const designs = [
@@ -2189,9 +2180,10 @@ function MyOrderAndMug({ mug, savingMug, mugNotice, onSaveMug, preferences, setP
       <form
         id="guc-futures-preferences"
         onSubmit={handlePreferencesSubmit}
-        className="relative isolate flex w-full items-center justify-center overflow-hidden border-y-[3px] border-[#2c201b] px-4 py-10 shadow-[0_7px_0_#6d4432] sm:px-10 sm:py-12"
+        style={RULED_PAPER_STYLE}
+        className="relative isolate flex w-full items-start justify-center overflow-clip border-y-[3px] border-[#2c201b] px-4 py-10 shadow-[0_7px_0_#6d4432] sm:px-10 sm:py-12"
       >
-        <img aria-hidden="true" src={serviceTicket} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
+        <img aria-hidden="true" src={serviceTicket} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top" />
 
         <button
           type="button"
@@ -2202,13 +2194,13 @@ function MyOrderAndMug({ mug, savingMug, mugNotice, onSaveMug, preferences, setP
         </button>
 
         {/* Two-column layout directly on the background — no inner card */}
-        <div className="relative z-10 flex w-full max-w-[1100px] flex-col items-start sm:flex-row">
+        <div className="relative z-10 grid w-full max-w-[76rem] items-start md:w-4/5 md:grid-cols-2">
 
             {/* ── Left: Preferences — capped width so mug gets space ── */}
-            <div className="w-full px-6 pt-[78px] sm:w-[55%] sm:shrink-0 sm:px-10">
+            <div className="min-w-0 px-6 pt-[78px] md:pl-4 md:pr-8">
               {/* Line 1 eyebrow — sits on line 1 (h=52px, starts at 26px offset) */}
               <p className="flex h-[52px] items-end pb-1.5 text-sm font-bold uppercase tracking-[0.18em] text-[#b5552b]">
-                Private career preferences
+                <span className="max-md:bg-[#fae8c8]">Private career preferences</span>
               </p>
               {/* Line 2 title */}
               <div className="flex h-[52px] items-end pb-1">
@@ -2306,17 +2298,13 @@ function MyOrderAndMug({ mug, savingMug, mugNotice, onSaveMug, preferences, setP
               </div>
             </div>
 
-            {/* ── Divider ── */}
-            <div className="hidden w-px self-stretch bg-[#c9b08a]/50 sm:block" />
-
-            {/* ── Right: Mug column — sticky so edit card expansion doesn't push preferences ── */}
-            <div className="flex w-full flex-col items-center border-t-2 border-[#c9b08a]/50 px-6 pt-[78px] sm:sticky sm:top-0 sm:w-[45%] sm:border-l-0 sm:border-t-0 sm:px-10">
-              {/* Mug image — large */}
-              <div className="relative">
+            {/* Right: The editor expands within the mug column. */}
+            <div className={`flex min-w-0 flex-col items-center border-t-2 border-[#c9b08a]/50 px-4 pt-8 md:border-l md:border-t-0 md:px-6 ${editingMug ? 'md:pt-10' : 'md:pt-[78px]'}`}>
+              <div className={`relative w-full ${editingMug ? 'max-w-[clamp(12rem,calc(100dvh-28rem),23rem)]' : 'max-w-[27rem]'}`}>
                 <img
                   src={displayImage}
                   alt={displayName}
-                  className="h-96 w-96 object-contain drop-shadow-2xl"
+                  className="aspect-square w-full object-contain drop-shadow-2xl"
                 />
                 {/* Pencil button */}
                 <button
@@ -2327,7 +2315,8 @@ function MyOrderAndMug({ mug, savingMug, mugNotice, onSaveMug, preferences, setP
                     setEditingMug((v) => !v);
                   }}
                   aria-label="Edit mug"
-                  className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center border-2 border-[#5b3d2e] bg-[#fffaf0] shadow-[2px_2px_0_#5b3d2e] transition hover:bg-[#f2ca7e]"
+                  aria-expanded={editingMug}
+                  className="absolute right-0 top-0 flex h-8 w-8 items-center justify-center border-2 border-[#5b3d2e] bg-[#fffaf0] shadow-[2px_2px_0_#5b3d2e] transition hover:bg-[#f2ca7e]"
                 >
                   <Pencil size={13} className="text-[#5b3d2e]" />
                 </button>
@@ -2344,7 +2333,7 @@ function MyOrderAndMug({ mug, savingMug, mugNotice, onSaveMug, preferences, setP
 
               {/* Edit card — wider, compact height, horizontal design row */}
               {editingMug && (
-                <div className="relative mt-3 w-72 border-2 border-[#5b3d2e] bg-[#fffdf7] px-4 py-3 shadow-[3px_3px_0_#6d4432]">
+                <div className="relative mt-3 w-full max-w-[26rem] border-2 border-[#5b3d2e] bg-[#fffdf7] px-4 py-3 shadow-[3px_3px_0_#6d4432]">
                   <button
                     type="button"
                     onClick={() => setEditingMug(false)}
@@ -2359,7 +2348,6 @@ function MyOrderAndMug({ mug, savingMug, mugNotice, onSaveMug, preferences, setP
                       value={draftName}
                       onChange={(e) => setDraftName(e.target.value)}
                       maxLength={36}
-                      autoFocus
                     />
                   </label>
 

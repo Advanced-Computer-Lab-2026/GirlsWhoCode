@@ -23,7 +23,7 @@ The profile seed adds personal evidence, saved pathways, matching preferences an
 | Pathway Coverage | As a coordinator, I can review the courses mapped to each skill in a published pathway for a selected faculty. Open Pathway Coverage, choose a pathway and faculty, and confirm that a core course mapping, an elective-only mapping, and a skill with no mapping display distinct labels. Map a suitable course from a skill with no mapping and verify that the review updates after saving. |
 | 202, 206 | As each student type, save three pathways, compare them in the simulator, then remove one. Private saves stay private. |
 | 203 | Change the fields in Your Usual Order, reload, and verify ranking and workload use the saved preferences. |
-| 204 | Open Skills & Prep. Show completed, mapped courses as academic evidence and personal evidence as self-reported. |
+| 204 | Open Skills & Prep. Show completed mapped courses as verified evidence, current coursework and assigned projects as in progress, accepted-plan courses as planned, and personal evidence as self-reported. Only verified completed coursework counts toward readiness and documented skill requirements. |
 | 205, 220 | Open a pathway guide and the preparation ticket. Show why an action was suggested and the preparation milestones across terms. |
 | 207, 218 | Use the opportunity filters. Open an eligible listing, one needing confirmation, and a hidden ineligible listing to show the reasons. |
 | 208 | Open the official source, change the personal tracking state, reload, then choose Not tracking. |

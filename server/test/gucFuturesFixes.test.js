@@ -7,6 +7,9 @@ import {
   buildFutureSimulation,
   buildPostgraduateRouteComparison,
   getAcademicEvidenceMap,
+  loadStudentTimetableSummary,
+  simulateStudentPathways,
+  importAdminScadOpportunities,
   getAdvisorPathwayCourseRelevance,
   getCoordinatorPathwayCourseRelevance,
   getPrivacySafeFutureInsights,
@@ -17,11 +20,13 @@ import {
 import { sendGucFuturesOpportunityReminders } from '../src/services/gucFuturesReminderService.js';
 import { Student } from '../src/models/Student.js';
 import { Schedule } from '../src/models/Schedule.js';
+import { GraduationPlan } from '../src/models/graduationPlan.js';
 import { Course } from '../src/models/Course.js';
 import { CourseCompetencyMap } from '../src/models/CourseCompetencyMap.js';
 import { StudentPersonalEvidence } from '../src/models/StudentPersonalEvidence.js';
 import { StudentFutureProfile } from '../src/models/StudentFutureProfile.js';
 import { FuturePathway } from '../src/models/FuturePathway.js';
+import { FutureCompetency } from '../src/models/FutureCompetency.js';
 import { AcademicTerm } from '../src/models/AcademicTerm.js';
 import { CourseOffering } from '../src/models/CourseOffering.js';
 import { MandatoryCourseRemovalRequest } from '../src/models/MandatoryCourseRemovalRequest.js';
@@ -81,7 +86,6 @@ test('Req 218: eligibilityFor treats missing student data as NEEDS_CONFIRMATION 
     estimatedWeeklyHours: 10,
     eligibilityRules: {
       minimumSemester: 4,
-      minimumGpa: 3.0,
       eligibleMajors: ['MET', 'CS'],
       requiredCompetencyKeys: ['DATA_ANALYSIS'],
     },
@@ -90,16 +94,14 @@ test('Req 218: eligibilityFor treats missing student data as NEEDS_CONFIRMATION 
   const missingDataResult = eligibilityFor(
     opportunity,
     { studentType: 'NORMAL', currentSemester: null, gpa: null, major: null },
-    { sustainableWeeklyHours: 15 },
     new Set(['DATA_ANALYSIS']),
   );
   assert.equal(missingDataResult.state, 'NEEDS_CONFIRMATION');
-  assert.equal(missingDataResult.reasons.length, 3);
+  assert.equal(missingDataResult.reasons.length, 2);
 
   const failedResult = eligibilityFor(
     opportunity,
     { studentType: 'NORMAL', currentSemester: 2, gpa: 3.5, major: 'MET' },
-    { sustainableWeeklyHours: 15 },
     new Set(['DATA_ANALYSIS']),
   );
   assert.equal(failedResult.state, 'NOT_ELIGIBLE');
@@ -108,10 +110,12 @@ test('Req 218: eligibilityFor treats missing student data as NEEDS_CONFIRMATION 
   const eligibleResult = eligibilityFor(
     opportunity,
     { studentType: 'NORMAL', currentSemester: 6, gpa: 3.5, major: 'CS' },
-    { sustainableWeeklyHours: 15 },
     new Set(['DATA_ANALYSIS']),
   );
   assert.equal(eligibleResult.state, 'ELIGIBLE');
+  const gpaThreshold = eligibilityFor({ ...opportunity, eligibilityRules: { minimumGpa: 3 } }, { gpa: 1.3 });
+  assert.equal(gpaThreshold.state, 'NEEDS_CONFIRMATION');
+  assert.match(gpaThreshold.reasons[0], /grading scale/);
 });
 
 test('Req 209: assessWilCompatibility warns on missing schedule without inferring free time and detects conflicts/overload', () => {
@@ -178,20 +182,62 @@ test('Req 206: buildFutureSimulation compares up to 3 pathways with unlocked opp
       { id: id(1), title: 'Career Launch', category: 'CAREER', competencyKeys: ['CV_PORTFOLIO'], suggestedExperiences: ['Workshop'] },
       { id: id(2), title: 'Research Route', category: 'RESEARCH', competencyKeys: ['RESEARCH_EXPERIENCE'], suggestedExperiences: ['Thesis'] },
     ],
-    academicEvidence: [{ competencyKey: 'CV_PORTFOLIO', sources: [] }],
+    academicEvidence: [
+      { competencyKey: 'CV_PORTFOLIO', sources: [{ kind: 'COMPLETED_COURSE' }] },
+      { competencyKey: 'RESEARCH_EXPERIENCE', sources: [{ kind: 'SELF_REPORTED_EVIDENCE' }] },
+    ],
     opportunities: [
       { id: id(3), type: 'INTERNSHIP', pathwayIds: [id(1)], estimatedWeeklyHours: 16, eligibilityRules: {} },
-      { id: id(4), type: 'RESEARCH', pathwayIds: [id(2)], estimatedWeeklyHours: 25, eligibilityRules: {} },
+      { id: id(4), type: 'RESEARCH', pathwayIds: [id(2)], estimatedWeeklyHours: 25, eligibilityRules: { minimumSemester: 8 } },
     ],
     timetableSummary: { hasSchedule: true, scheduledWeeklyHours: 16, busyDays: [1, 2], slots: [] },
     preferences: { sustainableWeeklyHours: 20 },
+    student: { currentSemester: 6 },
   });
 
   assert.equal(sim.comparisons.length, 2);
   assert.equal(sim.comparisons[0].readinessPercent, 100);
+  assert.equal(sim.comparisons[1].readinessPercent, 0);
   assert.deepEqual(sim.comparisons[0].opportunityTypesUnlocked, ['INTERNSHIP']);
+  assert.deepEqual(sim.comparisons[1].linkedOpportunityTypes, ['RESEARCH']);
+  assert.deepEqual(sim.comparisons[1].opportunityTypesUnlocked, []);
   assert.match(sim.comparisons[1].workloadImplication, /exceed your declared capacity/i);
   assert.match(sim.disclaimer, /never modifies/i);
+});
+
+test('Req 206: simulation preserves selection order and rejects pathways the student has not saved', async (t) => {
+  t.after(() => mock.restoreAll());
+  const first = id(1), second = id(2), unsaved = id(3);
+  const select = (value) => ({ select: () => ({ lean: async () => value }) });
+  mock.method(FuturePathway, 'find', () => ({ lean: async () => [
+    { _id: first, title: 'AI', competencyKeys: [] },
+    { _id: second, title: 'Research', competencyKeys: [] },
+    { _id: unsaved, title: 'Exchange', competencyKeys: [] },
+  ] }));
+  mock.method(StudentFutureProfile, 'findOne', () => select({ savedPathwayIds: [first, second] }));
+  mock.method(Student, 'findById', () => select({ courseRecords: [] }));
+  mock.method(Course, 'find', () => select([]));
+  mock.method(CourseCompetencyMap, 'find', () => ({ lean: async () => [] }));
+  mock.method(StudentPersonalEvidence, 'find', () => select([]));
+  mock.method(FutureOpportunity, 'find', () => ({ lean: async () => [] }));
+  mock.method(AcademicTerm, 'findOne', () => ({ sort: () => select(null) }));
+  const result = await simulateStudentPathways(id(4), [second, first]);
+  assert.deepEqual(result.comparisons.map(({ pathwayId }) => pathwayId), [second, first]);
+  await assert.rejects(simulateStudentPathways(id(4), [first, unsaved]), { code: 'FUTURE_PATHWAY_NOT_FOUND' });
+});
+
+test('Booklet import validates the entire batch before publishing any rows', async (t) => {
+  t.after(() => mock.restoreAll());
+  mock.method(FutureCompetency, 'find', () => ({ select: () => ({ lean: async () => [] }) }));
+  const persist = mock.method(FutureOpportunity, 'findOneAndUpdate', () => assert.fail('Invalid batch attempted a write'));
+  const live = { title: 'Live listing' };
+  await assert.rejects(importAdminScadOpportunities({
+    items: [live, { title: 'Expired listing', expiresAt: new Date('2020-01-01') }],
+  }), { code: 'FUTURE_OPPORTUNITY_EXPIRED' });
+  await assert.rejects(importAdminScadOpportunities({
+    items: [live, { title: 'Listing with an unknown skill', eligibilityRules: { requiredCompetencyKeys: ['UNKNOWN'] } }],
+  }), { code: 'FUTURE_COMPETENCY_NOT_FOUND' });
+  assert.equal(persist.mock.callCount(), 0);
 });
 
 test('Req 210: buildPostgraduateRouteComparison compares postgrad routes without predicting admission', () => {
@@ -249,6 +295,52 @@ test('Reqs 201 & 204: only completed mapped courses count as academic skill evid
     { competencyKey: 'CLOUD', sources: [{ kind: 'SELF_REPORTED_EVIDENCE', label: 'AWS Certificate' }] },
     { competencyKey: 'RESEARCH', sources: [{ kind: 'COMPLETED_COURSE', label: 'CSEN899 — Senior Capstone' }] },
   ]);
+});
+
+test('Reqs 204 & 209: preparation context comes from the current term and only assigned valid slots count', async (t) => {
+  t.after(() => mock.restoreAll());
+  const currentCourse = id(1), project = id(2), plannedCourse = id(3), term = id(4), student = id(5);
+  mock.method(Student, 'findById', () => ({ select: () => ({ lean: async () => ({ courseRecords: [] }) }) }));
+  mock.method(AcademicTerm, 'findOne', (filter) => {
+    assert.ok(filter.termStartDate.$lte instanceof Date);
+    assert.ok(filter.termEndDate.$gte instanceof Date);
+    return { sort: () => ({ select: () => ({ lean: async () => ({ _id: term }) }) }) };
+  });
+  mock.method(Schedule, 'findOne', (filter) => {
+    assert.deepEqual(filter, { studentId: student, academicTermId: term, state: 'PROCESSED' });
+    return { sort: () => ({ populate: () => ({ lean: async () => ({ courseAssignments: [
+      { assignedSlotIds: [id(6)], courseOfferingId: { courseId: currentCourse, slots: [
+        { _id: id(6), day: 2, startTime: '09:00', endTime: '10:30' },
+        { _id: id(7), day: 2, startTime: '11:00', endTime: '12:00' },
+      ] } },
+      { selectionType: 'BACHELOR_PROJECT', assignedSlotIds: [], courseOfferingId: { courseId: project, slots: [
+        { _id: id(8), day: 3, startTime: '11:00', endTime: '12:00' },
+      ] } },
+    ] }) }) }) };
+  });
+  mock.method(GraduationPlan, 'findOne', () => ({ sort: () => ({ select: () => ({
+    lean: async () => ({ courseAssignments: [{ courseId: plannedCourse, fulfillmentType: 'COURSE' }] }),
+  }) }) }));
+  mock.method(Course, 'find', () => ({ select: () => ({ lean: async () => [
+    { _id: currentCourse, courseCode: 'CSEN701', name: 'Software Engineering' },
+    { _id: project, courseCode: 'CSEN899', name: 'Capstone' },
+    { _id: plannedCourse, courseCode: 'CSEN901', name: 'Machine Learning' },
+  ] }) }));
+  mock.method(CourseCompetencyMap, 'find', () => ({ lean: async () => [
+    { courseId: currentCourse, competencyKey: 'SOFTWARE' },
+    { courseId: project, competencyKey: 'RESEARCH' },
+    { courseId: plannedCourse, competencyKey: 'AI' },
+  ] }));
+  mock.method(StudentPersonalEvidence, 'find', () => ({ select: () => ({ lean: async () => [] }) }));
+  assert.deepEqual(await getAcademicEvidenceMap(student), []);
+  const context = await getAcademicEvidenceMap(student, { includePreparation: true });
+  assert.deepEqual(context.map(({ sources }) => sources[0].kind), [
+    'ACCEPTED_ACADEMIC_PLAN', 'ASSIGNED_BACHELOR_PROJECT', 'CURRENT_COURSE',
+  ]);
+  const timetable = await loadStudentTimetableSummary(student);
+  assert.equal(timetable.scheduledWeeklyHours, 1.5);
+  assert.deepEqual(timetable.busyDays, [2]);
+  assert.equal(timetable.slots.length, 1);
 });
 
 test('Req 219: Advisor and Coordinator elective relevance returns only eligible ELECTIVE courses mapped to the pathway', async (t) => {

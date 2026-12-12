@@ -6,6 +6,7 @@ import { StudentPersonalEvidence } from '../models/StudentPersonalEvidence.js';
 import { CourseCompetencyMap } from '../models/CourseCompetencyMap.js';
 import { Course } from '../models/Course.js';
 import { Schedule } from '../models/Schedule.js';
+import { GraduationPlan } from '../models/graduationPlan.js';
 import { FutureCompetency } from '../models/FutureCompetency.js';
 import { StudentOpportunityTracker } from '../models/StudentOpportunityTracker.js';
 import { User } from '../models/User.js';
@@ -240,7 +241,12 @@ export async function updateFuturePathway({ resourceId, input }) {
   return { ...presentPathway(pathway), status: pathway.status, updatedAt: pathway.updatedAt };
 }
 
-export function eligibilityFor(opportunity, student, preferences = {}, documentedCompetencyKeys = new Set()) {
+function verifiedCourseKeys(evidence) {
+  return new Set(evidence.filter(({ sources }) => sources.some(({ kind }) => kind === 'COMPLETED_COURSE'))
+    .map(({ competencyKey }) => competencyKey));
+}
+
+export function eligibilityFor(opportunity, student, documentedCompetencyKeys = new Set()) {
   const rules = opportunity.eligibilityRules ?? {};
   const failures = [];
   const confirmations = [];
@@ -253,8 +259,7 @@ export function eligibilityFor(opportunity, student, preferences = {}, documente
     else if (student.currentSemester > rules.maximumSemester) failures.push(`Available through semester ${rules.maximumSemester}.`);
   }
   if (rules.minimumGpa != null) {
-    if (student.gpa == null) confirmations.push(`Confirm your GPA meets the minimum requirement (${rules.minimumGpa.toFixed(1)}).`);
-    else if (student.gpa < rules.minimumGpa) failures.push(`Requires a GPA of at least ${rules.minimumGpa.toFixed(1)}.`);
+    confirmations.push(`Confirm the provider’s GPA threshold (${rules.minimumGpa}) and grading scale. A comparable GPA conversion is unavailable.`);
   }
   if (rules.studentTypes?.length) {
     if (!student.studentType) confirmations.push('Confirm your student type for this opportunity.');
@@ -268,9 +273,6 @@ export function eligibilityFor(opportunity, student, preferences = {}, documente
   const missingCompetencies = (rules.requiredCompetencyKeys ?? []).filter((key) => !documentedCompetencyKeys.has(key));
   if (missingCompetencies.length) confirmations.push(`Confirm evidence for: ${missingCompetencies.join(', ')}.`);
   if (rules.languageRequirement) confirmations.push(`Confirm language requirement: ${rules.languageRequirement}.`);
-  if (preferences.sustainableWeeklyHours != null && opportunity.estimatedWeeklyHours != null && opportunity.estimatedWeeklyHours > preferences.sustainableWeeklyHours) {
-    confirmations.push(`Estimated commitment (${opportunity.estimatedWeeklyHours} hrs/week) exceeds your stated sustainable capacity (${preferences.sustainableWeeklyHours} hrs/week).`);
-  }
   if (failures.length) return { state: 'NOT_ELIGIBLE', reasons: failures, missingConditions: [...failures, ...confirmations] };
   if (confirmations.length) return { state: 'NEEDS_CONFIRMATION', reasons: confirmations, missingConditions: confirmations };
   return { state: 'ELIGIBLE', reasons: ['The recorded academic conditions are currently met.'], missingConditions: [] };
@@ -290,13 +292,19 @@ function stageLabel(stage) {
   return 'Open across academic stages';
 }
 
-export async function loadStudentTimetableSummary(studentId) {
-  const schedules = await Schedule.find({ studentId, state: 'PROCESSED' })
-    .populate({ path: 'courseAssignments.courseOfferingId', select: 'slots courseId' })
+async function currentProcessedSchedule(studentId, offeringFields) {
+  const now = new Date();
+  const term = await AcademicTerm.findOne({ termStartDate: { $lte: now }, termEndDate: { $gte: now } })
+    .sort({ termStartDate: -1 }).select('_id').lean();
+  if (!term) return null;
+  return Schedule.findOne({ studentId, academicTermId: term._id, state: 'PROCESSED' })
     .sort({ updatedAt: -1 })
-    .limit(1)
+    .populate({ path: 'courseAssignments.courseOfferingId', select: offeringFields })
     .lean();
-  const activeSchedule = schedules[0];
+}
+
+export async function loadStudentTimetableSummary(studentId) {
+  const activeSchedule = await currentProcessedSchedule(studentId, 'slots');
   if (!activeSchedule || !(activeSchedule.courseAssignments ?? []).length) {
     return { hasSchedule: false, scheduledWeeklyHours: null, busyDays: [], slots: [] };
   }
@@ -306,12 +314,11 @@ export async function loadStudentTimetableSummary(studentId) {
     const offeringSlots = assignment.courseOfferingId?.slots ?? [];
     const assignedIds = new Set((assignment.assignedSlotIds ?? []).map(String));
     for (const slot of offeringSlots) {
-      if (assignedIds.size && !assignedIds.has(String(slot._id))) continue;
+      if (!assignedIds.has(String(slot._id))) continue;
       const startMin = parseMinutes(slot.startTime);
       const endMin = parseMinutes(slot.endTime);
-      if (startMin != null && endMin != null && endMin > startMin) {
-        totalMinutes += endMin - startMin;
-      }
+      if (!DAY_NAMES[slot.day] || startMin == null || endMin == null || endMin <= startMin) continue;
+      totalMinutes += endMin - startMin;
       slots.push({ day: slot.day, startTime: slot.startTime, endTime: slot.endTime, startMin, endMin });
     }
   }
@@ -443,7 +450,7 @@ function presentOpportunity(opportunity, student, preferences, documentedCompete
   }
   if (!matchingReasons.length) matchingReasons.push('Published, verified opportunity evaluated against your recorded profile.');
 
-  const eligibility = eligibilityFor(opportunity, student, preferences, documentedCompetencyKeys);
+  const eligibility = eligibilityFor(opportunity, student, documentedCompetencyKeys);
   return {
     id: String(opportunity._id),
     title: opportunity.title,
@@ -495,7 +502,7 @@ export async function listStudentOpportunities(studentId) {
     loadStudentTimetableSummary(studentId),
   ]);
   const trackedStatusByOpportunity = new Map(tracking.map((item) => [String(item.opportunityId), item.status]));
-  const documentedCompetencyKeys = new Set(academicEvidence.map((item) => item.competencyKey));
+  const documentedCompetencyKeys = verifiedCourseKeys(academicEvidence);
   const savedPathwayIdSet = new Set((profile?.savedPathwayIds ?? []).map(String));
   const stateRank = { ELIGIBLE: 0, NEEDS_CONFIRMATION: 1, NOT_ELIGIBLE: 2 };
 
@@ -512,7 +519,7 @@ export async function listStudentOpportunities(studentId) {
 }
 
 export function buildPathwayGuidance({ pathways, savedPathwayIds, academicEvidence, courseMappings, upcomingTerms }) {
-  const evidenceKeys = new Set(academicEvidence.map((item) => item.competencyKey));
+  const evidenceKeys = verifiedCourseKeys(academicEvidence);
   const savedSet = new Set(savedPathwayIds);
   const coursesByCompetency = new Map();
   for (const map of courseMappings) {
@@ -615,8 +622,8 @@ export async function getStudentPathwayGuidance(studentId) {
   });
 }
 
-export function buildFutureSimulation({ selectedPathways, academicEvidence, opportunities, timetableSummary, preferences }) {
-  const evidenceKeys = new Set(academicEvidence.map((item) => item.competencyKey));
+export function buildFutureSimulation({ selectedPathways, academicEvidence, opportunities, timetableSummary, preferences, student = {} }) {
+  const evidenceKeys = verifiedCourseKeys(academicEvidence);
   const capacity = preferences?.sustainableWeeklyHours ?? null;
 
   const comparisons = selectedPathways.map((pathway) => {
@@ -626,7 +633,11 @@ export function buildFutureSimulation({ selectedPathways, academicEvidence, oppo
     const relatedOpps = opportunities.filter((opp) =>
       (opp.pathwayIds ?? []).includes(pathway.id)
       || (opp.eligibilityRules?.requiredCompetencyKeys ?? []).some((key) => (pathway.competencyKeys ?? []).includes(key)));
-    const unlockedTypes = [...new Set(relatedOpps.map((opp) => opp.type))];
+    const projectedKeys = new Set([...evidenceKeys, ...(pathway.competencyKeys ?? [])]);
+    const linkedOpportunityTypes = [...new Set(relatedOpps.map((opp) => opp.type))];
+    const unlockedTypes = [...new Set(relatedOpps
+      .filter((opp) => eligibilityFor(opp, student, projectedKeys).state === 'ELIGIBLE')
+      .map((opp) => opp.type))];
     const postgradOpps = relatedOpps.filter((opp) => POSTGRAD_TYPES.includes(opp.type));
     const hourValues = relatedOpps.map((opp) => opp.estimatedWeeklyHours).filter((hours) => hours != null);
     const avgWeeklyHours = hourValues.length ? Math.round(hourValues.reduce((sum, h) => sum + h, 0) / hourValues.length) : null;
@@ -657,6 +668,7 @@ export function buildFutureSimulation({ selectedPathways, academicEvidence, oppo
         ...(pathway.suggestedExperiences ?? []).slice(0, 2),
       ],
       opportunityTypesUnlocked: unlockedTypes,
+      linkedOpportunityTypes,
       linkedOpportunityCount: relatedOpps.length,
       postgraduatePreparation: postgradOpps.length
         ? `${postgradOpps.length} postgraduate/research/exchange route${postgradOpps.length === 1 ? '' : 's'} connected; ${missing.length ? `${missing.length} competency gap${missing.length === 1 ? '' : 's'} remaining.` : 'core competencies covered.'}`
@@ -677,31 +689,35 @@ export function buildFutureSimulation({ selectedPathways, academicEvidence, oppo
 export async function simulateStudentPathways(studentId, pathwayIds) {
   const uniqueIds = [...new Set(pathwayIds)].slice(0, 3);
   const now = new Date();
-  const [pathways, profile, academicEvidence, opportunities, timetableSummary] = await Promise.all([
+  const [pathways, profile, academicEvidence, opportunities, timetableSummary, student] = await Promise.all([
     FuturePathway.find({ _id: { $in: uniqueIds }, status: 'PUBLISHED' }).lean(),
     StudentFutureProfile.findOne({ studentId }).select('preferences savedPathwayIds').lean(),
     getAcademicEvidenceMap(studentId),
     FutureOpportunity.find({ status: 'PUBLISHED', $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] }).lean(),
     loadStudentTimetableSummary(studentId),
+    Student.findById(studentId).select('currentSemester studentType major faculty').lean(),
   ]);
-  const presentedPathways = pathways.map(presentPathway);
-  if (!presentedPathways.length) {
-    const error = new Error('Select at least one published pathway to simulate.');
+  const savedIds = new Set((profile?.savedPathwayIds ?? []).map(String));
+  const pathwayById = new Map(pathways.map((pathway) => [String(pathway._id), pathway]));
+  if (!uniqueIds.length || uniqueIds.some((id) => !savedIds.has(id) || !pathwayById.has(id))) {
+    const error = new Error('Only saved, published pathways can be compared. Refresh your saved pathways and try again.');
     error.code = 'FUTURE_PATHWAY_NOT_FOUND';
     throw error;
   }
   return buildFutureSimulation({
-    selectedPathways: presentedPathways,
+    selectedPathways: uniqueIds.map((id) => presentPathway(pathwayById.get(id))),
     academicEvidence,
     opportunities: opportunities.map((opp) => ({ ...opp, pathwayIds: (opp.pathwayIds ?? []).map(String) })),
     timetableSummary,
+    student: student ?? {},
     preferences: profile?.preferences ?? {},
   });
 }
 
-export function buildPostgraduateRouteComparison({ opportunities, pathways, academicEvidence, student, preferences = {} }) {
+export function buildPostgraduateRouteComparison({ opportunities, pathways, academicEvidence, student }) {
   const evidenceByKey = new Map(academicEvidence.map((item) => [item.competencyKey, item.sources]));
   const pathwayById = new Map(pathways.map((p) => [p.id, p]));
+  const verifiedKeys = verifiedCourseKeys(academicEvidence);
 
   const routes = opportunities
     .filter((opp) => POSTGRAD_TYPES.includes(opp.type))
@@ -728,8 +744,8 @@ export function buildPostgraduateRouteComparison({ opportunities, pathways, acad
       const remainingPreparation = [
         ...relevantKeys.filter((key) => !evidenceByKey.has(key)).map((key) => `Document ${readableCompetency(key)}`),
         ...(rules.languageRequirement ? [`Verify language condition: ${rules.languageRequirement}`] : []),
-        ...(rules.minimumGpa != null && student?.gpa != null && student.gpa < rules.minimumGpa
-          ? [`Recorded GPA is below stated ${rules.minimumGpa.toFixed(1)} expectation`]
+        ...(rules.minimumGpa != null
+          ? ['Check the provider’s GPA scale and conversion guidance.']
           : []),
       ];
 
@@ -745,7 +761,7 @@ export function buildPostgraduateRouteComparison({ opportunities, pathways, acad
         entryExpectations: expectations,
         academicEvidenceHeld: evidenceHeld,
         remainingPreparation,
-        eligibility: eligibilityFor(opp, student ?? {}, preferences, new Set(evidenceByKey.keys())),
+        eligibility: eligibilityFor(opp, student ?? {}, verifiedKeys),
       };
     });
 
@@ -763,7 +779,7 @@ export async function listPostgraduateRoutes(studentId) {
     throw error;
   }
   const now = new Date();
-  const [opportunities, pathways, academicEvidence, profile] = await Promise.all([
+  const [opportunities, pathways, academicEvidence] = await Promise.all([
     FutureOpportunity.find({
       status: 'PUBLISHED',
       type: { $in: POSTGRAD_TYPES },
@@ -771,14 +787,12 @@ export async function listPostgraduateRoutes(studentId) {
     }).sort({ applicationDeadline: 1, title: 1 }).lean(),
     listPublishedFuturePathways(),
     getAcademicEvidenceMap(studentId),
-    StudentFutureProfile.findOne({ studentId }).select('preferences').lean(),
   ]);
   return buildPostgraduateRouteComparison({
     opportunities,
     pathways,
     academicEvidence,
     student,
-    preferences: profile?.preferences ?? {},
   });
 }
 
@@ -823,11 +837,13 @@ export async function listAdvisorSharedFutures(advisorUserId) {
     const pathwayMap = sharesByStudentId.get(sid) ?? new Map();
     for (const share of profile.pathwaySharing ?? []) {
       const pid = String(share.pathwayId);
-      const prev = pathwayMap.get(pid);
+      const previous = pathwayMap.get(pid);
       pathwayMap.set(pid, {
         pathwayId: pid,
         sharedWithAdvisor: Boolean(share.sharedWithAdvisor),
-        preparationGoal: share.preparationGoal || prev?.preparationGoal || '',
+        preparationGoal: share.sharedWithAdvisor
+          ? (share.preparationGoal || (previous?.sharedWithAdvisor ? previous.preparationGoal : ''))
+          : '',
       });
     }
     sharesByStudentId.set(sid, pathwayMap);
@@ -1473,7 +1489,7 @@ export async function retireCourseCompetencyMap({ mappingId }) {
   return { id: String(map._id), retiredAt: map.retiredAt };
 }
 
-export async function getAcademicEvidenceMap(studentId) {
+export async function getAcademicEvidenceMap(studentId, { includePreparation = false } = {}) {
   const student = await Student.findById(studentId).select('courseRecords').lean();
   if (!student) {
     const error = new Error('An active student profile is required.');
@@ -1483,21 +1499,40 @@ export async function getAcademicEvidenceMap(studentId) {
   const completedCourseIds = [...new Set((student.courseRecords ?? [])
     .filter((record) => record.status === 'completed')
     .map((record) => String(record.courseId)))];
+  const completedIds = new Set(completedCourseIds);
+  const preparationByCourse = new Map();
+  if (includePreparation) {
+    const [schedule, plan] = await Promise.all([
+      currentProcessedSchedule(studentId, 'courseId'),
+      GraduationPlan.findOne({ studentId, status: 'ACCEPTED', coordinatorDecision: 'ACCEPTED' })
+        .sort({ updatedAt: -1 }).select('courseAssignments').lean(),
+    ]);
+    for (const { courseId, fulfillmentType } of plan?.courseAssignments ?? []) {
+      if (fulfillmentType === 'COURSE' && courseId) preparationByCourse.set(String(courseId), 'ACCEPTED_ACADEMIC_PLAN');
+    }
+    for (const assignment of schedule?.courseAssignments ?? []) {
+      const courseId = assignment.courseOfferingId?.courseId;
+      if (!courseId) continue;
+      if (assignment.selectionType === 'BACHELOR_PROJECT') preparationByCourse.set(String(courseId), 'ASSIGNED_BACHELOR_PROJECT');
+      else if (preparationByCourse.get(String(courseId)) !== 'ASSIGNED_BACHELOR_PROJECT') preparationByCourse.set(String(courseId), 'CURRENT_COURSE');
+    }
+  }
+  const courseIds = [...new Set([...completedCourseIds, ...preparationByCourse.keys()])];
   const [courses, mappings, personalEvidence] = await Promise.all([
-    Course.find({ _id: { $in: completedCourseIds } }).select('courseCode name').lean(),
-    CourseCompetencyMap.find({ courseId: { $in: completedCourseIds }, retiredAt: null }).lean(),
+    Course.find({ _id: { $in: courseIds } }).select('courseCode name').lean(),
+    CourseCompetencyMap.find({ courseId: { $in: courseIds }, retiredAt: null }).lean(),
     StudentPersonalEvidence.find({ studentId, retiredAt: null }).select('title competencyKeys').lean(),
   ]);
 
-  const completedIds = new Set(completedCourseIds);
   const courseById = new Map(courses.map((course) => [String(course._id), course]));
   const result = new Map();
   for (const mapping of mappings) {
     const courseId = String(mapping.courseId);
     const course = courseById.get(courseId);
-    if (!course || !completedIds.has(courseId)) continue;
+    const kind = completedIds.has(courseId) ? 'COMPLETED_COURSE' : preparationByCourse.get(courseId);
+    if (!course || !kind) continue;
     const sources = result.get(mapping.competencyKey) ?? [];
-    sources.push({ kind: 'COMPLETED_COURSE', label: `${course.courseCode} — ${course.name}` });
+    sources.push({ kind, label: `${course.courseCode} — ${course.name}` });
     result.set(mapping.competencyKey, sources);
   }
 
@@ -1638,6 +1673,23 @@ export async function importAdminScadOpportunities({ items, status = 'PUBLISHED'
   const competencies = await FutureCompetency.find({ retiredAt: null }).select('key').lean();
   const activeKeys = new Set(competencies.map((c) => c.key));
   const now = new Date();
+  for (const item of items) {
+    assertTemporalConsistency(item);
+    const invalidKeys = (item.eligibilityRules?.requiredCompetencyKeys ?? [])
+      .map((key) => String(key).trim().toUpperCase())
+      .filter((key) => !activeKeys.has(key));
+    if (invalidKeys.length) {
+      const error = new Error(`Review unavailable skills for “${item.title}”: ${invalidKeys.join(', ')}.`);
+      error.code = 'FUTURE_COMPETENCY_NOT_FOUND';
+      throw error;
+    }
+    if (status === 'PUBLISHED' && item.expiresAt && new Date(item.expiresAt) <= now) {
+      const error = new Error(`Cannot publish expired opportunity “${item.title}”. Provide a future expiry date first.`);
+      error.code = 'FUTURE_OPPORTUNITY_EXPIRED';
+      throw error;
+    }
+  }
+  await requireValidPathwayIds(items.flatMap((item) => item.pathwayIds ?? []));
   let defaultPathwayIds = pathwayIds.length ? await requireValidPathwayIds(pathwayIds) : [];
   if (!defaultPathwayIds.length) {
     const careerLaunch = await FuturePathway.findOne({ title: 'GUC Career Launch' }).select('_id').lean();
@@ -1646,9 +1698,8 @@ export async function importAdminScadOpportunities({ items, status = 'PUBLISHED'
 
   const imported = [];
   for (const item of items) {
-    const cleanCompetencies = (item.eligibilityRules?.requiredCompetencyKeys ?? [])
-      .map((k) => String(k).trim().toUpperCase())
-      .filter((k) => activeKeys.has(k));
+    const cleanCompetencies = dedupeStrings((item.eligibilityRules?.requiredCompetencyKeys ?? [])
+      .map((key) => String(key).trim().toUpperCase()));
 
     const payload = {
       title: item.title,

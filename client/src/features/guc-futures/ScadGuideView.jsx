@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { GfCheckbox } from './GfCheckbox.jsx';
 import {
   AlertTriangle,
   BookOpen,
@@ -418,8 +419,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
 
                     <div className="gf-readable-font mt-4 space-y-2 border-t border-[#e5d5bc] pt-3 text-xs text-[#4a3226]">
                       <label className="flex cursor-pointer items-center gap-2 font-medium">
-                        <input
-                          type="checkbox"
+                        <GfCheckbox
                           checked={checker.relatedToField}
                           onChange={(e) => setChecker((c) => ({ ...c, relatedToField: e.target.checked }))}
                         />
@@ -427,8 +427,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                       </label>
                       {checker.timing === 'BACHELOR_SEMESTER' && (
                         <label className="flex cursor-pointer items-center gap-2 font-medium">
-                          <input
-                            type="checkbox"
+                          <GfCheckbox
                             checked={checker.hasCoursesDuringBachelor}
                             onChange={(e) => setChecker((c) => ({ ...c, hasCoursesDuringBachelor: e.target.checked }))}
                           />
@@ -437,8 +436,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                       )}
                       {req.petroleumExceptionWeeks != null && (
                         <label className="flex cursor-pointer items-center gap-2 font-medium">
-                          <input
-                            type="checkbox"
+                          <GfCheckbox
                             checked={checker.isPetroleumEngineering}
                             onChange={(e) => setChecker((c) => ({ ...c, isPetroleumEngineering: e.target.checked }))}
                           />
@@ -574,8 +572,7 @@ export function ScadGuideView({ data, loading, onBack, onOpenOpportunities }) {
                                 : 'border-[#d6c2a5] border-l-[#c96436] bg-[#fffdf7] hover:border-[#8b5e43]'
                             }`}
                           >
-                            <input
-                              type="checkbox"
+                            <GfCheckbox
                               checked={checked}
                               onChange={() => toggleChecklist(item.id)}
                               className="mt-0.5 shrink-0"

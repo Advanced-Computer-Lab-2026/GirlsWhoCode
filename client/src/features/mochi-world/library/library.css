@@ -1,0 +1,406 @@
+/* Learning library. Everything is scoped to .mochi-world .lib and uses the
+   shared theme tokens; nothing here overrides another Mochi screen.
+
+   Geometry: every state (loading, shelves, list, reader) renders inside one
+   .lib-frame whose height ends at the bottom of the viewport on desktop
+   (--lib-fit-h, measured by useFitToViewport), so switching state never
+   moves the page. */
+
+.mochi-world .lib {
+  --lib-paper: var(--mochi-surface, var(--card));
+  --lib-line: var(--mochi-line, var(--border));
+  --lib-sunken: var(--mochi-surface-sunken, var(--muted));
+  --lib-ink: var(--foreground);
+  --lib-muted: var(--muted-foreground);
+  --lib-accent: var(--mochi-pine-deep, #1d4231);
+  --lib-on-accent: var(--mochi-on-pine, #fbf1de);
+  --lib-accent-soft: color-mix(in srgb, var(--mochi-pine-deep, #1d4231) 11%, var(--card));
+  --lib-gold: var(--mochi-gold, #d8b26a);
+  --lib-wood: var(--mochi-world-frame, #4a2c1b);
+  --lib-radius: var(--mochi-radius, .75rem);
+  --lib-serif: Georgia, 'Times New Roman', serif;
+  --lib-control: 2.25rem;
+  min-width: 0;
+}
+
+/* Tone per course, shared by covers and list rows. */
+.mochi-world .lib [data-tone] { --lib-tone: var(--mochi-pine-deep, #24402f); }
+.mochi-world .lib [data-tone="1"] { --lib-tone: var(--mochi-world-frame, #4a2c1b); }
+.mochi-world .lib [data-tone="2"] { --lib-tone: var(--mochi-holly, #b23a30); }
+.mochi-world .lib [data-tone="3"] { --lib-tone: var(--mochi-pine, #5f9f7b); }
+.mochi-world .lib [data-tone="4"] { --lib-tone: color-mix(in srgb, var(--mochi-pine-deep, #24402f) 45%, var(--foreground)); }
+.mochi-world .lib [data-tone="5"] { --lib-tone: color-mix(in srgb, var(--mochi-holly, #b23a30) 25%, var(--mochi-pine-deep, #24402f)); }
+
+/* ---- Frame ------------------------------------------------------------- */
+.mochi-world .lib-frame {
+  display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .6rem;
+  height: var(--lib-fit-h, 36rem); min-height: 28rem; min-width: 0;
+}
+
+/* ---- Toolbar ------------------------------------------------------------ */
+.mochi-world .lib-toolbar { display: flex; align-items: center; gap: .5rem .75rem; min-width: 0; min-height: var(--lib-control); }
+.mochi-world .lib-toolbar__tools { display: flex; align-items: center; gap: .5rem; flex: 1 1 auto; min-width: 0; }
+.mochi-world .lib-toolbar__tools > [data-slot="button"] { height: var(--lib-control); flex: none; }
+
+.mochi-world .lib-search { position: relative; display: flex; align-items: center; flex: 0 1 17rem; min-width: 9rem; height: var(--lib-control); padding: 0 .4rem 0 .7rem; gap: .45rem; background: var(--card); border: 1px solid var(--lib-line); border-radius: .6rem; transition: border-color .15s, box-shadow .15s; }
+.mochi-world .lib-search:focus-within { border-color: var(--lib-accent); box-shadow: 0 0 0 3px var(--lib-accent-soft); }
+.mochi-world .lib-search > svg { width: 1rem; height: 1rem; flex: none; color: var(--lib-muted); }
+.mochi-world .lib-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: .875rem; color: var(--lib-ink); }
+.mochi-world .lib-search input::-webkit-search-cancel-button { display: none; }
+.mochi-world .lib-search__clear { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 0; border-radius: .4rem; background: none; color: var(--lib-muted); cursor: pointer; }
+.mochi-world .lib-search__clear:hover { background: var(--lib-sunken); color: var(--lib-ink); }
+.mochi-world .lib-search__clear svg { width: .9rem; height: .9rem; }
+
+.mochi-world .lib-toggle { display: inline-flex; flex: none; padding: .2rem; gap: .15rem; background: var(--lib-sunken); border-radius: .6rem; }
+.mochi-world .lib-toggle button { display: grid; place-items: center; width: calc(var(--lib-control) - .4rem); height: calc(var(--lib-control) - .4rem); border: 0; border-radius: .45rem; background: transparent; color: var(--lib-muted); cursor: pointer; }
+.mochi-world .lib-toggle button svg { width: 1rem; height: 1rem; }
+.mochi-world .lib-toggle button[aria-pressed="true"] { background: var(--card); color: var(--lib-ink); box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 12%, transparent); }
+.mochi-world .lib-toggle button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+
+.mochi-world .lib-chips { display: flex; align-items: center; gap: .3rem; flex: none; }
+.mochi-world .lib-filter-chip { display: inline-flex; align-items: center; gap: .4rem; height: 2rem; padding: 0 .45rem 0 .75rem; border: 1px solid var(--lib-line); border-radius: 999px; background: var(--card); color: var(--lib-ink); font-size: .8rem; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.mochi-world .lib-filter-chip__count { min-width: 1.4rem; padding: 0 .35rem; border-radius: 999px; background: var(--lib-sunken); font-size: .72rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.mochi-world .lib-filter-chip[aria-pressed="true"] { border-color: var(--lib-accent); background: var(--lib-accent); color: var(--lib-on-accent); }
+.mochi-world .lib-filter-chip[aria-pressed="true"] .lib-filter-chip__count { background: color-mix(in srgb, var(--lib-on-accent) 20%, transparent); }
+.mochi-world .lib-filter-chip:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.mochi-world .lib-sections { display: inline-flex; flex: none; gap: .2rem; padding: .2rem; background: var(--card); border: 1px solid var(--lib-line); border-radius: 999px; }
+.mochi-world .lib-sections button { display: inline-flex; align-items: center; gap: .4rem; height: 1.85rem; padding: 0 .85rem; border: 0; border-radius: 999px; background: transparent; color: var(--lib-muted); font-size: .84rem; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.mochi-world .lib-sections button svg { width: .95rem; height: .95rem; }
+.mochi-world .lib-sections button:hover { color: var(--lib-ink); background: var(--lib-sunken); }
+.mochi-world .lib-sections button[aria-selected="true"] { background: var(--lib-accent); color: var(--lib-on-accent); }
+.mochi-world .lib-sections button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.mochi-world .lib-count { display: inline-grid; place-items: center; min-width: 1.15rem; height: 1.15rem; margin-left: .1rem; padding: 0 .3rem; border-radius: 999px; background: var(--lib-accent); color: var(--lib-on-accent); font-size: .68rem; font-weight: 700; }
+.mochi-world .lib-filters-anchor { position: relative; flex: none; }
+.mochi-world .lib-filters-anchor > [data-slot="button"] { height: var(--lib-control); }
+.mochi-world .lib-filters {
+  position: absolute; z-index: 30; top: calc(100% + .4rem); left: 0; width: min(46rem, calc(100vw - 6rem));
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; padding: .9rem;
+  background: var(--card); border: 1px solid var(--lib-line); border-radius: .7rem; box-shadow: 0 16px 32px -16px rgb(0 0 0 / .4);
+}
+.mochi-world .lib-filters label, .mochi-world .lib-filters__course > span { display: grid; gap: .3rem; font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--lib-muted); }
+.mochi-world .lib-filters__course { grid-column: 1 / -1; display: grid; gap: .3rem; }
+.mochi-world .lib-filters__course input { height: var(--lib-control); border-radius: .55rem; background: var(--card); font-size: .875rem; }
+.mochi-world .lib-filters__end { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: .5rem; }
+.mochi-world .lib-select { width: 100%; height: var(--lib-control); padding: 0 .6rem; border: 1px solid var(--lib-line); border-radius: .55rem; background: var(--card); color: var(--lib-ink); font-size: .875rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+/* ---- The painted library --------------------------------------------------
+   --w is the painting's rendered width: large enough that the bookcase's
+   500 painted px of height (y 205–705) fill the view, but never so large that
+   less than 1150 painted px of width (the bookcase and its surroundings) show.
+   The view is centred on the bookcase (x 862, y 455). Shelf content uses the
+   painting's own pixels, as percentages of the 1648 × 927 stage. */
+.mochi-world .lib-scene {
+  position: relative; min-height: 0; overflow: hidden; container-type: size;
+  border-radius: var(--lib-radius); background: #2a1a10; /* the painting's darkest wood, under it while it loads */
+  --w: min(100cqh * 3.296, 100cqw * 1.433);
+}
+.mochi-world .lib-scene__view { position: absolute; inset: 0; }
+.mochi-world .lib-scene__stage { position: absolute; width: var(--w); aspect-ratio: 1648 / 927; left: calc(50% - var(--w) * .52306); top: calc(50% - var(--w) * .27609); }
+.mochi-world .lib-scene__art { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; pointer-events: none; }
+
+.mochi-world .lib-scene__shelves { position: absolute; left: 31.553%; width: 41.566%; top: 24.272%; height: 30.744%; }
+.mochi-world .lib-scene__row { position: absolute; left: 0; right: 0; display: flex; align-items: flex-end; justify-content: space-evenly; }
+.mochi-world .lib-scene__row[data-row="0"] { top: 0; height: 49.12%; }      /* y 225–365 */
+.mochi-world .lib-scene__row[data-row="1"] { top: 54.39%; height: 45.61%; } /* y 380–510 */
+.mochi-world .lib-scene__empty {
+  position: absolute; inset: 8% 12% 55%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem;
+  text-align: center; color: #fbf1de; text-shadow: 0 1px 4px rgb(0 0 0 / .7); font-family: var(--lib-serif);
+}
+.mochi-world .lib-scene__empty strong { font-size: max(1rem, calc(var(--w) * .014)); }
+.mochi-world .lib-scene__empty span { font-size: max(.8rem, calc(var(--w) * .0085)); opacity: .9; }
+
+/* A volume on the shelf. Painted cover art when delivered; until then the
+   interim cover is the course leather over the painted paper texture. */
+.mochi-world .lib-tome {
+  position: relative; height: 94%; aspect-ratio: 4 / 5; flex: none; padding: 0; border: 0; cursor: pointer;
+  background: transparent; color: #f6e7c8; container-type: inline-size; transform-origin: 50% 100%;
+  transition: transform .18s ease, filter .18s ease;
+}
+.mochi-world .lib-tome[data-art="interim"], .mochi-world .lib-tome.is-placeholder {
+  border-radius: 3% 5% 5% 3% / 2% 4% 4% 2%;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / .5) 0 7%, rgb(255 255 255 / .16) 7% 8.2%, rgb(0 0 0 / .15) 8.2% 10%, transparent 10% 96%, rgb(0 0 0 / .3) 96%),
+    radial-gradient(ellipse 80% 60% at 45% 30%, rgb(255 255 255 / .16), transparent 70%),
+    url('/mochi-world/illustrated/journal-paper.webp') center / 260% auto,
+    var(--lib-tone);
+  background-blend-mode: normal, soft-light, multiply, normal;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / .35),
+    inset 0 0 0 4px color-mix(in srgb, var(--lib-tone) 85%, black),
+    inset 0 0 0 5.5px color-mix(in srgb, var(--lib-gold) 85%, transparent),
+    0 8px 12px -6px rgb(0 0 0 / .65);
+}
+.mochi-world .lib-tome.is-placeholder { --lib-tone: color-mix(in srgb, var(--lib-wood) 70%, black); cursor: default; opacity: .55; }
+.mochi-world .lib-tome__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 6px 6px rgb(0 0 0 / .45)); }
+.mochi-world .lib-tome__face { position: absolute; inset: 12% 10% 10% 16%; display: flex; flex-direction: column; align-items: center; gap: 5cqw; text-align: center; }
+.mochi-world .lib-tome__code { font: 700 10.5cqw/1 var(--font-app, system-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--lib-gold); }
+.mochi-world .lib-tome__title {
+  flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; /* whole lines only */
+  font: 600 calc(13.5cqw * var(--fit, 1))/1.16 var(--lib-serif); color: #fbf1de; text-shadow: 0 1px 2px rgb(0 0 0 / .5);
+  overflow-wrap: normal; word-break: normal; hyphens: auto; -webkit-hyphens: auto;
+}
+.mochi-world .lib-tome__emblem { flex: none; margin-top: auto; width: 21cqw; height: 21cqw; color: var(--lib-gold); stroke-width: 1.6; }
+.mochi-world .lib-tome:not(.is-placeholder):hover { transform: translateY(-3%); filter: brightness(1.08); }
+.mochi-world .lib-tome[aria-pressed="true"] { transform: translateY(-4%); filter: brightness(1.1) drop-shadow(0 0 .5rem color-mix(in srgb, var(--lib-gold) 85%, transparent)); }
+.mochi-world .lib-tome:focus-visible { outline: 3px solid var(--lib-gold); outline-offset: 3px; }
+
+/* Shelf arrows on the pillars, between the two rows of books. */
+.mochi-world .lib-scene__turn {
+  position: absolute; top: 39.6%; translate: -50% -50%; display: grid; place-items: center;
+  width: max(2.25rem, calc(var(--w) * .024)); aspect-ratio: 1; border-radius: 999px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--lib-gold) 70%, transparent); background: color-mix(in srgb, #2a1a10 85%, transparent); color: #fbf1de;
+}
+.mochi-world .lib-scene__turn[data-side="prev"] { left: 29.43%; }
+.mochi-world .lib-scene__turn[data-side="next"] { left: 75.06%; }
+.mochi-world .lib-scene__turn svg { width: 55%; height: 55%; }
+.mochi-world .lib-scene__turn:hover:not(:disabled) { background: var(--lib-accent); }
+.mochi-world .lib-scene__turn:disabled { opacity: .35; cursor: default; }
+.mochi-world .lib-scene__turn:focus-visible { outline: 3px solid var(--lib-gold); outline-offset: 2px; }
+.mochi-world .lib-scene__label {
+  position: absolute; left: 31.553%; width: 41.566%; top: 72.2%; margin: 0; text-align: center;
+  font: 600 max(.7rem, calc(var(--w) * .0075))/1.2 var(--font-app, system-ui); letter-spacing: .05em; color: #f3dfb4; text-shadow: 0 1px 3px rgb(0 0 0 / .8);
+}
+
+/* The selected volume's note, lying in the lowest compartment (x 520–1205,
+   y 535–665): placed with the same --w arithmetic as the stage. */
+.mochi-world .lib-scene__note {
+  position: absolute; z-index: 2; display: flex; align-items: center;
+  left: calc(50% - var(--w) * .20152); width: calc(var(--w) * .40366);
+  top: calc(50% + var(--w) * .05454); height: calc(var(--w) * .06888);
+  font-size: clamp(16px, calc(var(--w) * .0085), 20px); /* the note's text grows with the scene */
+}
+.mochi-world .lib-note {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .5em 1.1em;
+  width: 100%; max-height: 100%; padding: .55em .6em .55em .95em; overflow: hidden;
+  background: url('/mochi-world/illustrated/journal-paper.webp') center / cover, var(--card);
+  border: 1px solid color-mix(in srgb, var(--lib-wood) 35%, transparent); border-radius: .5rem;
+  box-shadow: 0 6px 14px -8px rgb(0 0 0 / .7); color: var(--lib-ink);
+}
+.mochi-world .lib-note__main { display: grid; gap: .2rem; justify-items: start; min-width: 0; }
+.mochi-world .lib-note h3 { margin: 0; max-width: 100%; font: 600 1.02em/1.25 var(--lib-serif); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.mochi-world .lib-note__meta { margin: 0; font-size: .74em; color: var(--lib-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.mochi-world .lib-note__details { min-width: 0; max-width: 15em; }
+.mochi-world .lib-note__desc { margin: 0; font-size: .78em; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.mochi-world .lib-note__stat { display: flex; align-items: center; gap: .35em; margin: .25em 0 0; font-size: .74em; color: var(--lib-muted); }
+.mochi-world .lib-note__stat svg { width: .85rem; height: .85rem; }
+.mochi-world .lib-note__actions { display: flex; align-items: center; gap: .25rem; }
+.mochi-world .lib-note__actions > [data-slot="button"]:first-child { height: max(var(--lib-control), 2.3em); padding-inline: 1.1em; font-size: .9em; background: var(--lib-accent); color: var(--lib-on-accent); }
+.mochi-world .lib-note--empty { grid-template-columns: 1fr; justify-items: center; }
+.mochi-world .lib-note.is-placeholder { grid-template-columns: 1fr; gap: .4rem; }
+.mochi-world .lib-note.is-placeholder span { display: block; height: .7rem; border-radius: 999px; background: color-mix(in srgb, var(--lib-wood) 14%, transparent); }
+.mochi-world .lib-note.is-placeholder span:nth-child(1) { width: 18%; }
+.mochi-world .lib-note.is-placeholder span:nth-child(2) { width: 62%; height: 1rem; }
+.mochi-world .lib-note.is-placeholder span:nth-child(3) { width: 40%; }
+.mochi-world .lib-aids { display: grid; gap: .15rem; margin: 0; padding: 0; list-style: none; }
+.mochi-world .lib-aids li { display: flex; align-items: center; gap: .4em; font-size: .76em; color: var(--lib-muted); white-space: nowrap; }
+.mochi-world .lib-aids li[data-ready="true"] { color: var(--lib-ink); }
+.mochi-world .lib-aids li svg { width: .85rem; height: .85rem; flex: none; }
+.mochi-world .lib-aids li[data-ready="true"] svg { color: var(--lib-accent); }
+
+/* ---- List view ---------------------------------------------------------- */
+.mochi-world .lib-pane { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: .6rem; padding: .9rem 1.1rem 1.1rem; background: var(--lib-paper); border: 1px solid var(--lib-line); border-radius: var(--lib-radius); }
+.mochi-world .lib-status { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2rem; }
+.mochi-world .lib-status p { margin: 0; font-size: .82rem; color: var(--lib-muted); }
+.mochi-world .lib-pager { display: inline-flex; align-items: center; gap: .15rem; font-size: .82rem; color: var(--lib-ink); font-variant-numeric: tabular-nums; }
+.mochi-world .lib-pager span { padding: 0 .35rem; }
+.mochi-world .lib-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--lib-line); border-radius: calc(var(--lib-radius) - .15rem); background: var(--card); overflow: hidden; }
+.mochi-world .lib-row { position: relative; display: flex; align-items: center; gap: .75rem; padding: .3rem .75rem .3rem 1.1rem; transition: background-color .15s; }
+.mochi-world .lib-row + .lib-row { border-top: 1px solid var(--lib-line); }
+.mochi-world .lib-row::before { content: ''; position: absolute; left: 0; top: .6rem; bottom: .6rem; width: .25rem; border-radius: 0 .2rem .2rem 0; background: var(--lib-tone); }
+.mochi-world .lib-row:hover { background: color-mix(in srgb, var(--lib-accent) 5%, var(--card)); }
+.mochi-world .lib-row__main { display: grid; gap: .2rem; flex: 1; min-width: 0; padding: .6rem 0; border: 0; background: none; text-align: left; color: inherit; cursor: pointer; }
+.mochi-world .lib-row__main:disabled { cursor: default; opacity: .7; }
+.mochi-world .lib-row__main:focus-visible { outline: 2px solid var(--lib-accent); outline-offset: 2px; border-radius: .3rem; }
+.mochi-world .lib-row__title { font-size: .95rem; font-weight: 600; line-height: 1.35; color: var(--lib-ink); }
+.mochi-world .lib-row__main:hover .lib-row__title { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--lib-ink) 35%, transparent); text-underline-offset: 3px; }
+.mochi-world .lib-row__desc { font-size: .85rem; color: var(--lib-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mochi-world .lib-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .9rem; font-size: .78rem; color: var(--lib-muted); }
+.mochi-world .lib-row__stat { display: inline-flex; align-items: center; gap: .3rem; font-size: .78rem; color: var(--lib-muted); }
+.mochi-world .lib-row__stat svg { width: .8rem; height: .8rem; }
+.mochi-world .lib-row__actions { display: inline-flex; align-items: center; gap: .25rem; flex: none; }
+.mochi-world .lib-empty { display: grid; justify-items: center; gap: .5rem; padding: 3rem 1.5rem; text-align: center; border: 1px dashed var(--lib-line); border-radius: calc(var(--lib-radius) - .15rem); }
+.mochi-world .lib-empty > svg { width: 2rem; height: 2rem; color: var(--lib-muted); }
+.mochi-world .lib-empty strong { font-size: 1rem; color: var(--lib-ink); }
+.mochi-world .lib-empty p { margin: 0; max-width: 42ch; font-size: .875rem; color: var(--lib-muted); }
+.mochi-world .lib-empty [data-slot="button"] { margin-top: .5rem; }
+
+.mochi-world .lib-chip { display: inline-flex; align-items: center; height: 1.35rem; padding: 0 .55rem; border-radius: 999px; background: var(--lib-sunken); color: var(--lib-ink); font-size: .72rem; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+.mochi-world .lib-chip[data-tone="pine"] { background: var(--lib-accent-soft); color: color-mix(in srgb, var(--lib-accent) 80%, var(--foreground)); }
+.mochi-world .lib-chip[data-tone="holly"] { background: color-mix(in srgb, var(--destructive) 12%, var(--card)); color: var(--destructive); }
+.lib-menu { min-width: 13rem; }
+
+/* ---- Reader: a page brought close, in front of the library --------------- */
+.mochi-world .lib-reading { grid-row: 1 / -1; position: relative; min-height: 0; overflow: hidden; display: flex; justify-content: center; padding: .75rem; border-radius: var(--lib-radius); background: #2a1a10; }
+.mochi-world .lib-reading__backdrop {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 52% 42%;
+  transform: scale(1.7); filter: blur(5px) brightness(.5) saturate(.9); pointer-events: none; user-select: none;
+}
+.mochi-world .lib-page {
+  --lib-gutter: clamp(1rem, 3vw, 2.25rem);
+  --lib-col: 44rem;
+  position: relative; display: flex; flex-direction: column; width: min(100%, 60rem); min-height: 0;
+  background: var(--card); color: var(--lib-ink); border-radius: .6rem; overflow: hidden;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--lib-wood) 30%, transparent), 0 24px 48px -20px rgb(0 0 0 / .8);
+  view-transition-name: lib-volume;
+}
+.mochi-world .lib-page__bar { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .35rem .75rem; padding: .5rem .6rem; border-bottom: 1px solid var(--lib-line); background: var(--card); }
+.mochi-world .lib-page__title { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.mochi-world .lib-page__title h2 { margin: 0; min-width: 0; font: 600 1.1rem/1.3 var(--lib-serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mochi-world .lib-page__chips { display: flex; gap: .35rem; flex: none; }
+.mochi-world .lib-page__intro { padding: 0 0 1.1rem; margin-bottom: .25rem; border-bottom: 1px solid var(--lib-line); }
+.mochi-world .lib-page__meta { margin: 0; font-size: .875rem; color: var(--lib-muted); }
+.mochi-world .lib-page__desc { margin: .5rem 0 0; font-size: .95rem; line-height: 1.55; }
+.mochi-world .lib-page__social { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .85rem; }
+.mochi-world .lib-notice { margin: .9rem 0 0; padding: .65rem .85rem; border-radius: .55rem; background: color-mix(in srgb, var(--lib-gold) 16%, var(--card)); font-size: .85rem; }
+
+.mochi-world .lib-book { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.mochi-world .lib-book__tabs { flex: none; border-bottom: 1px solid var(--lib-line); background: var(--card); }
+.mochi-world .lib-tabs { display: flex; gap: 1.4rem; max-width: calc(var(--lib-col) + 2 * var(--lib-gutter)); margin-inline: auto; padding-inline: var(--lib-gutter); overflow-x: auto; scrollbar-width: none; }
+.mochi-world .lib-tabs::-webkit-scrollbar { display: none; }
+.mochi-world .lib-tab { display: inline-flex; align-items: center; gap: .4rem; padding: .65rem 0 .7rem; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--lib-muted); font-size: .9rem; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.mochi-world .lib-tab svg { width: 1rem; height: 1rem; }
+.mochi-world .lib-tab:hover { color: var(--lib-ink); }
+.mochi-world .lib-tab[aria-selected="true"] { color: var(--lib-ink); border-bottom-color: var(--lib-accent); }
+.mochi-world .lib-tab:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: .25rem; }
+.mochi-world .lib-tab__badge { padding: .05rem .3rem; border-radius: .25rem; background: var(--lib-accent-soft); color: color-mix(in srgb, var(--lib-accent) 80%, var(--foreground)); font-size: .6rem; font-weight: 700; letter-spacing: .06em; }
+.mochi-world .lib-page__scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; outline: none; }
+.mochi-world .lib-page__column { max-width: calc(var(--lib-col) + 2 * var(--lib-gutter)); margin-inline: auto; padding: 1.4rem var(--lib-gutter) 3rem; }
+.mochi-world .lib-page__intro + .lib-paper { padding-top: 1.1rem; }
+.mochi-world .lib-kicker { margin: 0 0 1rem; font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--lib-accent) 80%, var(--foreground)); }
+
+/* Reading text */
+.mochi-world .lib-prose { font-size: 1.02rem; line-height: 1.7; overflow-wrap: break-word; }
+.mochi-world .lib-prose > :first-child { margin-top: 0; }
+.mochi-world .lib-prose h3 { margin: 2rem 0 .5rem; font: 600 1.35rem/1.3 var(--lib-serif); }
+.mochi-world .lib-prose h4 { margin: 1.5rem 0 .4rem; font: 600 1.08rem/1.35 var(--lib-serif); }
+.mochi-world .lib-prose p { margin: .7rem 0; white-space: pre-line; }
+.mochi-world .lib-prose :is(ul, ol) { margin: .6rem 0; padding-left: 1.4rem; }
+.mochi-world .lib-prose :is(ul, ol) :is(ul, ol) { margin: .2rem 0 .3rem; }
+.mochi-world .lib-prose ul { list-style: disc; }
+.mochi-world .lib-prose ul ul { list-style: circle; }
+.mochi-world .lib-prose ol { list-style: decimal; }
+.mochi-world .lib-prose ol ol { list-style: lower-alpha; }
+.mochi-world .lib-prose li { margin: .25rem 0; padding-left: .15rem; white-space: pre-line; }
+.mochi-world .lib-prose li::marker { color: var(--lib-muted); }
+.mochi-world .lib-prose .is-tasks { list-style: none; padding-left: .2rem; }
+.mochi-world .lib-prose .note-task { display: inline-grid; place-items: center; width: 1rem; height: 1rem; margin-right: .5rem; vertical-align: -.15rem; border: 1.5px solid var(--lib-muted); border-radius: .25rem; }
+.mochi-world .lib-prose li[data-checked="true"] > .note-task { border-color: var(--lib-accent); background: var(--lib-accent); color: var(--lib-on-accent); }
+.mochi-world .lib-prose .note-task svg { width: .75rem; height: .75rem; }
+.mochi-world .lib-prose code { padding: .1rem .35rem; border-radius: .3rem; background: var(--lib-sunken); font: .88em/1.4 ui-monospace, 'Cascadia Code', Consolas, monospace; }
+.mochi-world .lib-prose blockquote { margin: 1rem 0; padding: .1rem 0 .1rem 1rem; border-left: 3px solid var(--lib-line); color: var(--lib-muted); white-space: pre-line; }
+.mochi-world .lib-prose .note-code { margin: 1.1rem 0; border: 1px solid var(--lib-line); border-radius: .55rem; overflow: hidden; background: var(--lib-sunken); }
+.mochi-world .lib-prose .note-code figcaption { padding: .3rem .9rem; border-bottom: 1px solid var(--lib-line); font: 600 .7rem/1.4 var(--font-app, system-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--lib-muted); }
+.mochi-world .lib-prose .note-code pre { margin: 0; padding: .85rem 1rem; overflow-x: auto; tab-size: 4; font: .85rem/1.6 ui-monospace, 'Cascadia Code', Consolas, monospace; }
+.mochi-world .lib-prose .note-code code { padding: 0; background: none; font: inherit; }
+.mochi-world .lib-prose .note-table { margin: 1.1rem 0; overflow-x: auto; border: 1px solid var(--lib-line); border-radius: .55rem; }
+.mochi-world .lib-prose table { width: 100%; border-collapse: collapse; font-size: .9rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.mochi-world .lib-prose :is(th, td) { padding: .5rem .75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--lib-line); }
+.mochi-world .lib-prose th { background: var(--lib-sunken); font-weight: 600; white-space: nowrap; }
+.mochi-world .lib-prose tr:last-child td { border-bottom: 0; }
+.mochi-world .lib-prose :is(pre, .note-table, .tex--display):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* Equations (Tex.jsx) */
+.mochi-world .lib .tex { font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', Georgia, serif; font-size: 1.05em; white-space: nowrap; }
+.mochi-world .lib .tex i { font-style: italic; }
+.mochi-world .lib .tex .tex-op { padding: 0 .12em; }
+.mochi-world .lib .tex .tex-fn, .mochi-world .lib .tex .tex-text { font-style: normal; padding-right: .1em; }
+.mochi-world .lib .tex .tex-text { font-family: var(--font-app, system-ui); font-size: .9em; }
+.mochi-world .lib .tex-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 .15em; font-size: .9em; line-height: 1.15; }
+.mochi-world .lib .tex-frac__num { padding: 0 .2em .05em; border-bottom: 1px solid currentColor; }
+.mochi-world .lib .tex-frac__den { padding: .05em .2em 0; }
+.mochi-world .lib .tex-overline { border-top: 1px solid currentColor; padding-top: .05em; }
+.mochi-world .lib .tex-sqrt__index { font-size: .6em; margin-right: -.3em; }
+.mochi-world .lib .tex-scripts { display: inline-flex; align-items: center; }
+.mochi-world .lib .tex-scripts__stack { display: inline-flex; flex-direction: column; justify-content: center; margin-left: .05em; font-size: .7em; line-height: 1; }
+.mochi-world .lib .tex-scripts__stack sup, .mochi-world .lib .tex-scripts__stack sub { position: static; vertical-align: baseline; font-size: 1em; line-height: 1.05; }
+.mochi-world .lib .tex-scripts__stack:has(sup:only-child) { align-self: flex-start; }
+.mochi-world .lib .tex-scripts__stack:has(sub:only-child) { align-self: flex-end; }
+.mochi-world .lib .tex-unknown { font-size: .85em; }
+.mochi-world .lib .tex--display { display: block; margin: 1.1rem 0; padding: .7rem 1rem; overflow-x: auto; text-align: center; font-size: 1.15rem; line-height: 1.8; background: color-mix(in srgb, var(--lib-sunken) 55%, transparent); border-radius: .55rem; }
+
+/* AI study aids (MaterialViewer) inside the page */
+.mochi-world .lib-paper .mochi-lede { font-size: 1rem; line-height: 1.65; }
+.mochi-world .lib-paper .mochi-flashcard { display: grid; place-content: center; gap: .6rem; min-height: 14rem; padding: 2rem clamp(1rem, 4vw, 3rem); text-align: center; background: var(--card); border: 1px solid var(--lib-line); border-radius: .9rem; box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 6%, transparent), 0 10px 26px -12px color-mix(in srgb, var(--foreground) 22%, transparent); }
+.mochi-world .lib-paper .mochi-flashcard[data-side="back"] { background: color-mix(in srgb, var(--mochi-gold, #c9922f) 9%, var(--card)); }
+.mochi-world .lib-paper .mochi-flashcard__side { margin: 0; font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--lib-muted); }
+.mochi-world .lib-paper .mochi-flashcard__text { margin: 0; font: 500 1.2rem/1.45 var(--lib-serif); color: var(--lib-ink); }
+.mochi-world .lib-paper .mochi-question { padding: 1.1rem 0; border-bottom: 1px solid var(--lib-line); display: grid; gap: .6rem; justify-items: start; }
+.mochi-world .lib-paper .mochi-question:first-child { padding-top: 0; }
+.mochi-world .lib-paper .mochi-question > p { font-size: .98rem; }
+.mochi-world .lib-paper .mochi-answer { width: 100%; display: grid; gap: .4rem; padding: .8rem .95rem; border-radius: .55rem; background: var(--lib-accent-soft); }
+
+/* ---- Opening and closing a volume ------------------------------------------ */
+::view-transition-group(lib-volume) { animation-duration: .42s; animation-timing-function: cubic-bezier(.2, .75, .2, 1); }
+::view-transition-old(lib-volume), ::view-transition-new(lib-volume) { animation-duration: .42s; height: 100%; object-fit: cover; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }
+
+/* ---- Laptops: the toolbar keeps one row ------------------------------------ */
+@media (max-width: 1240px) {
+  .mochi-world .lib-sections button { padding: 0 .65rem; }
+  .mochi-world .lib-filter-chip { padding-left: .6rem; }
+}
+@media (max-width: 1100px) {
+  .mochi-world .lib-sections button svg { display: none; }
+  .mochi-world .lib-note__details { display: none; }
+}
+
+/* ---- Tablets and phones: natural page scrolling -------------------------- */
+@media (max-width: 860px) {
+  .mochi-world .lib-frame { height: auto; min-height: 0; grid-template-rows: auto auto; }
+  .mochi-world .lib-toolbar { flex-wrap: wrap; }
+  .mochi-world .lib-toolbar__tools { flex-basis: 100%; }
+  .mochi-world .lib-search { flex: 1 1 auto; }
+  .mochi-world .lib-toolbar__tools > [data-slot="button"] { font-size: 0; gap: 0; width: var(--lib-control); padding: 0; }
+  .mochi-world .lib-sections { flex: 1 1 auto; }
+  .mochi-world .lib-sections button { flex: 1; justify-content: center; }
+  .mochi-world .lib-chips { order: 3; flex-basis: 100%; overflow-x: auto; scrollbar-width: none; }
+  .mochi-world .lib-filters { position: fixed; left: 1rem; right: 1rem; top: auto; width: auto; grid-template-columns: 1fr 1fr; }
+
+  /* The two rows of books (shelf interior x 530–1195, y 222–515) fill the width; the note follows. */
+  .mochi-world .lib-scene { container-type: inline-size; overflow: visible; background: none; display: grid; gap: .6rem; }
+  .mochi-world .lib-scene__view { position: relative; inset: auto; aspect-ratio: 665 / 293; overflow: hidden; border-radius: var(--lib-radius); background: #2a1a10; }
+  .mochi-world .lib-scene__stage { width: 247.82cqw; left: -79.7cqw; top: -33.38cqw; }
+  .mochi-world .lib-scene__turn { width: 2.75rem; }
+  .mochi-world .lib-scene__turn[data-side="prev"] { left: 33.3%; }
+  .mochi-world .lib-scene__turn[data-side="next"] { left: 71.3%; }
+  .mochi-world .lib-tome__emblem { display: none; }
+  .mochi-world .lib-tome__title { -webkit-line-clamp: 3; font-size: max(.56rem, calc(14cqw * var(--fit, 1))); }
+  .mochi-world .lib-tome__code { font-size: max(.5rem, 10.5cqw); }
+  .mochi-world .lib-scene__label { display: none; }
+  .mochi-world .lib-scene__note { position: static; width: auto; height: auto; font-size: 16px; }
+  .mochi-world .lib-note { grid-template-columns: minmax(0, 1fr) auto; }
+  .mochi-world .lib-note__details { display: block; grid-column: 1 / -1; grid-row: 2; max-width: none; }
+  .mochi-world .lib-aids { grid-auto-flow: column; justify-content: start; gap: .9rem; }
+
+  .mochi-world .lib-pane { overflow: visible; }
+
+  /* Reader: the page scrolls with the document; bar and tabs stay pinned. */
+  .mochi-world .lib-reading { padding: 0; overflow: visible; background: none; }
+  .mochi-world .lib-reading__backdrop { display: none; }
+  .mochi-world .lib-page { width: 100%; overflow: visible; box-shadow: 0 0 0 1px var(--lib-line); }
+  .mochi-world .lib-page__scroll { overflow: visible; }
+  .mochi-world .lib-page__bar {
+    position: sticky; top: var(--lib-sticky-top, 0px); z-index: 6; border-radius: .6rem .6rem 0 0;
+    padding: .35rem .5rem .35rem max(.5rem, var(--lib-sticky-left, 0px)); gap: .25rem .5rem;
+  }
+  .mochi-world .lib-book__tabs { position: sticky; top: calc(var(--lib-sticky-top, 0px) + var(--lib-bar-h, 3rem)); z-index: 5; }
+  .mochi-world .lib-tabs { gap: 1.1rem; }
+  .mochi-world .lib-tab { padding: .6rem 0 .65rem; font-size: .85rem; }
+  .mochi-world .lib-page__back { font-size: 0; gap: 0; width: 2.5rem; height: 2.5rem; padding: 0; justify-content: center; }
+  .mochi-world .lib-page__title { flex-direction: column; align-items: flex-start; gap: .1rem; }
+  .mochi-world .lib-page__title h2 { font-size: 1rem; max-width: 100%; }
+  .mochi-world .lib-page__chips { max-width: 100%; overflow: hidden; }
+  .mochi-world .lib-page__chips .lib-chip { height: 1.15rem; font-size: .64rem; }
+  .mochi-world .lib-page__column { padding: 1.1rem 1rem 2rem; }
+
+  /* overflow-x: hidden on the shell's <main> would capture the pinned reader
+     bar; clip looks identical and lets it pin to the page. */
+  .guc-shell-content:has(.mochi-world .lib-page) > main { overflow-x: clip; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mochi-world .lib * { transition: none !important; }
+  .mochi-world .lib-tome:not(.is-placeholder):hover, .mochi-world .lib-tome[aria-pressed="true"] { transform: none; }
+}

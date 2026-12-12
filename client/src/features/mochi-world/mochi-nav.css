@@ -1,0 +1,26 @@
+/* Direct navigation between the six Mochi's World destinations (replaces the
+   Explore dropdown). Scoped to the header so no screen layout changes. */
+.mochi-world .mochi-header { gap: .35rem 1rem; }
+.mochi-world .mochi-destinations { display: flex; align-items: center; gap: .2rem; margin-left: auto; min-width: 0; }
+.mochi-world .mochi-destinations button {
+  display: inline-flex; align-items: center; gap: .45rem; height: 2.25rem; padding: 0 .8rem;
+  border: 0; border-radius: .6rem; background: transparent; color: var(--foreground);
+  font-size: .9rem; font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.mochi-world .mochi-destinations button svg { width: 1.05rem; height: 1.05rem; flex: none; color: var(--muted-foreground); }
+.mochi-world .mochi-destinations button:hover { background: var(--mochi-pine-soft, color-mix(in srgb, var(--mochi-pine-deep) 10%, var(--card))); }
+.mochi-world .mochi-destinations button[aria-current="page"] { background: var(--mochi-pine-deep); color: var(--mochi-on-pine); }
+.mochi-world .mochi-destinations button[aria-current="page"] svg { color: currentColor; }
+.mochi-world .mochi-destinations button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+@media (max-width: 1100px) {
+  .mochi-world .mochi-destinations button { padding: 0 .55rem; font-size: .84rem; }
+}
+/* Phones and narrow laptops: the six destinations become a scrollable strip under the title. */
+@media (max-width: 860px) {
+  .mochi-world .mochi-destinations { flex-basis: 100%; contain: inline-size; margin: 0 -.25rem; padding: 0 .25rem .2rem; overflow-x: auto; scrollbar-width: none; }
+  .mochi-world .mochi-destinations::-webkit-scrollbar { display: none; }
+  .mochi-world .mochi-destinations button { flex: none; height: 2.75rem; }
+}
+@media (prefers-reduced-motion: reduce) { .mochi-world .mochi-destinations button { transition: none; } }

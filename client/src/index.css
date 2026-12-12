@@ -71854,6 +71854,12 @@ button[aria-current="page"],
   /* Canvas colours (read by cafe/assets.js readTheme). */
   --mochi-canvas-occupied: #3f9c63;
   --mochi-canvas-inspect: #f2c14e;
+  /* Existing loading and scene-caption colours, shared by Mochi feature styles. */
+  --mochi-skeleton-base: #efe6d8;
+  --mochi-skeleton-glint: #fff;
+  --mochi-skeleton-shelf-edge: #8a6a4f;
+  --mochi-scene-caption-surface: rgba(30, 18, 11, .72);
+  --mochi-scene-caption-ink: #fff8ee;
 }
 .dark {
   --mochi-pine: #5f9f7b;

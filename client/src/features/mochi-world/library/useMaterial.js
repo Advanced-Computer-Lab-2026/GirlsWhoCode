@@ -20,8 +20,10 @@ export function generationFailure(error, kind) {
         explanation: details?.explanation ?? 'Your material is saved. Please try again later.', retryable: details?.retryable ?? true };
 }
 
-// One opened material plus optional AI generation for it.
-export function useOpenMaterial(onChanged) {
+// One opened material plus optional AI generation for it. `present` wraps the
+// state change that shows a newly loaded material (the library animates it).
+const showNow = show => show();
+export function useOpenMaterial(onChanged, present = showNow) {
     const [material, setMaterial] = useState(null);
     const [generating, setGenerating] = useState(null);
     const [failure, setFailure] = useState(null);
@@ -30,11 +32,12 @@ export function useOpenMaterial(onChanged) {
         setFailure(null);
         if (!id) { setMaterial(null); return; }
         try {
-            setMaterial(await mochiWorldApi.material(id));
+            const loaded = await mochiWorldApi.material(id);
+            present(() => setMaterial(loaded));
         } catch (error) {
             toast.error(errorMessage(error, 'Could not open that study material.'));
         }
-    }, []);
+    }, [present]);
 
     const generate = useCallback(async kind => {
         if (!material) return;

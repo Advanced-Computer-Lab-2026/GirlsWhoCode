@@ -1,42 +1,65 @@
-// Render the common text/Markdown blocks as React text, never injected HTML.
-function inline(text) {
-    return text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__)/g).map((part, index) => {
-        if (part.startsWith('`') && part.endsWith('`') && part.length > 2) return <code key={index}>{part.slice(1,-1)}</code>;
-        if ((part.startsWith('**') && part.endsWith('**')) || (part.startsWith('__') && part.endsWith('__'))) return <strong key={index}>{part.slice(2,-2)}</strong>;
+import { Check } from 'lucide-react';
+import { INLINE, parseNoteBlocks } from './noteBlocks.js';
+import Tex from './Tex.jsx';
+
+// Inline Markdown as React text: code, bold, italic and equations.
+export function RichText({ text }) {
+    return String(text ?? '').split(INLINE).map((part, index) => {
+        if (!part) return null;
+        if (part.length > 2 && part.startsWith('`') && part.endsWith('`')) return <code key={index}>{part.slice(1, -1)}</code>;
+        if (part.length > 4 && (part.startsWith('**') || part.startsWith('__')) && part.endsWith(part.slice(0, 2))) return <strong key={index}>{part.slice(2, -2)}</strong>;
+        if (part.length > 2 && part.startsWith('$') && part.endsWith('$')) return <Tex key={index} source={part.slice(1, -1)} />;
+        if (part.startsWith('\\(') && part.endsWith('\\)')) return <Tex key={index} source={part.slice(2, -2)} />;
+        if (part.length > 2 && part.startsWith('*') && part.endsWith('*')) return <em key={index}>{part.slice(1, -1)}</em>;
         return part;
     });
 }
-export function parseNoteBlocks(text) {
-    const lines = String(text ?? '').replace(/\r\n?/g,'\n').split('\n');
-    const blocks=[];
-    for (let i=0;i<lines.length;) {
-        const line=lines[i++];
-        if (!line.trim()) continue;
-        if (/^\s*```/.test(line)) {
-            const code=[];
-            while(i<lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
-            if(i<lines.length)i++;
-            blocks.push({type:'code',text:code.join('\n')});continue;
-        }
-        const heading=line.match(/^\s*(#{1,6})\s+(.+)$/);
-        if(heading){blocks.push({type:'heading',level:heading[1].length,text:heading[2]});continue;}
-        const match=line.match(/^\s*(?:([-+*])|(\d+)\.)\s+(.+)$/);
-        if(match){
-            const ordered=Boolean(match[2]);const items=[match[3]];
-            while(i<lines.length){const m=lines[i].match(/^\s*(?:([-+*])|(\d+)\.)\s+(.+)$/);if(!m||Boolean(m[2])!==ordered)break;items.push(m[3]);i++;}
-            blocks.push({type:ordered?'ol':'ul',items,start:ordered?Number(match[2]):undefined});continue;
-        }
-        const paragraph=[line];
-        while(i<lines.length && lines[i].trim() && !/^\s*(?:#{1,6}\s|```|[-+*]\s|\d+\.\s)/.test(lines[i]))paragraph.push(lines[i++]);
-        blocks.push({type:'paragraph',text:paragraph.join('\n')});
-    }
-    return blocks;
+
+function NoteList({ list }) {
+    const Tag = list.ordered ? 'ol' : 'ul';
+    const tasks = list.items.some(item => item.checked !== undefined);
+    return (
+        <Tag start={list.start !== 1 ? list.start : undefined} className={tasks ? 'is-tasks' : undefined}>
+            {list.items.map((item, index) => (
+                <li key={index} data-checked={item.checked}>
+                    {item.checked !== undefined && (
+                        <span className="note-task" aria-label={item.checked ? 'Done' : 'Not done'} role="img">{item.checked && <Check aria-hidden="true" />}</span>
+                    )}
+                    <RichText text={item.text} />
+                    {item.children && <NoteList list={item.children} />}
+                </li>
+            ))}
+        </Tag>
+    );
 }
-export default function SourceNotes({text}) {
-    return <article className="mochi-note-prose">{parseNoteBlocks(text).map((block,index)=>{
-        if(block.type==='code')return <pre key={index}><code>{block.text}</code></pre>;
-        if(block.type==='heading'){const Tag=block.level<=2?'h3':'h4';return <Tag key={index}>{inline(block.text)}</Tag>;}
-        if(block.type==='ul'||block.type==='ol'){const Tag=block.type;return <Tag key={index} start={block.start}>{block.items.map((item,i)=><li key={i}>{inline(item)}</li>)}</Tag>;}
-        return <p key={index}>{inline(block.text)}</p>;
-    })}</article>;
+
+// Saved notes, rendered for reading. The saved text itself is never changed.
+export default function SourceNotes({ text, className = 'mochi-note-prose' }) {
+    return (
+        <article className={className}>
+            {parseNoteBlocks(text).map((block, index) => {
+                switch (block.type) {
+                    case 'code': return (
+                        <figure key={index} className="note-code">
+                            {block.lang && <figcaption>{block.lang}</figcaption>}
+                            <pre tabIndex={0} aria-label={block.lang ? `${block.lang} code` : 'Code'}><code>{block.text}</code></pre>
+                        </figure>
+                    );
+                    case 'math': return <Tex key={index} source={block.text} display />;
+                    case 'heading': { const Tag = block.level <= 2 ? 'h3' : 'h4'; return <Tag key={index}><RichText text={block.text} /></Tag>; }
+                    case 'quote': return <blockquote key={index}><RichText text={block.text} /></blockquote>;
+                    case 'table': return (
+                        <div key={index} className="note-table" tabIndex={0} role="region" aria-label="Table">
+                            <table>
+                                <thead><tr>{block.head.map((cell, c) => <th key={c} scope="col"><RichText text={cell} /></th>)}</tr></thead>
+                                <tbody>{block.rows.map((row, r) => <tr key={r}>{block.head.map((_, c) => <td key={c}><RichText text={row[c] ?? ''} /></td>)}</tr>)}</tbody>
+                            </table>
+                        </div>
+                    );
+                    case 'list': return <NoteList key={index} list={block} />;
+                    default: return <p key={index}><RichText text={block.text} /></p>;
+                }
+            })}
+        </article>
+    );
 }

@@ -8,7 +8,6 @@
   .mochi-world .mochi-cafe-split[data-entered="true"] {
     grid-template-columns: minmax(0, 1fr) minmax(18rem, 21rem);
     grid-template-areas: 'stage controls' 'directory controls';
-    grid-template-rows: auto auto;
     align-items: stretch;
     gap: .75rem;
   }
@@ -136,8 +135,8 @@
   margin: 0;
   padding: .3rem .65rem;
   border-radius: 999px;
-  background: rgba(30, 18, 11, .72);
-  color: #fff8ee;
+  background: var(--mochi-scene-caption-surface);
+  color: var(--mochi-scene-caption-ink);
   font-size: .75rem;
   pointer-events: none;
   backdrop-filter: blur(2px);

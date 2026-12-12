@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
-import { Plus, Target } from 'lucide-react';
+import { CircleCheck, Plus, Target } from 'lucide-react';
 import Panel from './Panel.jsx';
 import { Input } from '../../components/ui/input.jsx';
 import { errorMessage, formatMinutes, mochiWorldApi } from '../../api/mochiWorld.js';
@@ -61,7 +61,41 @@ function GoalForm({ initial, courses, submitLabel, onSubmit, onCancel }) {
     );
 }
 
-export default function GoalsPanel({ goals, courses, coursesNotice, onChanged }) {
+const SLEEP_COATS = ['ginger', 'grey', 'black', 'white', 'calico', 'tabby'];
+const GROUPS = [['DAILY', 'Today', 'Resets at midnight, Cairo time'], ['WEEKLY', 'This week', 'Resets on Monday']];
+
+function GoalItem({ goal, manage, editing, courses, onEdit, onCancel, onSave, onDelete }) {
+    const percent = Math.min(100, (goal.progressMinutes / goal.targetMinutes) * 100);
+    if (editing) {
+        return (
+            <li className="mochi-plan-goal" data-editing="true">
+                <GoalForm courses={courses} submitLabel="Save" onCancel={onCancel} onSubmit={onSave}
+                    initial={{ title: goal.title, courseOfferingId: goal.courseOfferingId ?? '', period: goal.period, targetMinutes: goal.targetMinutes }} />
+            </li>
+        );
+    }
+    return (
+        <li className="mochi-plan-goal" data-met={Boolean(goal.met)}>
+            <div className="mochi-plan-goal__head">
+                <p className="mochi-plan-goal__title">{goal.met && <CircleCheck aria-label="Goal achieved" />}<span>{goal.title}</span></p>
+                <span className="mochi-plan-goal__amount">{formatMinutes(goal.progressMinutes)} / {formatMinutes(goal.targetMinutes)}</span>
+            </div>
+            <div className="mochi-progress" role="progressbar" aria-label={`${goal.title} progress`} aria-valuemin={0}
+                aria-valuemax={goal.targetMinutes} aria-valuenow={Math.min(goal.progressMinutes, goal.targetMinutes)}>
+                <span style={{ width: `${percent}%` }} />
+            </div>
+            <div className="mochi-plan-goal__meta">
+                <span>{goal.courseCode ?? 'General'} · {goal.met ? 'Goal achieved' : `${formatMinutes(goal.remainingMinutes)} left`}</span>
+                {manage && <span className="mochi-plan-goal__actions">
+                    <Button size="sm" variant="outline" onClick={onEdit}>Edit</Button>
+                    <Button size="sm" variant="ghost" className="mochi-plan-goal__delete" onClick={onDelete}>Delete</Button>
+                </span>}
+            </div>
+        </li>
+    );
+}
+
+export default function GoalsPanel({ goals, courses, companion = null, coursesNotice, onChanged }) {
     const [editing, setEditing] = useState(null);
     const [formKey, setFormKey] = useState(0);
     const [adding, setAdding] = useState(false);
@@ -92,48 +126,32 @@ export default function GoalsPanel({ goals, courses, coursesNotice, onChanged })
     };
 
     const achieved = goals.filter(goal => goal.met).length;
+    const coat = SLEEP_COATS.includes(companion?.appearance?.coat) ? companion.appearance.coat : null;
     return (
-        <Panel title="Study goals" icon={Target} subtitle="Daily goals reset at midnight, weekly goals on Monday (Cairo time)."
+        <Panel className="mochi-desk-goals" title="Study goals" icon={Target}
             action={<div className="flex gap-2"><Button size="sm" variant="outline" aria-expanded={manage} onClick={() => { setManage(v => !v); setEditing(null); }}> {manage ? 'Done' : 'Manage'}</Button>{!adding && <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus /> New goal</Button>}</div>}>
-                {achieved > 0 && <div className="mb-3 flex items-center gap-3 rounded-xl border bg-muted/30 p-3">
-                    <img src="/mochi-world/illustrated/cat-sleep-ginger.png" alt="" className="h-14 w-20 shrink-0 object-contain" />
-                    <div><p className="font-semibold">{achieved === 1 ? 'One goal achieved!' : `${achieved} goals achieved!`}</p><p className="mochi-muted">Your study time is adding up. Keep going at your own pace.</p></div>
+                {achieved > 0 && <div className="mochi-plan-goals__cheer">
+                    {coat && <img src={`/mochi-world/illustrated/cat-sleep-${coat}.png`} alt="" />}
+                    <p><strong>{achieved} of {goals.length} {goals.length === 1 ? 'goal' : 'goals'} reached.</strong> <span>{companion?.name ?? 'Your companion'} is resting easy. Keep going at your own pace.</span></p>
                 </div>}
                 {coursesNotice && <p className="mochi-muted">Course goals are unavailable: {coursesNotice}</p>}
-                {adding && <GoalForm key={formKey} initial={EMPTY} courses={courses} submitLabel="Add goal" onSubmit={create} onCancel={() => setAdding(false)} />}
-                {goals.length === 0 ? <p className="mochi-muted">No study goals yet.</p> : (
-                    <ul className="mochi-list">
-                        {goals.map(goal => (
-                            <li key={goal.id} className="grid gap-2 p-3 mochi-plan-goal" data-met={Boolean(goal.met)}>
-                                {editing === goal.id ? (
-                                    <GoalForm courses={courses} submitLabel="Save" onCancel={() => setEditing(null)} onSubmit={update(goal.id)}
-                                        initial={{ title: goal.title, courseOfferingId: goal.courseOfferingId ?? '', period: goal.period, targetMinutes: goal.targetMinutes }} />
-                                ) : (
-                                    <>
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <div>
-                                                <p className="font-medium">{goal.met && <span aria-label="Goal achieved">✓ </span>}{goal.title}</p>
-                                                <p className="mochi-muted">
-                                                    {goal.courseCode ?? 'General'} · {goal.period === 'DAILY' ? 'Daily' : 'Weekly'} ·{' '}
-                                                    {formatMinutes(goal.progressMinutes)} of {formatMinutes(goal.targetMinutes)}
-                                                    {goal.met ? ' · Goal achieved' : ` · ${formatMinutes(goal.remainingMinutes)} left`}
-                                                </p>
-                                            </div>
-                                            {manage && <div className="flex gap-2">
-                                                <Button size="sm" variant="outline" onClick={() => setEditing(goal.id)}>Edit</Button>
-                                                <Button size="sm" variant="destructive" onClick={() => remove(goal)}>Delete</Button>
-                                            </div>}
-                                        </div>
-                                        <div className="mochi-progress" role="progressbar" aria-label={`${goal.title} progress`} aria-valuemin={0}
-                                            aria-valuemax={goal.targetMinutes} aria-valuenow={Math.min(goal.progressMinutes, goal.targetMinutes)}>
-                                            <span style={{ width: `${Math.min(100, (goal.progressMinutes / goal.targetMinutes) * 100)}%` }} />
-                                        </div>
-                                    </>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                )}
+                {adding && <div className="mochi-plan-goals__new"><GoalForm key={formKey} initial={EMPTY} courses={courses} submitLabel="Add goal" onSubmit={create} onCancel={() => setAdding(false)} /></div>}
+                {goals.length === 0 ? <p className="mochi-muted">No study goals yet. Add one to receive study suggestions.</p> : GROUPS.map(([period, title, note]) => {
+                    const list = goals.filter(goal => goal.period === period);
+                    if (!list.length) return null;
+                    const done = list.filter(goal => goal.met).length;
+                    return (
+                        <section key={period} className="mochi-plan-goals__group" aria-label={`${title} goals`}>
+                            <h3><span>{title}</span><small>{done} of {list.length} reached · {note}</small></h3>
+                            <ul className="mochi-plan-goals__list">
+                                {list.map(goal => (
+                                    <GoalItem key={goal.id} goal={goal} manage={manage} editing={editing === goal.id} courses={courses}
+                                        onEdit={() => setEditing(goal.id)} onCancel={() => setEditing(null)} onSave={update(goal.id)} onDelete={() => remove(goal)} />
+                                ))}
+                            </ul>
+                        </section>
+                    );
+                })}
         </Panel>
     );
 }

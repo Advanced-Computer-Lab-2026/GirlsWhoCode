@@ -10,6 +10,7 @@ import StudyWorkspace from './StudyWorkspace.jsx';
 import MochiSkeleton from './MochiSkeleton.jsx';
 import './mochi-world.css';
 import './mochi-nav.css';
+import './mochi-destinations.css';
 
 // The cafe (and socket.io-client) loads only when its tab is opened.
 const CafeScreen = lazy(() => import('./cafe/CafeScreen.jsx'));
@@ -88,7 +89,7 @@ export default function MochiWorldPage() {
                 )}
                 {tab === 'relax' && <RelaxationPanel onOpenPlanner={() => setTab('planner')} />}
                 {tab === 'progress' && (
-                    <StudyJournal refreshKey={refreshKey} onStudy={() => navigate('planner')} />
+                    <StudyJournal refreshKey={refreshKey} onStudy={() => navigate('planner')} onNavigate={navigate} />
                 )}
             </section>
         </div>

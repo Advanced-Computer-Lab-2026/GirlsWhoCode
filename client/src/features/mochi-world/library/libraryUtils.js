@@ -4,17 +4,29 @@ export const SHELF_SIZE = 6;
 export const LIBRARY_ART = '/mochi-world/illustrated/painted-library.webp';
 
 // A cover title: the topic before any colon or comma, without "My notes:",
-// limited to whole words (never cut mid-word).
-export function coverTitle(item, maxChars = 30) {
+// made of whole words that fit the cover's three lines (about `perLine`
+// characters each; hyphenated words may break at their hyphen). It is never
+// cut mid-word and never ends on a joining word; the full title stays in the
+// cover's accessible name and tooltip.
+export function coverTitle(item, perLine = 11, lines = 3) {
     const words = String(item.title ?? '').replace(/^my notes:\s*/i, '').replace(/[:,(].*$/, '').trim().split(/\s+/).filter(Boolean);
-    let out = '';
+    const kept = [];
+    // Lay words out line by line: `count` lines used so far, `used` characters on the last one.
+    let count = 0, used = 0;
     for (const word of words) {
-        const next = out ? `${out} ${word}` : word;
-        if (next.length > maxChars) break;
-        out = next;
+        let c = count, u = used;
+        word.split(/(?<=-)/).forEach((part, i) => {
+            const gap = i === 0 && u ? 1 : 0;
+            if (c && u + gap + part.length <= perLine) { u += gap + part.length; return; }
+            // A part longer than a line hyphenates over several lines.
+            c += Math.ceil(part.length / perLine);
+            u = part.length - (Math.ceil(part.length / perLine) - 1) * perLine;
+        });
+        if (c > lines) break;
+        kept.push(word);
+        count = c; used = u;
     }
-    // Never end a cover on a joining word ("SQL aggregation and").
-    out = out.replace(/(\s+(and|or|of|the|a|an|to|in|for|with|&))+$/i, '');
+    const out = kept.join(' ').replace(/(\s+(and|or|of|the|a|an|to|in|for|with|&))+$/i, '');
     return out || words[0] || 'Untitled';
 }
 
@@ -46,4 +58,10 @@ export function emblemFor(item) {
     const found = EMBLEMS.find(([pattern]) => pattern.test(title));
     if (found) return found[1];
     return FAMILIES[courseOf(item).slice(0, 4).toUpperCase()] ?? 'book';
+}
+
+// Shared course identity for the library and the focus desk. No generated titles.
+export function volumeTone(code = '') {
+    const known = { MATH501: 0, CSEN701: 2, CSEN501: 4, CSEN605: 1, DMET502: 5, RSCH701: 3 };
+    return known[code] ?? (Array.from(String(code)).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 6);
 }

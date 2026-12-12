@@ -16,6 +16,12 @@ body[data-mochi-world="open"] :is(.winter-persistent-cat, .winter-companion-jour
    destinations that scroll and ones that do not. */
 html:has(.mochi-world) { scrollbar-gutter: stable; }
 .guc-app-layout[data-workspace-theme] .guc-shell-content:has(.mochi-world) { background: var(--background); }
+/* <main> carries the beige workspace tokens (index.css), so it paints the canvas.
+   A smaller bottom gap lets room-like destinations fit a laptop viewport. */
+.guc-app-layout .guc-shell-content:has(.mochi-world) .guc-shell-page { padding-bottom: .5rem; }
+/* The canvas reaches the bottom of the viewport on short destinations. */
+.guc-app-layout .guc-shell-content:has(.mochi-world) { display: flex; flex-direction: column; }
+.guc-app-layout[data-workspace-theme] .guc-shell-content:has(.mochi-world) > main { flex: 1 0 auto; background: var(--background); }
 .guc-app-layout[data-workspace-theme] .guc-shell-content:has(.mochi-world) > main::before,
 .guc-app-layout[data-workspace-theme] .guc-shell-content:has(.mochi-world) > main::after { content: none; }
 .guc-app-layout:has(.mochi-world) .winter-workspace-snow { display: none; }
@@ -352,8 +358,7 @@ html:has(.mochi-world) { scrollbar-gutter: stable; }
 .mochi-empty svg { width: 1.5rem; height: 1.5rem; color: var(--mochi-pine); }
 .mochi-empty strong { color: var(--foreground); }
 
-.mochi-timer { font-size: 3rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-@media (max-width: 639px) { .mochi-timer { font-size: 2.5rem; } }
+
 
 /* ---------- Lists (table directory, resources, history) ---------- */
 
@@ -570,9 +575,9 @@ html:has(.mochi-world) { scrollbar-gutter: stable; }
 .mochi-world .mochi-collection-group__heading svg { width: .9rem; height: .9rem; color: var(--muted-foreground); }
 .mochi-world .mochi-collection-group[open] > summary { margin-bottom: .65rem; }
 .mochi-world .mochi-collection-group[open] > summary svg { transform: rotate(180deg); }
-.mochi-world .mochi-focus-display { display: grid; gap: .4rem; border-radius: .7rem; }
-.mochi-world .mochi-focus-display .mochi-timer { font-size: clamp(2.7rem,5vw,4.4rem); letter-spacing: -.055em; }
-.mochi-world .mochi-focus-display__label { font-size: .78rem; font-weight: 600; }
+
+
+
 .mochi-world .mochi-week-chart { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: .4rem; padding: .45rem 0 0; }
 .mochi-world .mochi-week-chart__day { display: grid; justify-items: center; gap: .25rem; min-width: 0; }
 .mochi-world .mochi-week-chart__track { width: min(100%,2.5rem); height: 6.5rem; display: flex; align-items: end; border-radius: .4rem; overflow: hidden; background: var(--mochi-surface-sunken); }
@@ -702,7 +707,7 @@ html:has(.mochi-world) { scrollbar-gutter: stable; }
 .mochi-world .mochi-archive-book strong { font-size:clamp(.5rem,1vw,.95rem); line-height:1.15; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
 .mochi-world .mochi-archive-book svg { width:clamp(.65rem,1.4vw,1.1rem); height:auto; margin:auto; }
 .mochi-world .mochi-archive-book-course { font-size:clamp(.42rem,.75vw,.68rem); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.mochi-world .mochi-focus-display { color:var(--mochi-pine-deep); }
+
 .mochi-world .mochi-relax-workspace .mochi-game-play { width:min(100%,48rem); justify-self:center; border:1px solid var(--mochi-world-frame); box-shadow:0 0 0 5px var(--mochi-world-frame); background:var(--card); }
 .mochi-world .mochi-game-play .mochi-panel__body { gap:.5rem; padding:.7rem; }
 .mochi-world .mochi-game-board { width:min(100%,22rem); }
@@ -710,14 +715,13 @@ html:has(.mochi-world) { scrollbar-gutter: stable; }
 @media(max-width:720px){.mochi-world .mochi-home-workspace[data-panel="closed"]>aside>.mochi-split__scroll { grid-template-columns:minmax(0,1fr); }.mochi-world .mochi-archive-book svg { display:none; }.mochi-world .mochi-archive-book { padding:1px; border-left-width:2px; }}
 @media(prefers-reduced-motion:reduce){.mochi-world .mochi-archive-book { transition:none; }}
 
-.mochi-world .mochi-focus-display { position:relative; overflow:hidden; }
-.mochi-world .mochi-focus-pet { position:absolute; opacity:.95; pointer-events:none; }
+
+
 .mochi-world .mochi-journal-next { border:1px solid var(--mochi-line); border-radius:.5rem; justify-items:center; }
 .mochi-world .mochi-journal-next>div { width:100%; }
 .mochi-world .mochi-journal-art { display:block; width:6rem; height:6rem; object-fit:contain; }
 .mochi-world .mochi-journal-kicker { font-size:.7rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--mochi-pine); }
 .mochi-world .mochi-archive-scene { margin-inline:auto; }
-@media(max-width:600px){.mochi-world .mochi-focus-pet { display:none; }}
 
 /* Home panel: two rows of controls at narrow widths. */
 .mochi-world .mochi-home-workspace:not([data-building="true"]) .mochi-home-context .mochi-segmented[aria-label="Home panel"] { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -758,12 +762,10 @@ html:has(.mochi-world) { scrollbar-gutter: stable; }
   .mochi-world .mochi-home-workspace[data-building="true"] .mochi-home-context .mochi-tiles { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); overflow: visible; }
   .mochi-world .mochi-home-workspace[data-building="true"] .mochi-home-context .mochi-segmented[aria-label="Home panel"] { grid-auto-flow: row; grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
-/* Dedicated study scene: preserve the original painted desk, leave the timer
-   legible over the dark wall and place the pet on the desk at right. */
-.mochi-world .mochi-focus-display { min-height: clamp(13rem,30vh,22rem); padding: 1rem 1rem 2.4rem; background: url('/winter/room.webp') center 60% / cover no-repeat; justify-items: center; align-content: center; isolation: isolate; border: 0; }
-.mochi-world .mochi-focus-display::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg,transparent,color-mix(in srgb,var(--mochi-world-backdrop) 62%,transparent) 40%,color-mix(in srgb,var(--mochi-world-backdrop) 55%,transparent) 65%,transparent); z-index: -1; }
-.mochi-world .mochi-focus-display .mochi-timer,.mochi-world .mochi-focus-display__label { color: var(--mochi-on-pine); text-shadow: 0 1px 6px var(--mochi-world-frame); }
-.mochi-world .mochi-focus-display .mochi-timer { font-weight: 650; font-variant-numeric: tabular-nums; }
+/* Dedicated study scene: preserve the original painted desk { min-height: clamp(13rem,30vh,22rem); padding: 1rem 1rem 2.4rem; background: url('/winter/room.webp') center 60% / cover no-repeat; justify-items: center; align-content: center; isolation: isolate; border: 0; }
+
+
+
 .mochi-world .mochi-focus-help { color: var(--muted-foreground); font-size: .75rem; }
 .mochi-world .mochi-focus-help summary { cursor: pointer; }
 .mochi-world .mochi-focus-reward { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem; font-size: .8rem; padding: .55rem .7rem; background: var(--mochi-gold-soft); border-radius: .35rem; }
@@ -830,8 +832,8 @@ html:has(.mochi-world) { scrollbar-gutter: stable; }
 .mochi-world .mochi-accessory-icon { object-fit: contain; }
 .mochi-world .mochi-home-reward-art { width: 3rem; height: 3rem; object-fit: contain; justify-self: center; }
 
-.mochi-world .mochi-focus-display { background-position: center bottom; }
-.mochi-world .mochi-focus-pet { bottom: 13%; right: 12%; }
+
+
 .mochi-world .mochi-games-table { background-image: linear-gradient(90deg,color-mix(in srgb,var(--mochi-world-backdrop) 50%,transparent),color-mix(in srgb,var(--mochi-world-backdrop) 25%,transparent)),url('/mochi-world/illustrated/games-wood.webp'); background-size: cover; background-position: center; }
 .mochi-world .mochi-relax-picker .mochi-game-art[data-game] { width:4.3rem;height:4.3rem;background:transparent;border:0;box-shadow:none;transform:none; }
 .mochi-world .mochi-game-art>img { width:100%;height:100%;object-fit:contain; }
@@ -908,44 +910,42 @@ html:has(.mochi-world) { scrollbar-gutter: stable; }
 
 /* Study workspace: planner and focus room. */
 .mochi-world .mochi-study-workspace { display:grid; gap:.65rem; min-width:0; }
-.mochi-world .mochi-study-switch { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.6rem; }
-.mochi-world .mochi-study-switch h2 { font-family:Georgia,serif; font-size:clamp(1.3rem,2vw,1.85rem); color:var(--foreground); }
-.mochi-world .mochi-study-switch__actions { display:flex; flex-wrap:wrap; gap:.3rem; }
-.mochi-world .mochi-study-switch__actions button,.mochi-world .mochi-study-material-toggle,.mochi-world .mochi-study-running { display:flex; align-items:center; justify-content:center; gap:.45rem; border:1px solid var(--mochi-line); border-radius:.5rem; padding:.55rem .8rem; background:var(--card); color:var(--foreground); font-size:.85rem; }
-.mochi-world .mochi-study-switch__actions button[aria-pressed=true] { background:var(--mochi-pine); color:var(--mochi-on-pine); }
-.mochi-world .mochi-study-switch__actions svg,.mochi-world .mochi-study-material-toggle svg,.mochi-world .mochi-study-running svg { width:1rem; height:1rem; }
+
+
+
+.mochi-world .mochi-study-running { display:flex; align-items:center; justify-content:center; gap:.45rem; border:1px solid var(--mochi-line); border-radius:.5rem; padding:.55rem .8rem; background:var(--card); color:var(--foreground); font-size:.85rem; }
+
+.mochi-world .mochi-study-running svg { width:1rem; height:1rem; }
 .mochi-world .mochi-study-focus-workspace { display:grid; gap:.6rem; align-items:start; min-width:0; }
 .mochi-world .mochi-study-focus-workspace[hidden],.mochi-world .mochi-study-material-drawer[hidden] { display:none; }
 .mochi-world .mochi-study-focus-main { display:grid; min-width:0; gap:.45rem; }
 .mochi-world .mochi-study-focus-main .mochi-focus-panel { background:transparent; border:0; padding:0; box-shadow:none; }
 .mochi-world .mochi-study-focus-main .mochi-focus-panel > .mochi-panel__header { display:none; }
 .mochi-world .mochi-study-focus-main .mochi-focus-help { order:5; font-size:.7rem; }
-.mochi-world .mochi-study-focus-main .mochi-focus-display { min-height:clamp(18rem,48dvh,34rem); background-position:center 58%; padding:1rem 1rem 3rem; }
-.mochi-world .mochi-study-focus-main .mochi-focus-display .mochi-timer { font-family:Georgia,serif; font-size:clamp(3.3rem,7vw,6rem); letter-spacing:-.04em; }
-.mochi-world .mochi-study-focus-main .mochi-focus-pet { display:block; animation:mochi-study-breathe 4s ease-in-out infinite; transform-origin:50% 100%; }
-.mochi-world .mochi-study-focus-main .mochi-focus-display::before { background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--mochi-world-frame) 70%,transparent),transparent 72%); }
+
+
+
+
 .mochi-world .mochi-focus-elapsed { font-size:.75rem; color:var(--muted-foreground); }
 .mochi-world .mochi-study-material-drawer { min-width:0; }
 .mochi-world .mochi-study-notebook { display:grid; gap:0; background:var(--mochi-world-frame); border-radius:.65rem; padding:.45rem; align-items:start; }
 .mochi-world .mochi-study-notebook > .mochi-panel { background:linear-gradient(90deg,var(--card),color-mix(in srgb,var(--card) 92%,var(--mochi-gold-soft))); border:0; border-radius:.2rem; padding:clamp(.8rem,2vw,1.5rem); min-width:0; }
 .mochi-world .mochi-study-notebook .mochi-panel__title { font-family:Georgia,serif; font-size:1.25rem; }
-.mochi-world .mochi-plan-entry { display:grid; grid-template-columns:3.3rem minmax(0,1fr) auto; gap:.5rem; align-items:center; padding:.6rem .2rem; border-bottom:1px solid var(--mochi-line); }
-.mochi-world .mochi-plan-entry time { font-variant-numeric:tabular-nums; font-weight:600; color:var(--mochi-pine); }
-.mochi-world .mochi-plan-entry strong { font-size:.85rem; }
+
+
+
 @keyframes mochi-study-breathe { 0%,100%{ transform:scale(1); } 50%{ transform:scaleY(1.025); } }
 @media(min-width:1000px){.mochi-world .mochi-study-notebook{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:stretch}.mochi-world .mochi-study-notebook>section+section{box-shadow:inset 8px 0 12px -10px var(--mochi-world-frame)} }
-@media(max-width:650px){.mochi-world .mochi-plan-entry{grid-template-columns:3rem minmax(0,1fr)}.mochi-world .mochi-plan-entry>div:last-child{grid-column:2}.mochi-world .mochi-study-focus-main .mochi-focus-pet{transform:scale(.65);transform-origin:bottom right;animation:none}.mochi-world .mochi-study-focus-main .mochi-focus-display{min-height:19rem}}
-@media(prefers-reduced-motion:reduce){.mochi-world .mochi-study-focus-main .mochi-focus-pet{animation:none}}
 
 /* Focus workspace: reading and companion compositions. */
 .mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-study-material-toggle{display:none}
-.mochi-world .mochi-focus-panel--reading .mochi-focus-display{min-height:0;padding:.65rem 1rem;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.8rem;background-position:center 43%}
-.mochi-world .mochi-focus-panel--reading .mochi-focus-display .mochi-timer{font-size:clamp(1.8rem,4vw,2.8rem)}
-.mochi-world .mochi-focus-panel--reading .mochi-focus-pet{display:none}
-.mochi-world .mochi-focus-panel--reading .mochi-focus-help{display:none}
-.mochi-world .mochi-focus-panel--reading .mochi-focus-elapsed{margin:0}
-.mochi-world .mochi-focus-sleep{width:clamp(105px,16vw,210px);height:auto;object-fit:contain;filter:drop-shadow(0 5px 5px color-mix(in srgb,var(--mochi-world-frame) 55%,transparent))}
-.mochi-world .mochi-study-focus-main .mochi-focus-pet{bottom:10%;right:12%}
+
+
+
+
+
+
+
 .mochi-world .mochi-study-material-drawer{max-height:none;overflow:visible}
 .mochi-world .mochi-reading-book{min-width:0;border:5px solid var(--mochi-world-frame);border-radius:.65rem;background:linear-gradient(90deg,color-mix(in srgb,var(--card) 92%,var(--mochi-gold-soft)),var(--card) 12%,color-mix(in srgb,var(--card) 94%,var(--mochi-gold-soft)));padding:clamp(.65rem,1.7vw,1.35rem);display:grid;gap:.75rem}
 .mochi-world .mochi-reading-toolbar, .mochi-world .mochi-reading-source-switch{display:flex;align-items:center;gap:.7rem;min-width:0}
@@ -967,10 +967,10 @@ html:has(.mochi-world) { scrollbar-gutter: stable; }
 .mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-study-focus-main {min-width:0;min-height:0;align-content:start;}
 .mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-focus-panel > .mochi-panel__body {padding:.5rem;}
 .mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-focus-panel {border:1px solid var(--mochi-line);border-radius:.65rem;background:var(--card);}
-.mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-focus-display {display:grid;position:relative;align-content:start;justify-items:center;min-height:15rem;padding:1rem .5rem 5rem;gap:.25rem;background-position:60% 65%;}
-.mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-focus-display .mochi-timer {font-size:clamp(2.3rem,4vw,3.6rem);}
-.mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-focus-pet {display:block;right:9%;bottom:7%;transform:scale(.8);transform-origin:bottom right;}
-.mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-focus-sleep {width:clamp(90px,10vw,155px);}
+
+
+
+
 .mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-focus-active {gap:.55rem;}
 .mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-study-material-drawer {min-height:0;min-width:0;max-height:none;overflow:visible;}
 .mochi-world .mochi-break-clock {display:grid;gap:.12rem;padding:.45rem .6rem;border-radius:.35rem;background:var(--mochi-gold-soft);font-size:.8rem;}
@@ -1020,7 +1020,7 @@ html:has(.mochi-world) { scrollbar-gutter: stable; }
  .mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-study-focus-main {overflow:auto;scrollbar-width:thin;}
  .mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-study-material-drawer {height:100%;}
  .mochi-world .mochi-book-workspace {height:100%;}
- .mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-focus-display {min-height:clamp(12rem,32dvh,19rem);}
+
 }
 @media(min-width:1000px) and (max-height:850px){
  .mochi-world .mochi-book-index {gap:.2rem;padding:.55rem .7rem;}
@@ -1034,8 +1034,8 @@ html:has(.mochi-world) { scrollbar-gutter: stable; }
 }
 @media(max-width:999px),(max-height:599px){
  .mochi-world .mochi-book-workspace {height:auto;}
- .mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-focus-display {min-height:10rem;padding:.6rem 5rem .6rem .6rem;align-content:center;}
- .mochi-world .mochi-study-focus-workspace[data-materials=true] .mochi-focus-pet {right:1%;bottom:5%;transform:scale(.55);}
+
+
  .mochi-world .mochi-book-page,.mochi-world .mochi-book-inside-cover {overflow:visible;}
 }
 @media(max-width:650px){
@@ -1096,7 +1096,7 @@ html:has(.mochi-world) { scrollbar-gutter: stable; }
 .mochi-world .mochi-plan-today {justify-self:start;color:var(--mochi-pine);text-decoration:underline;font-size:.8rem;}
 .mochi-world .mochi-plan-notebook-v10 .mochi-plan-goal[data-met=true] {background:var(--mochi-pine-soft);border-radius:.35rem;}
 .mochi-world .mochi-plan-notebook-v10 .mochi-plan-goal {padding:.65rem .5rem;}
-.mochi-world .mochi-plan-notebook-v10 .mochi-plan-entry {padding:.55rem .3rem;}
+
 @media(min-width:1000px){.mochi-world .mochi-plan-notebook-v10 {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);}}
 @media(max-width:999px){.mochi-world .mochi-plan-notebook-v10{grid-template-columns:minmax(0,1fr);}.mochi-world .mochi-plan-week-heading strong{font-size:.75rem;}}
 

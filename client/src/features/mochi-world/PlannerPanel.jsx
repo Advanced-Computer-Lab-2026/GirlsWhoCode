@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
 import { CalendarDays, Check, Clock3, Info, Settings2, Sparkles } from 'lucide-react';
 import MochiSkeleton from './MochiSkeleton.jsx';
+import { useMochiResource } from './mochiData.js';
 import Panel from './Panel.jsx';
 import { Input } from '../../components/ui/input.jsx';
 import { clockToMinutes, errorMessage, formatMinutes, minutesToClock, mochiWorldApi } from '../../api/mochiWorld.js';
@@ -143,24 +144,21 @@ function Legend() {
 // suggestions beside them. Selecting an entry opens its real actions below
 // the week (accept, modify, dismiss, start focus, remove). The plan API
 // serves the current Cairo week only, so there is no week navigation.
-export default function PlannerPanel({ refreshKey, courses = [], companion = null, onStartFromPlan }) {
-    const [result, setResult] = useState(null);
-    const [plan, setPlan] = useState([]);
+const loadWeek = () => Promise.all([mochiWorldApi.suggestions(), mochiWorldApi.plan()]).then(([suggestions, plan]) => ({ suggestions, plan }));
+const NO_PLAN = [];
+
+export default function PlannerPanel({ courses = [], companion = null, onStartFromPlan }) {
     const [showPrefs, setShowPrefs] = useState(false);
     const [selected, setSelected] = useState(null);
     const weekRef = useRef(null);
 
-    const [reloadTick, setReloadTick] = useState(0);
-    const load = useCallback(() => setReloadTick(t => t + 1), []);
-    useEffect(() => {
-        let live = true;
-        Promise.all([mochiWorldApi.suggestions(), mochiWorldApi.plan()]).then(([suggestions, items]) => {
-            if (!live) return;
-            setResult(suggestions);
-            setPlan(items);
-        }, error => toast.error(errorMessage(error, 'Could not load study suggestions.')));
-        return () => { live = false; };
-    }, [refreshKey, reloadTick]);
+    // The week is kept between visits and revalidated quietly; after a change
+    // it is marked out of date, so the current week stays visible while it reloads.
+    const weekData = useMochiResource('planner', loadWeek);
+    const result = weekData.value?.suggestions ?? null;
+    const plan = weekData.value?.plan ?? NO_PLAN;
+    const load = weekData.reload;
+    useEffect(() => { if (weekData.error) toast.error(errorMessage(weekData.error, 'Could not load study suggestions.')); }, [weekData.error]);
 
     const remove = async id => {
         try {

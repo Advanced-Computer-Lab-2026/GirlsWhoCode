@@ -21,6 +21,11 @@ import './cafe-layout.css';
 import FocusTimer, { TimerChip } from './FocusTimer.jsx';
 import CatPreview from '../home/CatPreview.jsx';
 import MochiSkeleton from '../MochiSkeleton.jsx';
+import { useMochiResource } from '../mochiData.js';
+
+const loadCafeMap = () => mochiWorldApi.cafeMap();
+// Voice counts as unavailable when its status cannot be read.
+const loadVoice = () => mochiWorldApi.voiceStatus().then(status => Boolean(status.available), () => false);
 
 const KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
 const STEP_MS = 140;
@@ -49,7 +54,11 @@ function TableFacts({ table }) {
 export default function CafeScreen({ courses }) {
     const client = useMemo(() => createCafeClient(), []);
     const state = useSyncExternalStore(client.subscribe, client.getState);
-    const [map, setMap] = useState(null);
+    // The map and voice availability are kept between visits; presence (the
+    // socket) and voice (LiveKit) still connect on entry and close on leaving.
+    const mapResource = useMochiResource('cafeMap', loadCafeMap);
+    const map = mapResource.value ?? null;
+    useEffect(() => { if (mapResource.error) toast.error(errorMessage(mapResource.error, 'Could not load the cafe map.')); }, [mapResource.error]);
     const canvasRef = useRef(null);
     const wrapRef = useRef(null);
     const walking = useRef(null);
@@ -62,7 +71,7 @@ export default function CafeScreen({ courses }) {
     const [reportDetails, setReportDetails] = useState('');
     const [blocking, setBlocking] = useState(null); // { participantId, name }
     const [voiceConsent, setVoiceConsent] = useState(false);
-    const [voiceAvailable, setVoiceAvailable] = useState(false);
+    const voiceAvailable = useMochiResource('voice', loadVoice).value === true;
     // The table being inspected (chosen in the directory or in the world).
     const [selectedTableId, setSelectedTableId] = useState(null);
     const [hoverTableId, setHoverTableId] = useState(null);
@@ -74,8 +83,6 @@ export default function CafeScreen({ courses }) {
     const focus = useFocusSession();
 
     useEffect(() => {
-        mochiWorldApi.cafeMap().then(setMap, error => toast.error(errorMessage(error, 'Could not load the cafe map.')));
-        mochiWorldApi.voiceStatus().then(status => setVoiceAvailable(Boolean(status.available)), () => setVoiceAvailable(false));
         client.connect();
         return () => client.disconnect();
     }, [client]);
@@ -290,9 +297,9 @@ export default function CafeScreen({ courses }) {
                 <div className="mochi-stage min-w-0">
                     <div className="mochi-world-frame">
                         <div ref={wrapRef} className="mochi-world-scroll">
-                            {!(map && geometry) && <MochiSkeleton variant="art" label="Loading the café" />}
+                            {!(map && geometry) && <MochiSkeleton variant="cafe-scene" label="Loading the café" />}
                             {map && geometry && (
-                                <div className="relative mx-auto" style={{ width: geometry.width * cssTile, height: rows * cssTile }}>
+                                <div className={`relative mx-auto${mapResource.arrived ? ' mochi-arrive' : ''}`} style={{ width: geometry.width * cssTile, height: rows * cssTile }}>
                                     <canvas ref={canvasRef} tabIndex={0} onKeyDown={onKeyDown} onClick={onCanvasClick} onMouseMove={onCanvasMove}
                                         onMouseLeave={releaseHover}
                                         style={{ width: geometry.width * cssTile, height: rows * cssTile, cursor: hoverTableId ? 'pointer' : 'default' }}

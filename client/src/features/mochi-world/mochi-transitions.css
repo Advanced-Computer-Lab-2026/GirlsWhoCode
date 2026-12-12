@@ -1,47 +1,58 @@
-/* Mochi's World: section transitions and loading skeletons.
-   Motion is short (≤ 280 ms), uses only opacity/transform, and is removed
-   entirely for people who ask for reduced motion. */
+/* Mochi's World: loading placeholders and the one arrival fade.
+   Changing destination has no page-wide motion: a destination visited before
+   appears at once from its kept data. Only content arriving for the first time
+   (replacing a placeholder) fades in, once, using opacity alone. Placeholders
+   are still. Everything here is removed for people who ask for reduced motion. */
 
-/* ---------- Section change: the new section settles in ---------- */
-@keyframes mochi-section-in {
-  from { opacity: 0; transform: translateY(6px) scale(.995); }
-  to { opacity: 1; transform: none; }
+/* ---------- Arrival: first-time content replacing a placeholder ---------- */
+@keyframes mochi-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
-.mochi-world #mochi-section { animation: mochi-section-in 260ms cubic-bezier(.2, .7, .2, 1) both; }
+.mochi-world .mochi-arrive { animation: mochi-arrive 160ms ease-out both; }
 
-/* ---------- Skeleton shapes ---------- */
-@keyframes mochi-skel-shimmer {
-  from { background-position: 120% 0; }
-  to { background-position: -20% 0; }
-}
-.mochi-skeleton { display: block; width: 100%; animation: mochi-section-in 200ms ease-out both; }
+/* ---------- Placeholder shapes (still: no shimmer) ---------- */
+.mochi-skeleton { display: block; width: 100%; min-width: 0; }
 .mochi-skel {
   display: block;
   border-radius: .5rem;
-  background: linear-gradient(100deg,
-    color-mix(in srgb, var(--muted, var(--mochi-skeleton-base)) 100%, transparent) 30%,
-    color-mix(in srgb, var(--muted, var(--mochi-skeleton-base)) 55%, var(--mochi-skeleton-glint)) 50%,
-    color-mix(in srgb, var(--muted, var(--mochi-skeleton-base)) 100%, transparent) 70%);
-  background-size: 300% 100%;
-  animation: mochi-skel-shimmer 1.4s ease-in-out infinite;
+  background: color-mix(in srgb, var(--muted, var(--mochi-skeleton-base)) 80%, transparent);
 }
 .mochi-skel--line { height: .7rem; }
 .mochi-skel--title { height: 1.05rem; width: 45%; margin-bottom: .35rem; }
 .mochi-skel-lines { display: grid; gap: .55rem; }
 .mochi-skel-panel {
   display: grid;
+  align-content: start;
   gap: .6rem;
   padding: 1rem;
   border: 1px solid var(--mochi-line, var(--border));
   border-radius: var(--mochi-radius, .75rem);
   background: var(--card);
 }
-.mochi-skel-panel--tall { min-height: 14rem; }
 
-/* Scene (room / café): painting-sized block plus a side rail. */
-.mochi-skel-scene { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); gap: .75rem; align-items: start; }
-.mochi-skel--art { aspect-ratio: 16 / 9; border-radius: .9rem; max-height: calc(100dvh - 15rem); }
-.mochi-skel-rail { display: grid; gap: .6rem; }
+/* Painted environments, shown at the size their canvas will take. */
+.mochi-skel-painting { display: block; overflow: hidden; margin-inline: auto; border-radius: var(--mochi-radius, .9rem); background: var(--mochi-skeleton-base); }
+.mochi-skel-painting img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The room canvas is 8:5 and fits 76% of the viewport height above its bar. */
+.mochi-skel-room { display: grid; gap: .5rem; }
+.mochi-skel-painting--room {
+  aspect-ratio: 8 / 5;
+  width: min(100%, calc(76vh * 1.6), calc((100dvh - 15.5rem) * 1.6));
+}
+.mochi-skel--ribbon { height: 2.75rem; width: min(100%, calc(76vh * 1.6), calc((100dvh - 15.5rem) * 1.6)); margin-inline: auto; background: transparent; }
+/* The café canvas: the painting's own proportions within 64% of the viewport height. */
+.mochi-skel-painting--cafe {
+  aspect-ratio: 1648 / 927;
+  width: min(100%, calc(64vh * 1648 / 927), calc((100dvh - 14rem) * 1648 / 927));
+}
+
+/* Study desk: the planner's week and the goals, at the planner's height. */
+.mochi-skel-desk > .mochi-skel-panel { min-height: 0; }
+.mochi-skel-desk__week { min-height: 20rem; }
+
+/* Play: the empty game table. */
+.mochi-skel--game { width: min(100%, 30rem); height: min(32rem, calc(100dvh - 16rem)); min-height: 18rem; border-radius: var(--mochi-radius, .9rem); }
 
 /* Library shelf: a row of spines on a plank. */
 .mochi-skel-shelf {
@@ -52,10 +63,7 @@
 }
 .mochi-skel--spine { width: 2.1rem; border-radius: .3rem .3rem .15rem .15rem; }
 
-/* Game cards, lists and statistics. */
-.mochi-skel-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; }
-.mochi-skel-card { display: grid; gap: .7rem; padding: 1rem; border: 1px solid var(--mochi-line, var(--border)); border-radius: var(--mochi-radius, .75rem); background: var(--card); }
-.mochi-skel--thumb { height: 6.5rem; border-radius: .6rem; }
+/* Lists and statistics. */
 .mochi-skel-list { display: grid; gap: .8rem; }
 .mochi-skel-row { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: .75rem; align-items: center; }
 .mochi-skel--avatar { width: 2.25rem; height: 2.25rem; border-radius: 50%; }
@@ -66,12 +74,9 @@
 .mochi-skel--bar { border-radius: .35rem .35rem .15rem .15rem; }
 
 @media (max-width: 999px) {
-  .mochi-skel-scene { grid-template-columns: minmax(0, 1fr); }
   .mochi-skel-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mochi-world #mochi-section,
-  .mochi-skeleton,
-  .mochi-skel { animation: none; }
+  .mochi-world .mochi-arrive { animation: none; }
 }

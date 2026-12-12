@@ -1,16 +1,24 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { errorMessage, mochiWorldApi } from '../../../api/mochiWorld.js';
+import { useMochiResource } from '../mochiData.js';
 
+// The student's own materials, kept between visits and shared by the library
+// shelf and the study desk's material drawer. A new refreshKey (after a
+// change) marks the list out of date for both, keeping it visible meanwhile.
+const loadLibrary = () => mochiWorldApi.library();
+const NO_ITEMS = [];
 export function useMaterialList(refreshKey) {
-    const [state, setState] = useState({ items: [], loaded: false });
+    const list = useMochiResource('library', loadLibrary);
+    const { reload } = list;
+    const seen = useRef(refreshKey);
     useEffect(() => {
-        let live = true;
-        mochiWorldApi.library().then(items => { if (live) setState({ items, loaded: true }); },
-            error => { if (live) { setState(s => ({ ...s, loaded: true })); toast.error(errorMessage(error, 'Could not load your study materials.')); } });
-        return () => { live = false; };
-    }, [refreshKey]);
-    return state;
+        if (seen.current === refreshKey) return;
+        seen.current = refreshKey;
+        reload();
+    }, [refreshKey, reload]);
+    useEffect(() => { if (list.error) toast.error(errorMessage(list.error, 'Could not load your study materials.')); }, [list.error]);
+    return { items: list.value ?? NO_ITEMS, loaded: !list.loading };
 }
 
 // A failed generation, explained in plain language by the server.

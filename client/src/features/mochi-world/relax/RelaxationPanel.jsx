@@ -7,6 +7,7 @@ import DestinationTitle from '../DestinationTitle.jsx';
 import WordPuzzle from './WordPuzzle.jsx';
 import { createMemoryDeck, flipCard, isSolved, memoryWon, shuffleBoard, slideTile } from './games.js';
 import MochiSkeleton from '../MochiSkeleton.jsx';
+import { mochiLoaders, useMochiResource } from '../mochiData.js';
 import usePuzzlePicture from './usePuzzlePicture.js';
 
 // Three relaxation games. Memory and sliding run in the browser; the daily word
@@ -109,16 +110,21 @@ function SlidingPuzzle() {
     );
 }
 
-export default function RelaxationPanel({ onOpenPlanner }) {
-    const [session, setSession] = useState(undefined);
-    const [game, setGame] = useState('words');
-    useEffect(() => {
-        let live = true;
-        mochiWorldApi.activeSession().then(r => { if (live) setSession(r.session); }, () => { if (live) setSession(null); });
-        return () => { live = false; };
-    }, []);
+const PLAY_TITLE = 'A little time to play';
+const PLAY_NOTE = 'Games are for relaxation: they do not count as study time and do not earn rewards.';
 
-    if (session === undefined) return <MochiSkeleton variant="games" label="Loading games" />;
+export default function RelaxationPanel({ onOpenPlanner }) {
+    // The focus session decides whether games are open. Its last known state is
+    // shared with the study desk and always re-confirmed with the server; if it
+    // cannot be checked, games stay available (as before).
+    const sessionResource = useMochiResource('session', mochiLoaders.session(mochiWorldApi));
+    const session = sessionResource.error ? null : sessionResource.confirmed ? sessionResource.value.session : undefined;
+    const [game, setGame] = useState('words');
+
+    // Until the session is known, the real selector is shown beside an empty
+    // game table (no game is started that might then have to be locked).
+    const pending = session === undefined;
+    const [arrives] = useState(() => pending);
     // A running focus session counts as study time, so games wait until the student pauses or takes a break.
     if (session?.state === 'ACTIVE') {
         return (
@@ -131,8 +137,8 @@ export default function RelaxationPanel({ onOpenPlanner }) {
     }
     return (
         <div className="mochi-play">
-            <DestinationTitle title="A little time to play"
-                subtitle={`Games are for relaxation: they do not count as study time and do not earn rewards.${session?.state === 'BREAK' ? ' Your break timer is still running in the Study planner.' : ''}`} />
+            <DestinationTitle title={PLAY_TITLE}
+                subtitle={`${PLAY_NOTE}${session?.state === 'BREAK' ? ' Your break timer is still running in the Study planner.' : ''}`} />
             <div className="mochi-play__layout">
                 <div className="mochi-play__select" role="group" aria-label="Choose a game">
                     {GAMES.map(({ id, title, text }) => (
@@ -143,8 +149,8 @@ export default function RelaxationPanel({ onOpenPlanner }) {
                         </button>
                     ))}
                 </div>
-                <div className="mochi-play__table">
-                    {game === 'memory' ? <MemoryGame /> : game === 'puzzle' ? <SlidingPuzzle /> : <WordPuzzle />}
+                <div className={`mochi-play__table${arrives && !pending ? ' mochi-arrive' : ''}`}>
+                    {pending ? <MochiSkeleton variant="game" label="Loading games" /> : game === 'memory' ? <MemoryGame /> : game === 'puzzle' ? <SlidingPuzzle /> : <WordPuzzle />}
                 </div>
             </div>
         </div>

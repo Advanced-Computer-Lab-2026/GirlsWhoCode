@@ -8,12 +8,17 @@ import HomeScreen from './home/HomeScreen.jsx';
 import RelaxationPanel from './relax/RelaxationPanel.jsx';
 import StudyWorkspace from './StudyWorkspace.jsx';
 import MochiSkeleton from './MochiSkeleton.jsx';
+import { invalidateMochi, mochiLoaders, prefetchMochi, useMochiIdentity, useMochiResource } from './mochiData.js';
 import './mochi-world.css';
 import './mochi-nav.css';
 import './mochi-destinations.css';
 
 // The cafe (and socket.io-client) loads only when its tab is opened.
-const CafeScreen = lazy(() => import('./cafe/CafeScreen.jsx'));
+// Its code is also fetched in the background once the page is idle.
+const loadCafe = () => import('./cafe/CafeScreen.jsx');
+const CafeScreen = lazy(loadCafe);
+const NO_COURSES = { courses: [], notice: null };
+const NO_GOALS = [];
 // [id, section name (accessible label), short navigation label, icon], in navigation order.
 const TABS = [['home', 'Home', 'My room', House], ['planner', 'Study planner', 'Study desk', NotebookPen], ['library', 'Learning library', 'Library', BookOpen],
     ['cafe', 'Study cafe', 'Café', Coffee], ['relax', 'Relaxation', 'Play', Gamepad2], ['progress', 'My progress', 'Keepsakes', Trophy]];
@@ -30,22 +35,35 @@ export default function MochiWorldPage() {
         if (dirtyRoom.current && id !== 'home' && !window.confirm('Leave the room and discard unsaved furniture changes?')) return;
         setTab(id);
     }, []);
-    const [courses, setCourses] = useState({ courses: [], notice: null });
-    const [goals, setGoals] = useState([]);
-    const [refreshKey, setRefreshKey] = useState(0);
+    // Courses and goals are shared by several destinations and kept between
+    // visits (see mochiData.js); a cached copy is shown at once and revalidated.
+    const identity = useMochiIdentity();
+    const coursesResource = useMochiResource('courses', mochiLoaders.courses(mochiWorldApi));
+    const goalsResource = useMochiResource('goals', mochiLoaders.goals(mochiWorldApi));
+    const courses = coursesResource.value ?? NO_COURSES;
+    const goals = goalsResource.value ?? NO_GOALS;
     const [planItem, setPlanItem] = useState(null);
+    useEffect(() => { if (coursesResource.error) toast.error(errorMessage(coursesResource.error, 'Could not load your registered courses.')); }, [coursesResource.error]);
+    useEffect(() => { if (goalsResource.error) toast.error(errorMessage(goalsResource.error, 'Could not load your study goals.')); }, [goalsResource.error]);
 
+    // Warm what the next destination needs while the student looks around: the
+    // study desk then knows at once whether a focus session is open, and the
+    // café's code is ready before its first visit. Nothing else is kept running.
     useEffect(() => {
-        mochiWorldApi.courses().then(result => setCourses({ courses: result.courses, notice: result.notice ?? null }),
-            error => toast.error(errorMessage(error, 'Could not load your registered courses.')));
-    }, []);
-
-    useEffect(() => {
-        let live = true;
-        mochiWorldApi.goals().then(rows => { if (live) setGoals(rows); },
-            error => toast.error(errorMessage(error, 'Could not load your study goals.')));
-        return () => { live = false; };
-    }, [refreshKey]);
+        if (!identity) return undefined;
+        const warm = () => {
+            prefetchMochi(identity, 'session', mochiLoaders.session(mochiWorldApi));
+            prefetchMochi(identity, 'companion', mochiLoaders.companion(mochiWorldApi));
+            prefetchMochi(identity, 'room', mochiLoaders.room(mochiWorldApi));
+            loadCafe().catch(() => {});
+        };
+        if (window.requestIdleCallback) {
+            const idle = window.requestIdleCallback(warm, { timeout: 1500 });
+            return () => window.cancelIdleCallback(idle);
+        }
+        const timer = window.setTimeout(warm, 600);
+        return () => window.clearTimeout(timer);
+    }, [identity]);
 
     // Mochi's World has its own cat: hide the site's floating companion and its
     // speech bubbles while this page is open (their behaviour elsewhere is unchanged).
@@ -54,8 +72,11 @@ export default function MochiWorldPage() {
         return () => { delete document.body.dataset.mochiWorld; };
     }, []);
 
-    // Any change to goals or sessions refreshes goals, planner and statistics.
-    const changed = useCallback(() => setRefreshKey(k => k + 1), []);
+    // Any change to goals, sessions or rewards marks the cached copies it affects
+    // out of date; every view showing them refetches quietly, keeping its content.
+    const changed = useCallback(() => {
+        if (identity) invalidateMochi(identity, 'goals', 'planner', 'journal', 'session', 'companion', 'room');
+    }, [identity]);
 
     const current = TABS.find(([id]) => id === tab);
     useEffect(() => { sectionRef.current?.focus({preventScroll:true}); }, [tab]);
@@ -78,18 +99,18 @@ export default function MochiWorldPage() {
                     ))}
                 </nav>
             </header>
-            <section key={tab} id="mochi-section" ref={sectionRef} tabIndex={-1} aria-label={current[1]} className="mochi-content grid min-w-0 gap-4">
-                {tab === 'home' && <HomeScreen refreshKey={refreshKey} onRewardsClaimed={changed} goals={goals} onNavigate={navigate} onBuildDirtyChange={setRoomDirty} />}
-                {tab === 'planner' && <StudyWorkspace courses={courses.courses} coursesNotice={courses.notice} goals={goals} refreshKey={refreshKey} onChanged={changed} planItem={planItem} onPlanItemUsed={() => setPlanItem(null)} onStartFromPlan={setPlanItem} onOpenLibrary={() => navigate('library')} />}
+            <section id="mochi-section" ref={sectionRef} tabIndex={-1} aria-label={current[1]} className="mochi-content grid min-w-0 gap-4">
+                {tab === 'home' && <HomeScreen onRewardsClaimed={changed} goals={goals} onNavigate={navigate} onBuildDirtyChange={setRoomDirty} />}
+                {tab === 'planner' && <StudyWorkspace courses={courses.courses} coursesNotice={courses.notice} goals={goals} onChanged={changed} planItem={planItem} onPlanItemUsed={() => setPlanItem(null)} onStartFromPlan={setPlanItem} onOpenLibrary={() => navigate('library')} />}
                 {tab === 'library' && <LibraryPanel courses={courses.courses} />}
                 {tab === 'cafe' && (
-                    <Suspense fallback={<MochiSkeleton variant="scene" label="Loading the study café" />}>
+                    <Suspense fallback={<MochiSkeleton variant="cafe" label="Loading the study café" />}>
                         <CafeScreen courses={courses.courses} />
                     </Suspense>
                 )}
                 {tab === 'relax' && <RelaxationPanel onOpenPlanner={() => setTab('planner')} />}
                 {tab === 'progress' && (
-                    <StudyJournal refreshKey={refreshKey} onStudy={() => navigate('planner')} onNavigate={navigate} />
+                    <StudyJournal onRewardsClaimed={changed} onStudy={() => navigate('planner')} onNavigate={navigate} />
                 )}
             </section>
         </div>

@@ -190,10 +190,10 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
                           ))}
                         </tr>
 
-                        {/* Row 3: Opportunities Unlocked */}
+                        {/* Row 3: Linked opportunities */}
                         <tr>
                           <th className="bg-[#f6ecdc] p-3 align-top text-xs font-bold uppercase tracking-wider text-[#3b605b]">
-                            Opportunities
+                            Linked opportunities
                           </th>
                           {comparisons.map((item) => (
                             <td key={item.pathwayId} className="gf-readable-font border-l-2 border-[#e3d2b8] p-3 align-top">
@@ -206,9 +206,9 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
                               >
                                 {item.linkedOpportunityCount} linked
                               </span>
-                              {item.opportunityTypesUnlocked.length > 0 ? (
+                              {item.linkedOpportunityTypes.length > 0 ? (
                                 <div className="mt-2 flex flex-wrap gap-1">
-                                  {item.opportunityTypesUnlocked.map((type) => (
+                                  {item.linkedOpportunityTypes.map((type) => (
                                     <span
                                       key={type}
                                       className="border border-[#c9b496] bg-[#fdf6ea] px-1.5 py-0.5 text-[11px] font-semibold text-[#4a3226]"
@@ -219,6 +219,13 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
                                 </div>
                               ) : (
                                 <p className="mt-1.5 text-xs text-[#6d5446]">None linked yet.</p>
+                              )}
+                              {item.linkedOpportunityCount > 0 && (
+                                <p className="mt-2 text-xs text-[#543b2e]">
+                                  {item.opportunityTypesUnlocked.length > 0
+                                    ? `After covering the skills, recorded criteria could be met for: ${item.opportunityTypesUnlocked.map((type) => type.replaceAll('_', ' ').toLowerCase()).join(', ')}.`
+                                    : 'Other requirements would still need to be met or confirmed after covering the skills.'}
+                                </p>
                               )}
                             </td>
                           ))}

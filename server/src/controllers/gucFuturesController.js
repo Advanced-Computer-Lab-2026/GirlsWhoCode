@@ -233,7 +233,7 @@ export async function updateCompetency(req, res, next) {
 }
 
 export async function getEvidenceMap(req, res, next) {
-  try { return res.json({ data: await getAcademicEvidenceMap(req.user.studentId) }); }
+  try { return res.json({ data: await getAcademicEvidenceMap(req.user.studentId, { includePreparation: true }) }); }
   catch (error) {
     if (error.code === 'STUDENT_NOT_FOUND') return res.status(404).json({ error: { code: error.code, message: error.message } });
     return next(error);
@@ -329,7 +329,9 @@ export async function parseScadBooklet(req, res, next) {
 export async function importScadOpportunities(req, res, next) {
   try { return res.status(201).json({ data: await importAdminScadOpportunities({ ...req.validated.body, userId: req.user.id }) }); }
   catch (error) {
-    if (error.code === 'FUTURE_PATHWAY_INVALID') return res.status(400).json({ error: { code: error.code, message: error.message } });
+    if (['FUTURE_PATHWAY_INVALID', 'FUTURE_OPPORTUNITY_EXPIRED', 'FUTURE_VALIDATION_ERROR', 'FUTURE_COMPETENCY_NOT_FOUND'].includes(error.code)) {
+      return res.status(400).json({ error: { code: error.code, message: error.message } });
+    }
     return next(error);
   }
 }

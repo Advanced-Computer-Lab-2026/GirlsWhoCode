@@ -4,7 +4,6 @@ import api from '../lib/api.js';
 import { useAuth } from '../context/useAuth.js';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import FutureHotChocolateOnboarding from '../features/guc-futures/FutureHotChocolateOnboarding.jsx';
-import FutureMugForm from '../features/guc-futures/FutureMugForm.jsx';
 import { FutureRecipeCard } from '../features/guc-futures/FutureRecipeCard.jsx';
 import { FutureSimulatorModal, PostgraduateRoutesView } from '../features/guc-futures/FutureStudentModals.jsx';
 import { ScadGuideView } from '../features/guc-futures/ScadGuideView.jsx';
@@ -233,7 +232,6 @@ function PreparationTicket({ pathways, savedPathwayIds, academicEvidence, pathwa
 
 function PathwayDetail({ pathway, guidance, evidenceKeys, saved, saving, isAdvising, shared, preparationGoal, onSave, onShare, onClose }) {
   const [goalDraft, setGoalDraft] = useState(preparationGoal ?? '');
-  useEffect(() => setGoalDraft(preparationGoal ?? ''), [pathway.id, preparationGoal, shared]);
   const matched = pathway.competencyKeys.filter((key) => evidenceKeys.has(key));
   const total = pathway.competencyKeys.length;
   const matchPct = total > 0 ? Math.round((matched.length / total) * 100) : 0;
@@ -644,6 +642,7 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
 
         {selected && (
           <PathwayDetail
+            key={JSON.stringify([selected.id, sharingByPathwayId.get(selected.id)])}
             pathway={selected}
             guidance={guidanceById.get(selected.id)}
             evidenceKeys={evidenceKeys}
@@ -2008,7 +2007,7 @@ function PrepCounter({ loading, academicEvidence, onBack, onOpenTicket }) {
               <div className="h-56 w-full animate-pulse bg-[#fffaf0]/75" />
             ) : academicEvidence.length === 0 ? (
               <div className="w-full border-2 border-dashed border-[#8b5e43] bg-[#fff8ea]/95 p-6 text-center text-sm text-stone-700 shadow-[2px_4px_10px_rgba(68,42,26,0.15)]">
-                No mapped academic evidence yet. A coordinator can connect relevant courses and milestones to GUC Futures competencies.
+                No mapped evidence yet. A coordinator can connect relevant courses to pathway skills.
               </div>
             ) : (
               <>
@@ -2163,8 +2162,8 @@ function MyOrderAndMug({ mug, savingMug, mugNotice, onSaveMug, preferences, setP
   ];
 
   async function handleMugSave() {
-    await onSaveMug({ name: draftName.trim(), design: draftDesign });
-    setEditingMug(false);
+    if (savingMug) return;
+    if (await onSaveMug({ name: draftName.trim(), design: draftDesign })) setEditingMug(false);
   }
 
   async function handlePreferencesSubmit(event) {
@@ -2197,7 +2196,7 @@ function MyOrderAndMug({ mug, savingMug, mugNotice, onSaveMug, preferences, setP
         <div className="relative z-10 grid w-full max-w-[76rem] items-start md:w-4/5 md:grid-cols-2">
 
             {/* ── Left: Preferences — capped width so mug gets space ── */}
-            <div className="min-w-0 px-6 pt-[78px] md:pl-4 md:pr-8">
+            <div className="min-w-0 px-6 pt-[86px] md:pt-[94px] md:pr-8 lg:pl-10">
               {/* Line 1 eyebrow — sits on line 1 (h=52px, starts at 26px offset) */}
               <p className="flex h-[52px] items-end pb-1.5 text-sm font-bold uppercase tracking-[0.18em] text-[#b5552b]">
                 <span className="max-md:bg-[#fae8c8]">Private career preferences</span>
@@ -2299,7 +2298,7 @@ function MyOrderAndMug({ mug, savingMug, mugNotice, onSaveMug, preferences, setP
             </div>
 
             {/* Right: The editor expands within the mug column. */}
-            <div className={`flex min-w-0 flex-col items-center border-t-2 border-[#c9b08a]/50 px-4 pt-8 md:border-l md:border-t-0 md:px-6 ${editingMug ? 'md:pt-10' : 'md:pt-[78px]'}`}>
+            <div className={`flex min-w-0 flex-col items-center border-t-2 border-[#c9b08a]/50 px-4 pt-8 md:border-l md:border-t-0 md:px-6 ${editingMug ? 'md:pt-10' : 'md:pt-[94px]'}`}>
               <div className={`relative w-full ${editingMug ? 'max-w-[clamp(12rem,calc(100dvh-28rem),23rem)]' : 'max-w-[27rem]'}`}>
                 <img
                   src={displayImage}
@@ -2347,6 +2346,11 @@ function MyOrderAndMug({ mug, savingMug, mugNotice, onSaveMug, preferences, setP
                       className="mt-1 block w-full border border-[#c9a57a] bg-white px-2 py-1.5 text-sm font-normal text-[#322118]"
                       value={draftName}
                       onChange={(e) => setDraftName(e.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                        event.preventDefault();
+                        void handleMugSave();
+                      }}
                       maxLength={36}
                     />
                   </label>
@@ -2661,14 +2665,17 @@ export default function GucFuturesPage() {
       });
       if (completeOnboarding) navigate('/student/guc-futures/order', { replace: true });
       else setMugNotice('Your mug was saved.');
+      return true;
     } catch {
       setError('Your mug settings could not be saved. Please try again.');
+      return false;
     } finally {
       setSavingMug(false);
     }
   }
 
   const savedPathways = useMemo(() => pathways.filter((p) => savedPathwayIds.has(p.id)), [pathways, savedPathwayIds]);
+  const completedCourseEvidence = academicEvidence.filter(({ sources }) => sources.some(({ kind }) => kind === 'COMPLETED_COURSE'));
   const caféView = location.pathname.split('/').filter(Boolean).at(-1);
   const errorBanner = error ? <p role="alert" className="mx-auto mt-3 max-w-5xl border-2 border-rose-700 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-800">{error}</p> : null;
 
@@ -2792,7 +2799,7 @@ export default function GucFuturesPage() {
           pathways={pathways}
           pathwayGuidance={pathwayGuidance}
           loading={loading}
-          evidenceKeys={new Set(academicEvidence.map((item) => item.competencyKey))}
+          evidenceKeys={new Set(completedCourseEvidence.map((item) => item.competencyKey))}
           savedPathwayIds={savedPathwayIds}
           savingId={savingId}
           isAdvising={user?.role === 'ADVISING_STUDENT'}
@@ -2897,7 +2904,7 @@ export default function GucFuturesPage() {
           <PreparationTicket
             pathways={pathways}
             savedPathwayIds={savedPathwayIds}
-            academicEvidence={academicEvidence}
+            academicEvidence={completedCourseEvidence}
             pathwayGuidance={pathwayGuidance}
             onClose={() => setShowPreparationTicket(false)}
           />

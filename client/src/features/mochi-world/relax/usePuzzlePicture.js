@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { mochiWorldApi } from '../../../api/mochiWorld.js';
+import { mochiLoaders, useMochiResource } from '../mochiData.js';
 import { onAssetLoaded } from '../cafe/assets.js';
 import { catLayers } from '../cafe/renderer.js';
 import { frameFor, SPRITE_SHEET } from '../cafe/sprites.js';
@@ -43,14 +44,14 @@ function drawPicture(room, companion) {
 // Returns { src, name }; src stays null until the picture is ready (or if it
 // cannot be drawn), in which case the puzzle keeps its numbered tiles.
 export default function usePuzzlePicture() {
-    const [companion, setCompanion] = useState(null);
+    // The companion is shared with the room and the study desk (kept between visits).
+    const companion = useMochiResource('companion', mochiLoaders.companion(mochiWorldApi)).value ?? null;
     const [room, setRoom] = useState(null);
     const [tick, setTick] = useState(0);
     const [src, setSrc] = useState(null);
 
     useEffect(() => {
         let live = true;
-        mochiWorldApi.companion().then(c => { if (live) setCompanion(c); }, () => {});
         loadImage(ROOM_SRC).then(image => { if (live) setRoom(image); }, () => {});
         const unsubscribe = onAssetLoaded(() => { if (live) setTick(t => t + 1); });
         return () => { live = false; unsubscribe?.(); };

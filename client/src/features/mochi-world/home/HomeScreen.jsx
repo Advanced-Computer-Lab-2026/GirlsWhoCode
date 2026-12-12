@@ -17,6 +17,10 @@ import { approachTiles, createCompanionState, goTo, INTERACTIONS, poseOf, react,
 import CatPreview from './CatPreview.jsx';
 import RewardCollection from '../RewardCollection.jsx';
 import MochiSkeleton from '../MochiSkeleton.jsx';
+import { fetchMochi, mochiLoaders, peekMochi, rememberMochi, useMochiIdentity } from '../mochiData.js';
+
+const loadOptions = () => mochiWorldApi.companionOptions();
+const loadBlocks = () => mochiWorldApi.blocks();
 
 const label = value => value.replace(/-/g, ' ').replace(/^\w/, c => c.toUpperCase());
 const TABS = [['feed', 'Feed', UtensilsCrossed], ['wardrobe', 'Wardrobe', Shirt], ['decorate', 'Build', Armchair], ['collection', 'Collection', Gift]];
@@ -60,12 +64,20 @@ const themeWithInvalid = () => {
     return theme;
 };
 
-export default function HomeScreen({ refreshKey, onRewardsClaimed, goals = [], onNavigate, onBuildDirtyChange }) {
-    const [companion, setCompanion] = useState(null);
-    const [options, setOptions] = useState(null);
-    const [blocks, setBlocks] = useState([]);
-    const [room, setRoom] = useState(null);
-    const [name, setName] = useState('');
+export default function HomeScreen({ onRewardsClaimed, goals = [], onNavigate, onBuildDirtyChange }) {
+    // The room opens with what was shown last time (kept for this account in
+    // mochiData.js) and is then confirmed with the server; every confirmed
+    // change is written back, so a later visit never shows an older room.
+    const identity = useMochiIdentity();
+    const [companion, setCompanion] = useState(() => peekMochi(identity, 'companion') ?? null);
+    const [options, setOptions] = useState(() => peekMochi(identity, 'options') ?? null);
+    const [blocks, setBlocks] = useState(() => peekMochi(identity, 'blocks') ?? []);
+    const [room, setRoom] = useState(() => peekMochi(identity, 'room') ?? null);
+    const [name, setName] = useState(() => peekMochi(identity, 'companion')?.name ?? '');
+    // Only a room that replaces its placeholder fades in; a kept room appears at once.
+    const [arrives] = useState(() => !peekMochi(identity, 'companion') || !peekMochi(identity, 'options') || !peekMochi(identity, 'room'));
+    useEffect(() => { if (companion && companion !== peekMochi(identity, 'companion')) rememberMochi(identity, 'companion', companion); }, [identity, companion]);
+    useEffect(() => { if (room && room !== peekMochi(identity, 'room')) rememberMochi(identity, 'room', room); }, [identity, room]);
     const [tab, setTab] = useState(null);
     const [controlsOpen, setControlsOpen] = useState(false);
     const [discover, setDiscover] = useState(false);
@@ -93,22 +105,28 @@ export default function HomeScreen({ refreshKey, onRewardsClaimed, goals = [], o
     useEffect(() => {
         let live = true;
         // Claiming first means rewards from finished sessions appear automatically.
+        // A claim that grants anything marks the companion and room out of date,
+        // so they are fetched again; otherwise recent copies are reused.
         mochiWorldApi.claimRewards().then(claim => {
-            if (claim.granted > 0) onRewardsClaimed?.();
+            if (claim.granted > 0 || claim.newlyUnlocked.length || claim.foodGained?.length) onRewardsClaimed?.();
             if (claim.newlyUnlocked.length) toast.success(`Unlocked: ${claim.newlyUnlocked.map(i => i.name).join(', ')}`);
             if (claim.foodGained?.length) toast.success(`Food earned: ${claim.foodGained.map(f => `${f.quantity} × ${f.name}`).join(', ')}`);
-        }).catch(() => {}).finally(() => Promise.all([mochiWorldApi.companion(), mochiWorldApi.companionOptions(), mochiWorldApi.blocks(), mochiWorldApi.room()])
-            .then(([c, o, b, r]) => {
-                if (!live) return;
-                setCompanion(c);
-                setOptions(o);
-                setBlocks(b);
-                setRoom(r);
-                setName(c.name);
-            }, error => toast.error(errorMessage(error, 'Could not load your home.'))));
+        }).catch(() => {}).finally(() => Promise.all([
+            fetchMochi(identity, 'companion', mochiLoaders.companion(mochiWorldApi)),
+            fetchMochi(identity, 'options', loadOptions),
+            fetchMochi(identity, 'blocks', loadBlocks),
+            fetchMochi(identity, 'room', mochiLoaders.room(mochiWorldApi)),
+        ]).then(([c, o, b, r]) => {
+            if (!live) return;
+            setCompanion(c);
+            setOptions(o);
+            setBlocks(b);
+            setRoom(r);
+            setName(c.name);
+        }, error => { if (live) toast.error(errorMessage(error, 'Could not load your home.')); }));
         return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onRewardsClaimed is a stable callback
-    }, [refreshKey, tick]);
+    }, [identity, tick]);
 
     const byId = useMemo(() => new Map(room?.furniture.map(f => [f.id, f]) ?? []), [room]);
     const building = mode === 'build' && draft;
@@ -503,7 +521,18 @@ export default function HomeScreen({ refreshKey, onRewardsClaimed, goals = [], o
     };
 
     if (!companion || !options || !room) {
-        return <MochiSkeleton variant="scene" label="Loading Mochi's home" />;
+        // First visit only: the room's own heading and painting, without its
+        // furniture, so the room settles in place instead of changing layout.
+        return (
+            <div className="mochi-split mochi-split--fill mochi-home-workspace" data-controls="false" data-placeholder="true">
+                <div className="mochi-stage min-w-0">
+                    <div className="mochi-stage__heading">
+                        <div><p className="mochi-stage__eyebrow">Your winter hideaway</p><h2>{companion ? `${companion.name}'s room` : 'Your room'}</h2></div>
+                    </div>
+                    <MochiSkeleton variant="room" label="Loading Mochi's home" />
+                </div>
+            </div>
+        );
     }
 
     const { next } = companion.progress;
@@ -541,7 +570,7 @@ export default function HomeScreen({ refreshKey, onRewardsClaimed, goals = [], o
         : hover?.kind === 'item' || hover?.kind === 'cat' ? 'pointer' : 'default';
 
     return (
-        <div className="mochi-split mochi-split--fill mochi-home-workspace" data-building={Boolean(building)} data-panel={tab??"closed"} data-controls={Boolean(controlsOpen || tab || building)}>
+        <div className={`mochi-split mochi-split--fill mochi-home-workspace${arrives ? ' mochi-arrive' : ''}`} data-building={Boolean(building)} data-panel={tab??"closed"} data-controls={Boolean(controlsOpen || tab || building)}>
             <div className="mochi-stage min-w-0">
                 <div className="mochi-stage__heading">
                     <div><p className="mochi-stage__eyebrow">{building ? 'Build mode' : 'Your winter hideaway'}</p><h2>{companion.name}&apos;s room</h2></div>

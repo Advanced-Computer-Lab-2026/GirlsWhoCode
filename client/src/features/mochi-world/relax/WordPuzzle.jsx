@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CornerDownLeft, Delete } from 'lucide-react';
 import { Button } from '../../../components/ui/button.jsx';
 import { errorMessage, mochiWorldApi } from '../../../api/mochiWorld.js';
+import { rememberMochi, useMochiIdentity, useMochiResource } from '../mochiData.js';
+
+const loadPuzzle = () => mochiWorldApi.wordPuzzle();
 
 // Daily five-letter word puzzle. The server holds the answer, checks each
 // guess and keeps progress for the Cairo day. No points or rewards.
@@ -9,21 +12,19 @@ const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 const STATE_WORD = { correct: 'in the right place', present: 'in the word, wrong place', absent: 'not in the word' };
 
 export default function WordPuzzle() {
-    const [puzzle, setPuzzle] = useState(null);
-    const [attempt, setAttempt] = useState(0);
-    const [loadFailed, setLoadFailed] = useState(false);
+    // Today's puzzle and guesses are kept between visits and re-checked with the
+    // server; each guess the server confirms replaces the kept copy.
+    const identity = useMochiIdentity();
+    const word = useMochiResource('word', loadPuzzle);
+    const puzzle = word.value ?? null;
+    const setPuzzle = useCallback(next => rememberMochi(identity, 'word', next), [identity]);
+    const loadFailed = Boolean(word.error);
     const [typed, setTyped] = useState('');
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
     const [shake, setShake] = useState(false);
     const rootRef = useRef(null);
     const boardRef = useRef(null);
-
-    useEffect(() => {
-        let live = true;
-        mochiWorldApi.wordPuzzle().then(p => { if (live) setPuzzle(p); }, error => { if (live) { setLoadFailed(true); setMessage(errorMessage(error, 'Could not load today\'s puzzle.')); } });
-        return () => { live = false; };
-    }, [attempt]);
 
     const playing = puzzle?.status === 'IN_PROGRESS';
     const submit = useCallback(async () => {
@@ -47,7 +48,7 @@ export default function WordPuzzle() {
         } finally {
             setBusy(false);
         }
-    }, [playing, busy, typed, puzzle]);
+    }, [playing, busy, typed, puzzle, setPuzzle]);
 
     const press = useCallback(key => {
         if (!playing || busy) return;
@@ -94,8 +95,8 @@ export default function WordPuzzle() {
     if (!puzzle) return <section className="mochi-game-object mochi-newspaper-sheet" aria-label="Mochi’s Daily Word">
         <div className="mochi-paper-masthead"><span>The Winter Study Club</span><strong>Daily edition</strong></div>
         <div className="mochi-puzzle-loading" role={loadFailed ? 'alert' : 'status'}>
-            <p>{loadFailed ? message : 'Fetching today’s puzzle…'}</p>
-            {loadFailed && <><p className="mochi-muted">Your saved guesses are kept on the server. Try reconnecting, or choose another game.</p><Button variant="outline" onClick={() => { setLoadFailed(false); setMessage(''); setAttempt(n => n + 1); }}>Try again</Button></>}
+            <p>{loadFailed ? errorMessage(word.error, 'Could not load today’s puzzle.') : 'Fetching today’s puzzle…'}</p>
+            {loadFailed && <><p className="mochi-muted">Your saved guesses are kept on the server. Try reconnecting, or choose another game.</p><Button variant="outline" onClick={() => { setMessage(''); word.reload(); }}>Try again</Button></>}
         </div>
     </section>;
 

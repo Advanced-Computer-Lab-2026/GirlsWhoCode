@@ -1,5 +1,4 @@
-import { volumeTone } from './VolumeCover.jsx';
-import { courseOf } from './libraryUtils.js';
+import { courseOf, volumeTone } from './libraryUtils.js';
 
 // Whole words that fit on a spine; never cut a word in half.
 const spineTitle = item => {

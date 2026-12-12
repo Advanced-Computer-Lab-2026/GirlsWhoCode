@@ -668,7 +668,14 @@ export function OfficeHoursBuilder({hours:initialHours,duration:initialDuration,
   const next=editing||days.length?buildAvailability():hours;
   if(!next)return;
   setValidation('');
-  onSave(next,duration);
+  onSave(
+    next.map(({day, start, end}) => ({
+        day,
+        start,
+        end
+    })),
+    duration
+);
  };
  return <><ActionDialog open portalContainer={dialogContainer} onClose={()=>{if(!pendingRemoval)onClose()}} busy={busy} title="Office hours" description="Build your recurring weekly availability." icon={CalendarDays} footer={<><Button type="button" className="action-dialog-cancel" disabled={busy} onClick={onClose}>Cancel</Button><Button type="button" className="action-dialog-submit" disabled={busy} onClick={save}>{busy?'Saving…':'Save office hours'}</Button></>}>
  <div className="ac-office-builder"> <div className="ac-office-duration"><strong>Time per student</strong><Input aria-label="Appointment length in minutes" type="number" min={10} max={120} value={duration} disabled={busy} onChange={e=>{setDuration(+e.target.value);setValidation('')}}/><span>min</span></div>
@@ -1163,7 +1170,45 @@ const togglePin=async(target=id)=>{
 };
 const list=async()=>{const revisions=new Map(pinRevision.current);const items=await ac('/conversations');setRows(old=>items.map(c=>{if(pinPending.current.has(c.id))return {...c,pinned:pinPending.current.get(c.id)};if((revisions.get(c.id)||0)!==(pinRevision.current.get(c.id)||0)){const current=old.find(r=>r.id===c.id);if(current)return {...c,pinned:current.pinned};}return c;}));if(!advisor)setId(current=>items.some(c=>c.id===current)?current:(items[0]?.id||''));};useEffect(()=>{if(advisor){list().catch(e=>setError(e.message)).finally(()=>setDirectoryLoading(false));}else{let active=true;setOpening(true);if(!initialConversation.current){initialConversation.current=(async()=>{let items=await ac('/conversations');if(!items.length){await ac('/conversations','post',{});items=await ac('/conversations');}return items;})();}initialConversation.current.then(items=>{if(active){setRows(items);setId(items[0]?.id||'');if(!items.length)setError('No assigned advisor conversation is available.');}}).catch(e=>{if(active)setError(e.response?.data?.error?.message||e.message);}).finally(()=>{if(active)setOpening(false);});return()=>{active=false;};}},[advisor]);
 useEffect(()=>{setMessageReference('');setMessages([]);setMessageResult(null);setWorkflowResult(null);setTasks([]);setAppointments([]);setSlots([]);setReply(null);setAudio(null);setInlineErrors({})},[id]);
-useEffect(()=>{if(!id||query!==debouncedQuery)return;let active=true;let running=false;const refresh=async()=>{if(running)return;running=true;const revision=messageRevision.current, taskVersion=taskRevision.current;try{const [m,t,a,ty]=await Promise.all([ac(base+'/messages'+(query?'?q='+encodeURIComponent(query):'')),ac(base+'/tasks'),ac(base+'/appointments'),ac(base+'/typing')]);if(!active)return;if(revision===messageRevision.current){setMessages(m);setMessageResult({id,query,failed:false});}if(taskVersion===taskRevision.current)setTasks(t.map(x=>taskPending.current.has(x._id)?{...x,completedAt:taskPending.current.get(x._id)}:x));setAppointments(a);setWorkflowResult({id,failed:false});setTyping(ty);const unread=m.filter(x=>!x.readAt && (advisor ? x.senderId!==rowsRef.current.find(c=>c.id===id)?.advisorId : x.senderId===rowsRef.current.find(c=>c.id===id)?.advisorId)).map(x=>x.id).slice(0,50);if(unread.length&&tab==='Messages'&&!query&&document.visibilityState==='visible')await ac(base+'/receipts','post',{ids:unread,read:true});await list();}catch(e){if(active){setMessageResult({id,query,failed:true});setWorkflowResult(old=>old?.id===id&&!old.failed?old:{id,failed:true});setError(e.response?.data?.error?.message||e.message);if([401,403,404].includes(e.response?.status)){setMessages([]);setTasks([]);setAppointments([]);setId('')}}}finally{running=false}};refresh();const t=setInterval(refresh,2000);return()=>{active=false;clearInterval(t)}},[id,query,debouncedQuery,tab]);
+useEffect(()=>
+    {if(!id||query!==debouncedQuery)return;let active=true;
+        let running=false;const refresh=async()=>{if(running)return;running=true;
+            const revision=messageRevision.current, taskVersion=taskRevision.current;
+            try{const [m,t,a,ty]=await Promise.all([ac(base+'/messages'+(query?'?q='+encodeURIComponent(query):'')),
+                ac(base+'/tasks'),
+                ac(base+'/appointments'),ac(base+'/typing')]);
+                if(!active)return;
+                if(revision===messageRevision.current){setMessages(m);setMessageResult({id,query,failed:false});}
+                if(taskVersion===taskRevision.current)setTasks(t.map(x=>taskPending.current.has(x._id)?{...x,completedAt:taskPending.current.get(x._id)}:x));
+                setAppointments(a);
+                setWorkflowResult({id,failed:false});setTyping(ty);
+                const unread=m.filter(x=>!x.readAt && (advisor ? x.senderId!==rowsRef.current.find(c=>c.id===id)?.advisorId : x.senderId===rowsRef.current.find(c=>c.id===id)?.advisorId)).map(x=>x.id).slice(0,50);if(unread.length&&tab==='Messages'&&!query&&document.visibilityState==='visible')await ac(base+'/receipts','post',{ids:unread,read:true});await list();}
+              catch(e){
+    if(active){
+        const status = e.response?.status;
+        const code = e.response?.data?.error?.code;
+
+        setError(e.response?.data?.error?.message || e.message);
+
+        if(code !== 'CSRF_INVALID'){
+            setMessageResult({id,query,failed:true});
+
+            setWorkflowResult(old =>
+                old?.id === id && !old.failed
+                    ? old
+                    : {id,failed:true}
+            );
+
+            if([401,403,404].includes(status)){
+                setMessages([]);
+                setTasks([]);
+                setAppointments([]);
+                setId('');
+            }
+        }
+    }
+}
+                finally{running=false}};refresh();const t=setInterval(refresh,2000);return()=>{active=false;clearInterval(t)}},[id,query,debouncedQuery,tab]);
 useEffect(()=>()=>{clearTimeout(timer.current);if(recorder.current?.state==='recording')recorder.current.stop();stream.current?.getTracks().forEach(t=>t.stop())},[]);
 const start=()=>run(async()=>{const mime=['audio/webm','audio/ogg'].find(x=>MediaRecorder.isTypeSupported(x));if(!mime)throw Error('Recording unsupported in this browser');stream.current=await navigator.mediaDevices.getUserMedia({audio:true});const r=new MediaRecorder(stream.current,{mimeType:mime});recorder.current=r;const chunks=[];r.ondataavailable=e=>chunks.push(e.data);r.onstop=()=>{clearTimeout(timer.current);stream.current?.getTracks().forEach(t=>t.stop());setRecording(false);setAudio(new Blob(chunks,{type:mime}))};r.start();setRecording(true);timer.current=setTimeout(()=>{if(r.state==='recording')r.stop()},60000)},'message');
 const [preview,setPreview]=useState('');useEffect(()=>{if(!audio){setPreview('');return}const u=URL.createObjectURL(audio);setPreview(u);return()=>URL.revokeObjectURL(u)},[audio]);

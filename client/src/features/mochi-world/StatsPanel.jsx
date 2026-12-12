@@ -5,6 +5,14 @@ import Panel from './Panel.jsx';
 import TableWithoutCheckboxes from '../../components/advising/TableWithoutCheckboxes.jsx';
 import { errorMessage, formatMinutes, mochiWorldApi } from '../../api/mochiWorld.js';
 import MochiSkeleton from './MochiSkeleton.jsx';
+import { useMochiResource } from './mochiData.js';
+
+// The statistics and the first history page are kept between visits (and
+// shared by the week and history pages), then revalidated quietly.
+const loadJournal = () => Promise.all([mochiWorldApi.stats(), mochiWorldApi.history()]).then(([stats, history]) => ({ stats, history }));
+const sessionKey = session => session.id ?? session._id ?? session.endedAt;
+const sameFirstPage = (a, b) => Boolean(a && b) && a.sessions.length === b.sessions.length
+    && a.sessions.every((session, i) => sessionKey(session) === sessionKey(b.sessions[i]));
 
 const OUTCOME = { COMPLETED: 'Completed', ENDED_EARLY: 'Ended early', EXPIRED: 'Closed automatically' };
 const dateTime = value => new Date(value).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
@@ -27,23 +35,28 @@ function Stat({ label, value }) {
 }
 
 // view="week": the weekly overview. view="history": every finished session.
-export default function StatsPanel({ refreshKey, view = 'week' }) {
+export default function StatsPanel({ view = 'week' }) {
+    const journal = useMochiResource('journal', loadJournal);
+    const stats = journal.value?.stats ?? null;
+    const firstPage = journal.value?.history ?? null;
     const [historyPage, setHistoryPage] = useState(0);
-    const [stats, setStats] = useState(null);
-    const [history, setHistory] = useState(null);
+    // Older pages loaded while paging: { sessions, nextCursor }.
+    const [older, setOlder] = useState(null);
     // A cursor whose page failed to load is not retried automatically.
     const [failedCursor, setFailedCursor] = useState(null);
+    useEffect(() => { if (journal.error) toast.error(errorMessage(journal.error, 'Could not load your study statistics.')); }, [journal.error]);
 
-    useEffect(() => {
-        let live = true;
-        Promise.all([mochiWorldApi.stats(), mochiWorldApi.history()]).then(([s, h]) => {
-            if (!live) return;
-            setStats(s);
-            setHistoryPage(0);
-            setHistory(h);
-        }, error => toast.error(errorMessage(error, 'Could not load your study statistics.')));
-        return () => { live = false; };
-    }, [refreshKey]);
+    // When a refreshed first page differs (a session was recorded), start the
+    // pager again from the newest sessions; an identical refresh keeps the place.
+    const [shownFirstPage, setShownFirstPage] = useState(firstPage);
+    if (shownFirstPage !== firstPage) {
+        setShownFirstPage(firstPage);
+        if (!sameFirstPage(shownFirstPage, firstPage)) { setHistoryPage(0); setOlder(null); setFailedCursor(null); }
+    }
+    const history = firstPage && {
+        sessions: older ? [...firstPage.sessions, ...older.sessions] : firstPage.sessions,
+        nextCursor: older ? older.nextCursor : firstPage.nextCursor,
+    };
 
     // One pager over the whole history. Whenever the visible page is not full and
     // the server has more, the next cursor page is fetched, so pages always hold
@@ -55,7 +68,7 @@ export default function StatsPanel({ refreshKey, view = 'week' }) {
         if (!loadingMore) return undefined;
         let live = true;
         mochiWorldApi.history(moreCursor).then(page => {
-            if (live) setHistory(current => ({ sessions: [...current.sessions, ...page.sessions], nextCursor: page.nextCursor }));
+            if (live) setOlder(current => ({ sessions: [...(current?.sessions ?? []), ...page.sessions], nextCursor: page.nextCursor }));
         }, error => {
             if (!live) return;
             setFailedCursor(moreCursor);

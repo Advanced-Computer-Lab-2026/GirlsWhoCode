@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { errorMessage, mochiWorldApi } from '../../api/mochiWorld.js';
+import { isAbortError } from '../advising-directory/useDirectoryResource.js';
+import { fetchMochi, mochiLoaders, peekMochi, rememberMochi, useMochiIdentity } from './mochiData.js';
 
 export const STATE_LABEL = { ACTIVE: 'Focusing', PAUSED: 'Paused', BREAK: 'On a break' };
 const SYNC_MS = 30_000;
@@ -17,25 +19,48 @@ export function formatClock(ms) {
 // client only animates the timer between syncs, using the server snapshot plus
 // local time elapsed since it arrived. Used by the planner and the cafe HUD.
 export function useFocusSession({ onSessionClosed } = {}) {
-    const [snapshot, setSnapshot] = useState(null);
-    const [loading, setLoading] = useState(true);
+    // The last server snapshot (kept between destinations with the time it was
+    // received, so the timer continues correctly) is shown at once and then
+    // re-confirmed with the server. Without one, `loading` stays true until the
+    // server answers, so views never guess whether a session is open.
+    const identity = useMochiIdentity();
+    const [initial] = useState(() => peekMochi(identity, 'session'));
+    const [snapshot, setSnapshot] = useState(() => (initial?.session ? { session: initial.session, receivedAt: initial.receivedAt } : null));
+    const [loading, setLoading] = useState(() => initial === undefined);
     const [busy, setBusy] = useState(false);
     const [now, setNow] = useState(() => Date.now());
     const closedRef = useRef(onSessionClosed);
+    const announcedRef = useRef(false);
     useEffect(() => { closedRef.current = onSessionClosed; }, [onSessionClosed]);
 
-    const adopt = useCallback(session => setSnapshot(session ? { session, receivedAt: Date.now() } : null), []);
+    const adopt = useCallback(session => {
+        const receivedAt = Date.now();
+        setSnapshot(session ? { session, receivedAt } : null);
+        rememberMochi(identity, 'session', { session: session ?? null, receivedAt, expired: false });
+    }, [identity]);
 
     // Re-sync from the server on load, periodically and when the tab becomes
     // visible, so other tabs and devices converge on the same session state.
-    const sync = useCallback(() => mochiWorldApi.activeSession().then(result => {
-        adopt(result.session);
+    const sync = useCallback(() => fetchMochi(identity, 'session', mochiLoaders.session(mochiWorldApi), { force: true }).then(result => {
+        setSnapshot(result.session ? { session: result.session, receivedAt: result.receivedAt } : null);
         if (result.expired) {
+            rememberMochi(identity, 'session', { ...result, expired: false });
             toast.info('Your unattended focus session was closed automatically.');
             closedRef.current?.();
         }
-    }, error => toast.error(errorMessage(error, 'Could not load your focus session.')))
-        .finally(() => setLoading(false)), [adopt]);
+    }, error => { if (!isAbortError(error)) toast.error(errorMessage(error, 'Could not load your focus session.')); })
+        .finally(() => setLoading(false)), [identity]);
+
+    useEffect(() => {
+        // A background check (made before this view opened) may already have
+        // closed an unattended session: tell the student once.
+        if (initial?.expired && !announcedRef.current) {
+            announcedRef.current = true;
+            toast.info('Your unattended focus session was closed automatically.');
+            rememberMochi(identity, 'session', { ...initial, expired: false });
+            closedRef.current?.();
+        }
+    }, [initial, identity]);
 
     useEffect(() => {
         sync();

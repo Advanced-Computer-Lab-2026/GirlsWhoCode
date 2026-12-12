@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { BarChart3, BookOpen, CalendarDays, Coffee, Gamepad2, House, PawPrint, Compass, ChevronDown } from 'lucide-react';
+import { BookOpen, Coffee, Gamepad2, House, NotebookPen, PawPrint, Trophy } from 'lucide-react';
 import { errorMessage, mochiWorldApi } from '../../api/mochiWorld.js';
 import StudyJournal from './StudyJournal.jsx';
 import LibraryPanel from './library/LibraryPanel.jsx';
@@ -9,40 +9,26 @@ import RelaxationPanel from './relax/RelaxationPanel.jsx';
 import StudyWorkspace from './StudyWorkspace.jsx';
 import MochiSkeleton from './MochiSkeleton.jsx';
 import './mochi-world.css';
+import './mochi-nav.css';
 
 // The cafe (and socket.io-client) loads only when its tab is opened.
 const CafeScreen = lazy(() => import('./cafe/CafeScreen.jsx'));
-const TABS = [['home', 'Home', House], ['planner', 'Study planner', CalendarDays], ['cafe', 'Study cafe', Coffee],
-    ['library', 'Learning library', BookOpen], ['relax', 'Relaxation', Gamepad2], ['progress', 'My progress', BarChart3]];
+// [id, section name (accessible label), short navigation label, icon], in navigation order.
+const TABS = [['home', 'Home', 'My room', House], ['planner', 'Study planner', 'Study desk', NotebookPen], ['library', 'Learning library', 'Library', BookOpen],
+    ['cafe', 'Study cafe', 'Café', Coffee], ['relax', 'Relaxation', 'Play', Gamepad2], ['progress', 'My progress', 'Keepsakes', Trophy]];
 
 // Mochi's World: one seasonal workspace header and section navigation shared
 // by all six sections, inside the application's own shell.
 export default function MochiWorldPage() {
     // ?view=cafe (etc.) opens a section directly, e.g. from the student Home page.
     const [tab, setTab] = useState(() => { const view = new URLSearchParams(window.location.search).get('view'); return TABS.some(([id]) => id === view) ? view : 'home'; });
-    const [explore, setExplore] = useState(false);
-    const exploreButton = useRef(null);
-    const menuRef = useRef(null);
     const sectionRef = useRef(null);
     const dirtyRoom = useRef(false);
     const setRoomDirty = useCallback(value => { dirtyRoom.current = value; }, []);
     const navigate = useCallback(id => {
         if (dirtyRoom.current && id !== 'home' && !window.confirm('Leave the room and discard unsaved furniture changes?')) return;
-        setExplore(false);
         setTab(id);
     }, []);
-    useEffect(() => {
-        if (!explore) return;
-        const dismiss = event => {
-            if (event.key === 'Escape') { setExplore(false); exploreButton.current?.focus(); }
-        };
-        const outside = event => {
-            if (!menuRef.current?.contains(event.target) && !exploreButton.current?.contains(event.target)) setExplore(false);
-        };
-        document.addEventListener('keydown', dismiss);
-        document.addEventListener('pointerdown', outside);
-        return () => { document.removeEventListener('keydown', dismiss); document.removeEventListener('pointerdown', outside); };
-    }, [explore]);
     const [courses, setCourses] = useState({ courses: [], notice: null });
     const [goals, setGoals] = useState([]);
     const [refreshKey, setRefreshKey] = useState(0);
@@ -83,15 +69,13 @@ export default function MochiWorldPage() {
                         <h1 className="mochi-banner__title">Mochi&apos;s World</h1>
                     </div>
                 </div>
-                <div className="mochi-world-nav">
-                    {tab !== 'home' && <button type="button" className="mochi-world-nav__button" onClick={() => navigate('home')}><House aria-hidden="true" /> My room</button>}
-                    {tab !== 'home' && <span className="mochi-world-location">{current[1]}</span>}
-                    <button ref={exploreButton} type="button" className="mochi-world-nav__button" aria-expanded={explore} aria-controls="mochi-explore" onClick={() => setExplore(v => !v)}><Compass aria-hidden="true" /> Explore <ChevronDown aria-hidden="true" /></button>
-                    {explore && <nav id="mochi-explore" ref={menuRef} className="mochi-explore" aria-label="Explore Mochi's World">
-                        <p className="mochi-journal-kicker">Where shall we go?</p>
-                        {TABS.map(([id, text, Icon]) => <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => { if (id === tab) { setExplore(false); exploreButton.current?.focus(); } else navigate(id); }}><Icon aria-hidden="true" /><span>{id === 'home' ? 'My room' : text}</span></button>)}
-                    </nav>}
-                </div>
+                <nav className="mochi-destinations" aria-label="Mochi's World">
+                    {TABS.map(([id, name, label, Icon]) => (
+                        <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} title={name} onClick={() => { if (id !== tab) navigate(id); }}>
+                            <Icon aria-hidden="true" /><span>{label}</span>
+                        </button>
+                    ))}
+                </nav>
             </header>
             <section key={tab} id="mochi-section" ref={sectionRef} tabIndex={-1} aria-label={current[1]} className="mochi-content grid min-w-0 gap-4">
                 {tab === 'home' && <HomeScreen refreshKey={refreshKey} onRewardsClaimed={changed} goals={goals} onNavigate={navigate} onBuildDirtyChange={setRoomDirty} />}

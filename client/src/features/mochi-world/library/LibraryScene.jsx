@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, Braces, ChevronLeft, ChevronRight, CircuitBoard, Database, Eye, Layers, Network, Sigma } from 'lucide-react';
-import { volumeTone } from './VolumeCover.jsx';
-import { courseOf, coverFit, coverTitle, emblemFor, LIBRARY_ART, SHELF_SIZE } from './libraryUtils.js';
+import { courseOf, coverFit, coverTitle, emblemFor, LIBRARY_ART, SHELF_SIZE, volumeTone } from './libraryUtils.js';
 
 // The painted library, framed on its bookcase. Everything on the shelves is
 // placed in the painting's own pixels (painted-library.webp, 1648 × 927):

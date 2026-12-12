@@ -27804,6 +27804,14 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-topbar-title {
   color: var(--winter-coffee);
 }
+/* Phones: the top bar actions need the full width, so the app name would
+   overlap them. It stays available to screen readers. */
+@media (max-width: 480px) {
+  .guc-app-layout .guc-shell-topbar-title {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+}
 
 /* Two original, non-periodic snowfall illustrations are deliberately BEHIND
    page contents. Large irregular patterns avoid the repeating dots of trial 01.
@@ -62438,7 +62446,11 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 /* Winter workspace variants — beige is a restrained sister to Storybook.
    Both intentionally reuse the same existing components and warm tokens.
    No illustration, snow, or viewport decoration in the beige version. */
-.guc-app-layout[data-workspace-variant="beige"] {
+/* Mochi's World always uses the beige (Vanilla & Chocolate) workspace tokens
+   for its content area, whichever variant the portal chrome uses. Scoped to
+   <main> so the shared sidebar and top bar stay identical on every page. */
+.guc-app-layout[data-workspace-variant="beige"],
+.guc-app-layout .guc-shell-content > main:has(.mochi-world) {
   --winter-beige-canvas: #F6F0E5;
   --winter-beige-paper: #FFFCF6;
   --winter-beige-paper-muted: #F8F3EA;
@@ -62477,6 +62489,26 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   --guc-schedule-grid-line: var(--winter-beige-line);
   --guc-schedule-line: var(--winter-beige-line);
   --guc-schedule-divider: var(--winter-beige-line);
+}
+/* Tokens the winter-light layout derives from the values above resolve on the
+   layout element, so inside Mochi's World they are re-derived with the same
+   expressions against the beige values. */
+.guc-app-layout .guc-shell-content > main:has(.mochi-world) {
+  --muted: var(--winter-wheat);
+  --accent: var(--winter-wheat);
+  --muted-foreground: var(--winter-muted-ink);
+  --primary-foreground: var(--winter-card-face);
+  --acl-ink-muted: var(--winter-muted-ink);
+  --acl-ink-secondary: var(--winter-muted-ink);
+  --acl-orange-wash: var(--winter-wheat);
+  --mochi-gold-soft: color-mix(in srgb, var(--mochi-gold) 16%, var(--card));
+  --mochi-holly-soft: color-mix(in srgb, var(--mochi-holly) 10%, var(--card));
+  --mochi-locked: color-mix(in srgb, var(--foreground) 45%, var(--card));
+  --winter-table-paper: var(--card);
+  --winter-table-alt: color-mix(in srgb, var(--foreground) 2%, var(--card));
+  --winter-table-head: color-mix(in srgb, var(--foreground) 8%, var(--card));
+  --winter-table-hover: color-mix(in srgb, var(--foreground) 5%, var(--card));
+  --winter-table-rule: var(--border);
 }
 /* The clean, softly lit canvas extends below short pages and on scroll. */
 .guc-app-layout[data-workspace-variant="beige"] .guc-shell-content {
@@ -71881,7 +71913,8 @@ button[aria-current="page"],
   --mochi-paper-red: var(--mochi-holly);
   --mochi-workspace-surface: var(--card);
 }
-.guc-app-layout[data-workspace-variant="beige"] .mochi-world {
+.guc-app-layout[data-workspace-variant="beige"] .mochi-world,
+.guc-app-layout .guc-shell-content > main .mochi-world {
   --mochi-pine: var(--credit-mint-full);
   --mochi-pine-deep: var(--credit-mint-full);
   --mochi-on-pine: var(--winter-beige-paper);

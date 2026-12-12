@@ -16,8 +16,7 @@ import ShareDialog from './ShareDialog.jsx';
 import { generationFailure } from './useMaterial.js';
 import MochiSkeleton from '../MochiSkeleton.jsx';
 import { FilterChips, LibraryFrame, LibraryToolbar, Pager, ReaderIntro, ReaderShell, SearchField, ShelfNote, StatusRow, ViewToggle } from './LibraryChrome.jsx';
-import { SHELF_SIZE } from './libraryUtils.js';
-import { volumeTone } from './VolumeCover.jsx';
+import { SHELF_SIZE, volumeTone } from './libraryUtils.js';
 
 const selectClass = 'lib-select';
 const YEARS = academicYearOptions();

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CornerDownLeft, Delete, SpellCheck } from 'lucide-react';
+import { CornerDownLeft, Delete } from 'lucide-react';
 import { Button } from '../../../components/ui/button.jsx';
 import { errorMessage, mochiWorldApi } from '../../../api/mochiWorld.js';
-import Panel from '../Panel.jsx';
 
 // Daily five-letter word puzzle. The server holds the answer, checks each
 // guess and keeps progress for the Cairo day. No points or rewards.
@@ -92,13 +91,13 @@ export default function WordPuzzle() {
         return () => clearTimeout(timer);
     }, [shake]);
 
-    if (!puzzle) return <Panel className="mochi-game-play mochi-newspaper" title="Mochi’s Daily Word" icon={SpellCheck}>
+    if (!puzzle) return <section className="mochi-game-object mochi-newspaper-sheet" aria-label="Mochi’s Daily Word">
         <div className="mochi-paper-masthead"><span>The Winter Study Club</span><strong>Daily edition</strong></div>
         <div className="mochi-puzzle-loading" role={loadFailed ? 'alert' : 'status'}>
             <p>{loadFailed ? message : 'Fetching today’s puzzle…'}</p>
             {loadFailed && <><p className="mochi-muted">Your saved guesses are kept on the server. Try reconnecting, or choose another game.</p><Button variant="outline" onClick={() => { setLoadFailed(false); setMessage(''); setAttempt(n => n + 1); }}>Try again</Button></>}
         </div>
-    </Panel>;
+    </section>;
 
     const rows = Array.from({ length: puzzle.maxGuesses }, (_, r) => {
         const guess = puzzle.guesses[r];
@@ -108,8 +107,7 @@ export default function WordPuzzle() {
     });
 
     return (
-        <Panel className="mochi-game-play mochi-newspaper" title="Mochi’s Daily Word" icon={SpellCheck}
-            subtitle={`Guess the five-letter word in ${puzzle.maxGuesses} tries. A new word each day (Cairo time).`}>
+        <section className="mochi-game-object mochi-newspaper-sheet" aria-label="Mochi’s Daily Word">
             <div ref={rootRef} className="mochi-newspaper-content">
                 <div className="mochi-paper-masthead"><span>The Winter Study Club · {puzzle.day}</span><strong>The Daily Word</strong><span>Five letters · six tries · new word at midnight Cairo time</span></div>
                 <div ref={boardRef} tabIndex={0} className="mochi-word-board" role="grid" aria-label="Guesses. Type letters, Backspace to delete, Enter to guess." aria-readonly="true">
@@ -125,7 +123,7 @@ export default function WordPuzzle() {
                         </div>
                     ))}
                 </div>
-                <p className="text-sm font-medium" role="status" aria-live="polite">
+                <p className="mochi-word-message" data-status={puzzle.status} role="status" aria-live="polite">
                     {message || (puzzle.status === 'WON' ? `Solved in ${puzzle.guesses.length}. Come back tomorrow for a new word.`
                         : puzzle.status === 'LOST' ? `The word was ${puzzle.answer.toUpperCase()}. Come back tomorrow for a new word.`
                             : 'Type a word, then press Enter.')}
@@ -149,8 +147,12 @@ export default function WordPuzzle() {
                         </div>
                     ))}
                 </div>
-                <p className="mochi-muted">Green: right letter, right place. Gold: in the word, wrong place. Grey: not in the word. Each tile also says this to screen readers. Correct tiles are solid with a thick border; misplaced tiles have a dashed border.</p>
+                <ul className="mochi-word-legend" aria-label="How tiles are marked">
+                    <li><span className="mochi-word-cell" data-state="correct" aria-hidden="true">A</span>Right place</li>
+                    <li><span className="mochi-word-cell" data-state="present" aria-hidden="true">B</span>In the word, wrong place</li>
+                    <li><span className="mochi-word-cell" data-state="absent" aria-hidden="true">C</span>Not in the word</li>
+                </ul>
             </div>
-        </Panel>
+        </section>
     );
 }

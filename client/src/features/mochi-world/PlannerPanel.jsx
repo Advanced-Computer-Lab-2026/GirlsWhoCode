@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
-import { CalendarDays, Settings2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, Check, Clock3, Info, Settings2, Sparkles } from 'lucide-react';
+import MochiSkeleton from './MochiSkeleton.jsx';
 import Panel from './Panel.jsx';
 import { Input } from '../../components/ui/input.jsx';
-import { clockToMinutes, errorMessage, minutesToClock, mochiWorldApi } from '../../api/mochiWorld.js';
+import { clockToMinutes, errorMessage, formatMinutes, minutesToClock, mochiWorldApi } from '../../api/mochiWorld.js';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const selectClass = 'h-8 rounded-lg border bg-background px-2';
@@ -71,7 +72,7 @@ function Preferences({ initial, onSaved }) {
     );
 }
 
-function SuggestionRow({ suggestion, onDone }) {
+function SuggestionRow({ suggestion, onDone, as: Tag = 'li' }) {
     const [editing, setEditing] = useState(false);
     const [times, setTimes] = useState({ start: minutesToClock(suggestion.startMinute), end: minutesToClock(suggestion.endMinute) });
     const accept = async modified => {
@@ -96,7 +97,7 @@ function SuggestionRow({ suggestion, onDone }) {
         }
     };
     return (
-        <li className="mochi-row flex-wrap justify-between">
+        <Tag className="mochi-row flex-wrap justify-between">
             <div>
                 <p className="font-medium">{readableDate(suggestion.date)} · {range(suggestion.startMinute, suggestion.endMinute)}</p>
                 <p className="text-sm text-muted-foreground">
@@ -118,16 +119,36 @@ function SuggestionRow({ suggestion, onDone }) {
                     <Button size="sm" variant="ghost" onClick={dismiss}>Dismiss</Button>
                 </div>
             )}
-        </li>
+        </Tag>
     );
 }
 
-export default function PlannerPanel({ refreshKey, courses = [], onStartFromPlan }) {
+const SHORT_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const shortDate = date => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z'));
+const SLEEP_COATS = ['ginger', 'grey', 'black', 'white', 'calico', 'tabby'];
+const STATUS_ICON = { completed: Check, suggested: Sparkles };
+
+// The status key is shown once below the week instead of on every entry.
+function Legend() {
+    return (
+        <ul className="mochi-desk-legend" aria-label="Key">
+            {[['planned', 'Planned'], ['completed', 'Completed'], ['past', 'Past, not completed'], ['suggested', 'Suggested']].map(([status, label]) => (
+                <li key={status}><span className="mochi-desk-legend__swatch" data-status={status} aria-hidden="true" />{label}</li>
+            ))}
+        </ul>
+    );
+}
+
+// The week agenda: every planned session at its day and time, with dashed
+// suggestions beside them. Selecting an entry opens its real actions below
+// the week (accept, modify, dismiss, start focus, remove). The plan API
+// serves the current Cairo week only, so there is no week navigation.
+export default function PlannerPanel({ refreshKey, courses = [], companion = null, onStartFromPlan }) {
     const [result, setResult] = useState(null);
     const [plan, setPlan] = useState([]);
     const [showPrefs, setShowPrefs] = useState(false);
-    const [section, setSection] = useState('agenda');
-    const [selectedDay, setSelectedDay] = useState(null);
+    const [selected, setSelected] = useState(null);
+    const weekRef = useRef(null);
 
     const [reloadTick, setReloadTick] = useState(0);
     const load = useCallback(() => setReloadTick(t => t + 1), []);
@@ -144,6 +165,7 @@ export default function PlannerPanel({ refreshKey, courses = [], onStartFromPlan
     const remove = async id => {
         try {
             await mochiWorldApi.removePlan(id);
+            setSelected(null);
             load();
         } catch (error) {
             toast.error(errorMessage(error));
@@ -153,44 +175,128 @@ export default function PlannerPanel({ refreshKey, courses = [], onStartFromPlan
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const monday = new Date(today + 'T12:00:00Z');
     monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
-    const dates = Array.from({length:7}, (_, i) => { const day = new Date(monday); day.setUTCDate(day.getUTCDate()+i); return day.toISOString().slice(0,10); });
-    const activeDay = dates.includes(selectedDay) ? selectedDay : dates.includes(today) ? today : dates[0];
-    const entries = plan.filter(item => item.date === activeDay).sort((a,b) => a.startMinute-b.startMinute);
+    const dates = Array.from({ length: 7 }, (_, i) => { const day = new Date(monday); day.setUTCDate(day.getUTCDate() + i); return day.toISOString().slice(0, 10); });
+
+    // On narrow screens the week is a horizontal strip: bring today into view within the strip.
+    const loaded = Boolean(result);
+    useEffect(() => {
+        const strip = weekRef.current;
+        const column = strip?.querySelector('[data-today="true"]');
+        if (strip && column && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = column.offsetLeft - 8;
+    }, [loaded]);
+
     const suggestions = result?.suggestions ?? [];
-    const activeIndex = dates.indexOf(activeDay);
-    const nextDate = plan.filter(item => item.date > activeDay && item.date >= today && item.status !== 'COMPLETED').map(item => item.date).sort()[0];
-    const upcoming = nextDate ? plan.filter(item => item.date === nextDate && item.status !== 'COMPLETED').sort((a,b) => a.startMinute-b.startMinute) : [];
     const courseName = item => courses.find(c => c.courseOfferingId === item.courseOfferingId || (item.courseCode && c.code === item.courseCode))?.name || item.courseCode || 'General study';
-    return <Panel title="My study week" icon={CalendarDays}
-        action={<Button size="sm" variant="outline" aria-expanded={showPrefs} onClick={() => setShowPrefs(v => !v)}><Settings2 /> Preferences</Button>}>
-        <div className="mochi-plan-v10">
-            <nav className="mochi-plan-tabs" aria-label="Planner views">
-                <button type="button" aria-pressed={section==='agenda'} onClick={() => setSection('agenda')}>My agenda</button>
-                <button type="button" aria-pressed={section==='suggestions'} onClick={() => setSection('suggestions')}>Find time to study ({suggestions.length})</button>
-            </nav>
-            {showPrefs && result && <Preferences initial={result.preferences} onSaved={() => {load();setShowPrefs(false);}} />}
-            {section==='agenda' ? <>
-                <div className="mochi-plan-week-heading"><Button type="button" size="sm" variant="outline" disabled={activeIndex === 0} aria-label="Previous day" onClick={() => setSelectedDay(dates[activeIndex-1])}><ChevronLeft /></Button><strong>This week · {readableDate(dates[0])} – {readableDate(dates[6])}</strong><Button type="button" size="sm" variant="outline" disabled={activeIndex === 6} aria-label="Next day" onClick={() => setSelectedDay(dates[activeIndex+1])}><ChevronRight /></Button></div>
-                <div className="mochi-plan-calendar" aria-label="Select study day">{dates.map((date,i) => <button type="button" key={date} aria-label={`${readableDate(date)}, ${plan.filter(item=>item.date===date).length} scheduled sessions`} aria-current={date===today?'date':undefined} aria-pressed={date===activeDay} onClick={() => setSelectedDay(date)}><small>{DAYS[i].slice(0,3)}</small><strong>{Number(date.slice(-2))}</strong><span>{plan.filter(item=>item.date===date).length || '·'}</span></button>)}</div>
-                <p className="mochi-muted">Numbers indicate scheduled sessions.</p><div className="mochi-plan-day-heading"><h3>{readableDate(activeDay)}</h3><small>{activeDay===today?'Today':activeDay<today?'Past date':''}</small></div>
-                <p className="mochi-muted">{entries.filter(item=>item.status!=='COMPLETED').length} planned · {entries.filter(item=>item.status==='COMPLETED').length} completed</p>
-                <div className="mochi-plan-page-scroll">
-                {entries.length ? <ul className="mochi-list mochi-plan-agenda">{entries.map(item => <li key={item.id} className="mochi-plan-entry">
-                    <time>{minutesToClock(item.startMinute)}</time><div><strong>{courses.find(c => c.courseOfferingId === item.courseOfferingId || (item.courseCode && c.code === item.courseCode))?.name || item.courseCode || 'General study'}</strong><p className="mochi-muted">Until {minutesToClock(item.endMinute)} · {item.endMinute-item.startMinute} min{item.courseCode ? ` · ${item.courseCode}` : ''}</p></div>
-                    <div className="flex flex-wrap gap-1">{item.status==='COMPLETED' ? <span role="status" className="mochi-muted">Completed</span> : onStartFromPlan && <Button size="sm" variant="outline" onClick={() => onStartFromPlan(item)} aria-label={`Start focus for ${item.date} ${range(item.startMinute,item.endMinute)}`}>Start focus</Button>}{item.status!=='COMPLETED' && <Button size="sm" variant="ghost" onClick={() => remove(item.id)}>Remove</Button>}</div>
-                </li>)}</ul> : <div className="grid gap-3 py-2">
-                    <div className="flex items-center gap-4 rounded-xl border bg-muted/30 p-3">
-                        <img src="/mochi-world/illustrated/cat-sleep-ginger.png" alt="" className="h-16 w-24 shrink-0 object-contain" />
-                        <div><p className="font-medium">A little room in your day.</p><p className="mochi-muted">No study sessions planned for this date.</p></div>
-                    </div>
-                    {upcoming.length > 0 && <section aria-label="Upcoming planned sessions" className="grid gap-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-semibold">Coming up · {readableDate(nextDate)}</h4><Button size="sm" variant="outline" onClick={() => setSelectedDay(nextDate)}>View day</Button></div>
-                        <ul className="mochi-list">{upcoming.slice(0,3).map(item => <li key={item.id} className="flex items-center gap-3 p-2"><time className="shrink-0 font-medium">{minutesToClock(item.startMinute)}</time><div className="min-w-0"><p className="font-medium">{courseName(item)}</p><p className="mochi-muted">{item.endMinute-item.startMinute} min{item.courseCode ? ` · ${item.courseCode}` : ''}</p></div></li>)}</ul>
-                        {upcoming.length > 3 && <p className="mochi-muted">{upcoming.length-3} more on this day</p>}
-                    </section>}
-                </div>}
-                </div>{activeDay !== today && <button className="mochi-plan-today" type="button" onClick={() => {setSelectedDay(today);}}>Return to today</button>}
-            </> : <><h3 className="mochi-plan-suggestion-title">Make time for what matters.</h3><p className="mochi-muted">{result?.disclaimer ?? 'Suggestions are based on your timetable and goals.'}</p><div className="mochi-plan-page-scroll">{result?.timetable?.status !== 'available' && result?.timetable && <p className="mochi-muted">Timetable not used: {result.timetable.reason}</p>}{result?.notes?.map(note => <p key={note} className="mochi-muted">{note}</p>)}{suggestions.length ? <ul className="mochi-list" aria-label="Suggestions">{suggestions.map(s => <SuggestionRow key={s.key} suggestion={s} onDone={load}/>)}</ul> : <p className="mochi-muted">No suggestions available right now.</p>}</div></>}
-        </div>
-    </Panel>;
+    const entriesFor = date => [
+        ...plan.filter(item => item.date === date).map(item => ({ kind: 'plan', key: item.id, item })),
+        ...suggestions.filter(s => s.date === date).map(item => ({ kind: 'suggestion', key: item.key, item })),
+    ].sort((a, b) => a.item.startMinute - b.item.startMinute);
+    const statusOf = ({ kind, item }) => (kind === 'suggestion' ? 'Suggested'
+        : item.status === 'COMPLETED' ? 'Completed' : item.date < today ? 'Past' : 'Planned');
+    const later = suggestions.filter(s => !dates.includes(s.date));
+    const weekSuggestions = suggestions.filter(s => dates.includes(s.date));
+    const week = plan.filter(item => dates.includes(item.date));
+    const completed = week.filter(item => item.status === 'COMPLETED').length;
+    const upcoming = week.filter(item => item.status !== 'COMPLETED' && item.date >= today).length;
+    const chosen = selected && (selected.kind === 'plan' ? plan.find(i => i.id === selected.key) : suggestions.find(s => s.key === selected.key));
+    const unmet = result?.unmetMinutes ?? 0;
+    const firstSuggestion = weekSuggestions[0];
+    const coat = SLEEP_COATS.includes(companion?.appearance?.coat) ? companion.appearance.coat : null;
+
+    let detail;
+    if (!result) detail = <MochiSkeleton variant="lines" label="Loading your study week" />;
+    else if (chosen && selected.kind === 'suggestion') {
+        detail = <SuggestionRow as="div" key={chosen.key} suggestion={chosen} onDone={() => { setSelected(null); load(); }} />;
+    } else if (chosen) {
+        const done = chosen.status === 'COMPLETED';
+        detail = (
+            <div className="mochi-row flex-wrap justify-between">
+                <div>
+                    <p className="font-medium">{readableDate(chosen.date)} · {range(chosen.startMinute, chosen.endMinute)}</p>
+                    <p className="mochi-muted">{courseName(chosen)}{chosen.courseCode ? ` · ${chosen.courseCode}` : ''} · {chosen.endMinute - chosen.startMinute} min · {statusOf({ kind: 'plan', item: chosen })}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    {!done && onStartFromPlan && <Button size="sm" onClick={() => onStartFromPlan(chosen)} aria-label={`Start focus for ${chosen.date} ${range(chosen.startMinute, chosen.endMinute)}`}>Start focus</Button>}
+                    {!done && <Button size="sm" variant="ghost" onClick={() => remove(chosen.id)}>Remove</Button>}
+                    <Button size="sm" variant="ghost" onClick={() => setSelected(null)}>Close</Button>
+                </div>
+            </div>
+        );
+    } else {
+        // One summary of the week, then the single most useful next step.
+        const notes = (result.notes ?? []).filter(note => !/could not be scheduled/.test(note));
+        detail = <>
+            {week.length === 0 && suggestions.length === 0 ? (
+                <div className="mochi-desk-week__empty">
+                    {coat && <img src={`/mochi-world/illustrated/cat-sleep-${coat}.png`} alt="" />}
+                    <div><p className="font-medium">A little room in your week.</p><p className="mochi-muted">No study sessions planned yet. Add availability in Preferences to receive suggestions.</p></div>
+                </div>
+            ) : (
+                <div className="mochi-desk-summary">
+                    <p className="mochi-desk-summary__counts">
+                        <span><strong>{upcoming}</strong> planned</span>
+                        <span><strong>{completed}</strong> completed</span>
+                        <span><strong>{weekSuggestions.length}</strong> {weekSuggestions.length === 1 ? 'suggestion' : 'suggestions'} to review</span>
+                    </p>
+                    <p className="mochi-desk-summary__next">
+                        {unmet > 0
+                            ? <><Clock3 aria-hidden="true" /> <span><strong>{formatMinutes(unmet)}</strong> of your goals are not scheduled yet.</span></>
+                            : <><Check aria-hidden="true" /> <span>Your goal time for this week is covered.</span></>}
+                        {firstSuggestion
+                            ? <Button size="sm" onClick={() => setSelected({ kind: 'suggestion', key: firstSuggestion.key })}>Review next suggestion</Button>
+                            : unmet > 0 && <Button size="sm" variant="outline" onClick={() => setShowPrefs(true)}>Add availability</Button>}
+                    </p>
+                </div>
+            )}
+            <p className="mochi-desk-disclaimer"><Info aria-hidden="true" /> {result.disclaimer ?? 'Suggestions are based on your timetable and goals.'}{result.timetable && result.timetable.status !== 'available' ? ` Timetable not used: ${result.timetable.reason}` : ''}</p>
+            {notes.map(note => <p key={note} className="mochi-muted">{note}</p>)}
+            {later.length > 0 && <details className="mochi-desk-later"><summary>{later.length} more {later.length === 1 ? 'suggestion' : 'suggestions'} after this week</summary>
+                <ul className="mochi-list" aria-label="Later suggestions">{later.map(s => <SuggestionRow key={s.key} suggestion={s} onDone={load} />)}</ul></details>}
+        </>;
+    }
+
+    return (
+        <Panel className="mochi-desk-week" title="My study week" icon={CalendarDays} subtitle={`${shortDate(dates[0])} – ${shortDate(dates[6])} · Cairo time`}
+            action={<Button size="sm" variant="outline" aria-expanded={showPrefs} onClick={() => setShowPrefs(v => !v)}><Settings2 /> Preferences</Button>}>
+            {showPrefs && result && <Preferences initial={result.preferences} onSaved={() => { load(); setShowPrefs(false); }} />}
+            <div className="mochi-desk-sheet">
+                <div ref={weekRef} className="mochi-desk-week__grid" role="group" aria-label="Study sessions this week">
+                    {dates.map((date, i) => {
+                        const entries = entriesFor(date);
+                        return (
+                            <section key={date} className="mochi-desk-day" data-today={date === today} data-past={date < today}
+                                aria-label={`${readableDate(date)}${date === today ? ', today' : ''}: ${entries.length ? `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}` : 'nothing planned'}`}>
+                                <h3 aria-hidden="true">
+                                    <span className="mochi-desk-day__name">{SHORT_DAYS[i]}</span>
+                                    <span className="mochi-desk-day__date">{Number(date.slice(-2))}</span>
+                                    {date === today && <span className="mochi-desk-day__today">Today</span>}
+                                </h3>
+                                {entries.length > 0 && <ul>
+                                    {entries.map(entry => {
+                                        const status = statusOf(entry);
+                                        const title = entry.kind === 'plan' ? (entry.item.courseCode || courseName(entry.item)) : (entry.item.courseCode || entry.item.goalTitle || 'Study time');
+                                        const pressed = selected?.kind === entry.kind && selected.key === entry.key;
+                                        const Icon = STATUS_ICON[status.toLowerCase()];
+                                        return (
+                                            <li key={`${entry.kind}-${entry.key}`}>
+                                                <button type="button" className="mochi-desk-event" data-kind={entry.kind} data-status={status.toLowerCase()} aria-pressed={pressed}
+                                                    aria-label={`${range(entry.item.startMinute, entry.item.endMinute)}, ${title}, ${status}`}
+                                                    onClick={() => setSelected(pressed ? null : { kind: entry.kind, key: entry.key })}>
+                                                    <span className="mochi-desk-event__time">{range(entry.item.startMinute, entry.item.endMinute)}{Icon && <Icon aria-hidden="true" />}</span>
+                                                    <strong>{title}</strong>
+                                                    <small>{entry.item.endMinute - entry.item.startMinute} min</small>
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>}
+                            </section>
+                        );
+                    })}
+                </div>
+                <Legend />
+            </div>
+            <div className="mochi-desk-week__detail" aria-live="polite">{detail}</div>
+        </Panel>
+    );
 }
